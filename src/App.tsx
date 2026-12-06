@@ -3,6 +3,7 @@ import { Activity, ArrowRight, Brain, ChevronLeft, ShieldCheck, Sparkles, TimerR
 import { DIMENSIONS } from "../shared/scoring";
 import type { AssessmentAnswers, AssessmentResult, BlockerKey } from "../shared/types";
 import { isSupabaseConfigured } from "./lib/supabase";
+import Pricing from "./Pricing";
 const initialAnswers={} as Partial<AssessmentAnswers>;
 const scaleLabels=["Muito baixo","Baixo","Moderado","Bom","Muito bom"];
 export default function App(){
@@ -17,5 +18,6 @@ export default function App(){
  <div className="safety-box"><div className="safety-title"><ShieldCheck size={17}/> Antes de continuar</div><p>Alguma destas situações aplica-se a ti agora? Marca apenas se for verdadeira.</p>{([["impaired_by_substance","Estou sob efeito de álcool ou outra substância."],["dangerous_sleepiness","Estou com sono ou fadiga que afeta a minha atenção."],["revenge_trading","Sinto uma vontade intensa de recuperar perdas imediatamente."],["unable_to_focus","Neste momento não consigo manter a concentração."]] as [BlockerKey,string][]).map(([key,label])=><label className="check-row" key={key}><input type="checkbox" checked={blockers.includes(key)} onChange={e=>setBlockers(c=>e.target.checked?[...c,key]:c.filter(x=>x!==key))}/><span>{label}</span></label>)}</div>
  {error&&<p className="error">{error}</p>}<button className="primary-button" onClick={evaluate} disabled={loading||answeredCount!==7}>{loading?"A avaliar...":"Avaliar a minha prontidão"} <ArrowRight size={18}/></button><p className="privacy-note">As respostas são usadas para esta demonstração e não são guardadas nesta versão.</p></section>
  :<section className="result-card"><button className="back-button" onClick={reset}><ChevronLeft size={16}/> Nova avaliação</button><div className={`result-orb ${result.status}`}><span>{result.score}</span><small>/100</small></div><div className="result-kicker">RESULTADO DA TUA AVALIAÇÃO</div><h2>{result.label}</h2><p className="result-explanation">{result.explanation}</p><div className="dimension-results">{DIMENSIONS.map(d=><div className="dimension-row" key={d.key}><span>{d.label}</span><div className="mini-track"><i style={{width:`${result.dimensions[d.key]}%`}}/></div><b>{result.dimensions[d.key]}</b></div>)}</div>{result.blockers.length>0&&<div className="blocker-alert"><ShieldCheck size={18}/><span>Um alerta de segurança prevaleceu sobre a pontuação.</span></div>}<div className="disclaimer">Esta avaliação é uma ferramenta de autorreflexão, não um diagnóstico nem uma garantia de desempenho. A prontidão pessoal não indica se o mercado está favorável.</div><button className="primary-button" onClick={reset}>Voltar ao início <ArrowRight size={18}/></button></section>}
+ <Pricing/>
  <footer><div className="footer-brand"><Brain size={16}/> TRADEMIND</div><span>Disciplina começa com consciência.</span><span className="connection">{isSupabaseConfigured?"Supabase configurado":"Modo demonstração"}</span></footer></main>;
 }
