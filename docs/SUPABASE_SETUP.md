@@ -57,3 +57,5 @@ Both checks must pass. A successful check is valid for 12 hours. These threshold
 The database stores the answer arrays and server-calculated scores in `readiness_checks`. A validating database trigger recalculates scores and pass flags; users cannot choose their own scores. The `management_plans` insert policy requires both pass flags and an unexpired check, in addition to the authenticated owner. The API repeats the gate check before saving the plan.
 
 The integrated plan stores starting balance, currency (AOA, USD or EUR), risk limit per operation, maximum daily loss and maximum operations per day. It currently provides the core session risk plan and calculated limits; a full operation-by-operation journal and live balance reconciliation are a separate next phase.
+
+The database also enforces that per-operation risk multiplied by the maximum number of daily operations cannot exceed the configured daily loss limit.
