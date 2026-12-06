@@ -1,4 +1,4 @@
-import type { AssessmentAnswers, AssessmentRequest, AssessmentResult, BlockerKey, DimensionKey } from "./types";
+import type { AssessmentAnswers, AssessmentRequest, AssessmentResult, BlockerKey, DimensionKey } from "./types.js";
 export const METHODOLOGY_VERSION = "0.1.0";
 export const DIMENSIONS: {key:DimensionKey;label:string;weight:number;question:string}[] = [
 {key:"emotionalBalance",label:"Equilíbrio emocional",weight:.20,question:"Como está o teu equilíbrio emocional neste momento?"},
@@ -16,7 +16,8 @@ export function calculateReadiness(input:AssessmentRequest):AssessmentResult{
  if(!answers||keys.some(k=>!isValidAnswer(answers[k])))throw new Error("Responde a todas as dimensões usando valores entre 0 e 4.");
  const dimensions=Object.fromEntries(DIMENSIONS.map(d=>[d.key,Math.round(answers[d.key]/4*100)])) as Record<DimensionKey,number>;
  const score=Math.round(DIMENSIONS.reduce((t,d)=>t+dimensions[d.key]*d.weight,0));
- const blockers=Array.isArray(input.blockers)?[...new Set(input.blockers)].filter((k):k is BlockerKey=>k in BLOCKER_LABELS):[];
+ const rawBlockers:unknown[] = Array.isArray(input?.blockers) ? input.blockers : [];
+ const blockers=[...new Set(rawBlockers)].filter((k):k is BlockerKey=>typeof k==="string"&&Object.prototype.hasOwnProperty.call(BLOCKER_LABELS,k));
  if(blockers.length)return {score,status:"blocked",label:"Não operar agora",dimensions,blockers,explanation:"Foi identificado um fator que pode comprometer a tua capacidade de decisão. A pontuação não substitui este alerta. Faz uma pausa e reavalia quando estiveres em melhores condições.",methodologyVersion:METHODOLOGY_VERSION};
  if(score>=85)return {score,status:"favorable",label:"Condições favoráveis",dimensions,blockers,explanation:"As tuas respostas indicam boas condições pessoais neste momento. Mantém os limites de risco e confirma separadamente se o mercado oferece uma oportunidade adequada.",methodologyVersion:METHODOLOGY_VERSION};
  if(score>=65)return {score,status:"conditional",label:"Prontidão condicionada",dimensions,blockers,explanation:"Há condições razoáveis, mas também pontos a melhorar. Considera reduzir a exposição, simplificar o plano ou fazer uma pausa antes de decidir.",methodologyVersion:METHODOLOGY_VERSION};
