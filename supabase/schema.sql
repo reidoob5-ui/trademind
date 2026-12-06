@@ -89,7 +89,7 @@ create table if not exists public.risk_events (
   )),
   acknowledged_at timestamptz,
   created_at timestamptz not null default now(),
-  foreign key (assessment_id, user_id) references public.assessments(id, user_id) on delete set null
+  foreign key (assessment_id, user_id) references public.assessments(id, user_id) on delete cascade
 );
 
 create table if not exists public.trading_sessions (
