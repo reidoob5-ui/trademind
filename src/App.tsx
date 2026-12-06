@@ -3,12 +3,12 @@ import { Activity, ArrowRight, Brain, ChevronLeft, ShieldCheck, Sparkles, TimerR
 import { DIMENSIONS } from "../shared/scoring";
 import type { AssessmentAnswers, AssessmentResult, BlockerKey } from "../shared/types";
 import { isSupabaseConfigured } from "./lib/supabase";
-const initialAnswers=Object.fromEntries(DIMENSIONS.map(d=>[d.key,2])) as AssessmentAnswers;
+const initialAnswers={} as Partial<AssessmentAnswers>;
 const scaleLabels=["Muito baixo","Baixo","Moderado","Bom","Muito bom"];
 export default function App(){
- const [answers,setAnswers]=useState<AssessmentAnswers>(initialAnswers),[blockers,setBlockers]=useState<BlockerKey[]>([]),[result,setResult]=useState<AssessmentResult|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState("");
- const answeredCount=useMemo(()=>DIMENSIONS.filter(d=>answers[d.key]!==undefined).length,[answers]);
- async function evaluate(){setLoading(true);setError("");try{const response=await fetch("/api/assessment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers,blockers})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Não foi possível calcular a avaliação.");}setResult(await response.json() as AssessmentResult);}catch(err){setError(err instanceof Error?err.message:"Ocorreu um erro.");}finally{setLoading(false);}}
+ const [answers,setAnswers]=useState<Partial<AssessmentAnswers>>(initialAnswers),[blockers,setBlockers]=useState<BlockerKey[]>([]),[result,setResult]=useState<AssessmentResult|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState("");
+ const answeredCount=useMemo(()=>DIMENSIONS.filter(d=>typeof answers[d.key]==="number").length,[answers]);
+ async function evaluate(){if(answeredCount!==DIMENSIONS.length){setError("Responde a todas as dimensões antes de continuar.");return;}setLoading(true);setError("");try{const response=await fetch("/api/assessment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers:answers as AssessmentAnswers,blockers})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Não foi possível calcular a avaliação.");}setResult(await response.json() as AssessmentResult);}catch(err){setError(err instanceof Error?err.message:"Ocorreu um erro.");}finally{setLoading(false);}}
  function reset(){setResult(null);setAnswers(initialAnswers);setBlockers([]);setError("");}
  return <main className="shell"><nav className="topbar"><a className="brand" href="#"><span className="brand-mark"><Activity size={19}/></span>trade<span>mind</span></a><div className="top-status"><span className="pulse"/> ASSISTENTE DE PRONTIDÃO</div></nav>
  <section className="hero"><div className="eyebrow"><Sparkles size={14}/> CLAREZA ANTES DE CADA TRADE</div><h1>O teu melhor trade<br/><em>começa antes do gráfico.</em></h1><p className="hero-copy">Avalia o teu estado emocional, físico e mental antes de tomar decisões no mercado.</p><div className="hero-meta"><span><ShieldCheck size={15}/> Sem sinais de compra ou venda</span><span><TimerReset size={15}/> Avaliação de 2 minutos</span></div></section>
