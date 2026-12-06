@@ -44,3 +44,16 @@ Readiness scores and thresholds are product hypotheses, not clinically validated
 ## Implemented account flows
 
 The preview frontend supports email/password sign-up, sign-in, sign-out, password reset email and password update after the recovery link. Email confirmation may be required depending on the Supabase Auth setting. The account dashboard reads only the signed-in user's recent assessments; the database RLS policies enforce ownership.
+
+## Readiness tests and management gate
+
+After the pre-session check-in, the preview app requires two separate checks before opening the integrated risk-management plan:
+
+- **Concentration exercise:** eight visual symbol-count tasks. The database recalculates the score from the submitted answers; the initial product threshold is 75/100 (at least six correct).
+- **Emotional-state questionnaire:** eight self-report items about urgency, tension, loss recovery, and pressure. Higher scores mean more reported signs of tension; the initial product threshold is 35/100 or lower.
+
+Both checks must pass. A successful check is valid for 12 hours. These thresholds and exercises are initial product hypotheses, not clinically validated tests or a diagnosis of anxiety. They must be evaluated with real users before being treated as validated measures.
+
+The database stores the answer arrays and server-calculated scores in `readiness_checks`. A validating database trigger recalculates scores and pass flags; users cannot choose their own scores. The `management_plans` insert policy requires both pass flags and an unexpired check, in addition to the authenticated owner. The API repeats the gate check before saving the plan.
+
+The integrated plan stores starting balance, currency (AOA, USD or EUR), risk limit per operation, maximum daily loss and maximum operations per day. It currently provides the core session risk plan and calculated limits; a full operation-by-operation journal and live balance reconciliation are a separate next phase.
