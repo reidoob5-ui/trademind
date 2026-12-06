@@ -22,7 +22,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!body?.readinessCheckId || !Number.isFinite(startingBalance) || startingBalance <= 0 ||
         !["AOA", "USD", "EUR"].includes(body?.currency) || !Number.isFinite(risk) || risk <= 0 || risk > 5 ||
         !Number.isFinite(dailyLoss) || dailyLoss <= 0 || dailyLoss > 10 ||
-        !Number.isInteger(maxTrades) || maxTrades < 1 || maxTrades > 50) {
+        !Number.isInteger(maxTrades) || maxTrades < 1 || maxTrades > 50 || risk * maxTrades > dailyLoss) {
       return res.status(400).json({ error: "Confirma os valores e respeita os limites definidos." });
     }
     const { data: check, error: checkError } = await supabase.from("readiness_checks")
