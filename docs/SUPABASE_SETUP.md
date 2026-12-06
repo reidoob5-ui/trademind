@@ -5,8 +5,9 @@
 1. Open the Supabase project dashboard and select **SQL Editor**.
 2. Review and run the complete contents of `supabase/schema.sql`.
 3. In **Authentication → Providers**, enable Email authentication.
-4. Configure the production and preview redirect URLs only after the corresponding Vercel domains are known.
-5. Keep email confirmation enabled in production.
+4. In **Authentication → URL Configuration**, set the Site URL to the production domain when it is ready.
+5. Add the Vercel preview branch URL `https://trademind-git-feat-secure-supabase-foundation-reidoob5.vercel.app/**` to the Redirect URLs allow list (and add the final production domain when approved).
+6. Keep email confirmation enabled in production.
 
 The schema creates the profile, assessment, answer, result, risk-event, trading-session, journal, emotional-record, preferences and subscription tables. A trigger creates a basic profile, default preferences and a Free subscription row when a new Auth user is created.
 
@@ -30,7 +31,7 @@ Never put `service_role`, secret keys, database passwords or provider secrets in
 - Methodology versions are readable by authenticated users and are not user-editable.
 - No anonymous access policies are created.
 
-RLS is a second layer, not a replacement for API authentication and input validation. Any API endpoint that reads or writes private records must validate the user's bearer token and rely on RLS. Do not use a service-role key in a client request.
+RLS is a second layer, not a replacement for API authentication and input validation. The assessment API validates the bearer token with Supabase Auth, then uses the caller's token with the publishable key so RLS applies to every write. It stores the assessment, its seven answers, the computed result and any risk events. Do not use a service-role key in a client request.
 
 ## Important release note
 
@@ -39,3 +40,7 @@ This schema is the database foundation, not proof that the live Supabase project
 ## Product guardrails
 
 Readiness scores and thresholds are product hypotheses, not clinically validated measures. The app is a reflection and risk-awareness tool; it is not a broker, does not execute trades, does not provide buy/sell signals and must not promise profitability. A blocker must always override a numeric score.
+
+## Implemented account flows
+
+The preview frontend supports email/password sign-up, sign-in, sign-out, password reset email and password update after the recovery link. Email confirmation may be required depending on the Supabase Auth setting. The account dashboard reads only the signed-in user's recent assessments; the database RLS policies enforce ownership.
