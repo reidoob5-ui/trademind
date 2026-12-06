@@ -49,13 +49,15 @@ create table if not exists public.assessments (
   answers jsonb not null,
   dimensions jsonb not null,
   explanation text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (id, user_id)
 );
 
 create table if not exists public.assessment_answers (
   id uuid primary key default gen_random_uuid(),
-  assessment_id uuid not null references public.assessments(id) on delete cascade,
+  assessment_id uuid not null,
   user_id uuid not null references auth.users(id) on delete cascade,
+  foreign key (assessment_id, user_id) references public.assessments(id, user_id) on delete cascade,
   dimension_key text not null check (dimension_key in (
     'emotionalBalance','physicalCondition','sleepRecovery','concentration',
     'discipline','externalPressure','strategicPreparation'
@@ -66,8 +68,9 @@ create table if not exists public.assessment_answers (
 );
 
 create table if not exists public.assessment_results (
-  assessment_id uuid primary key references public.assessments(id) on delete cascade,
+  assessment_id uuid primary key,
   user_id uuid not null references auth.users(id) on delete cascade,
+  foreign key (assessment_id, user_id) references public.assessments(id, user_id) on delete cascade,
   score smallint not null check (score between 0 and 100),
   status text not null check (status in ('favorable','conditional','unfavorable','blocked')),
   dimensions jsonb not null,
@@ -80,12 +83,13 @@ create table if not exists public.assessment_results (
 create table if not exists public.risk_events (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  assessment_id uuid references public.assessments(id) on delete set null,
+  assessment_id uuid,
   blocker_key text not null check (blocker_key in (
     'impaired_by_substance','dangerous_sleepiness','revenge_trading','unable_to_focus'
   )),
   acknowledged_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  foreign key (assessment_id, user_id) references public.assessments(id, user_id) on delete set null
 );
 
 create table if not exists public.trading_sessions (
