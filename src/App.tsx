@@ -27,14 +27,18 @@ export default function App() {
   const [error,setError] = useState("");
   const [history,setHistory] = useState<HistoryItem[]>([]);
   const [historyError,setHistoryError] = useState("");
+  const [recoveryMode,setRecoveryMode] = useState(false);
+  const [newPassword,setNewPassword] = useState("");
+  const [recoveryBusy,setRecoveryBusy] = useState(false);
+  const [recoveryError,setRecoveryError] = useState("");
   const answeredCount = useMemo(()=>DIMENSIONS.filter(d=>typeof answers[d.key]==="number").length,[answers]);
 
   useEffect(()=>{
     if(!supabase){setAuthReady(true);return;}
     let mounted=true;
     supabase.auth.getSession().then(({data})=>{if(mounted){setSession(data.session);setAuthReady(true);}});
-    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,nextSession)=>{
-      if(mounted){setSession(nextSession);setAuthReady(true);}
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((event,nextSession)=>{
+      if(mounted){setSession(nextSession);setAuthReady(true);if(event==="PASSWORD_RECOVERY")setRecoveryMode(true);}
     });
     return ()=>{mounted=false;subscription.unsubscribe();};
   },[]);
@@ -74,6 +78,16 @@ export default function App() {
       }
     }catch(err){setAuthError(err instanceof Error?err.message:"Não foi possível concluir o pedido.");}
     finally{setAuthBusy(false);}
+  }
+
+  async function saveNewPassword(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!supabase)return;
+    setRecoveryBusy(true);setRecoveryError("");
+    const {error:updateError}=await supabase.auth.updateUser({password:newPassword});
+    setRecoveryBusy(false);
+    if(updateError)setRecoveryError(updateError.message);
+    else {setRecoveryMode(false);setNewPassword("");setAuthMessage("Palavra-passe atualizada com sucesso.");}
   }
 
   async function signOut(){
@@ -134,6 +148,10 @@ export default function App() {
       </section>
       <footer><div className="footer-brand"><Brain size={16}/> TRADEMIND</div><span>Disciplina começa com consciência.</span></footer>
     </main>;
+  }
+
+  if(recoveryMode){
+    return <main className="shell"><nav className="topbar"><a className="brand" href="#"><span className="brand-mark"><Activity size={19}/></span>trade<span>mind</span></a></nav><section className="assessment-card auth-card"><div className="section-kicker">SEGURANÇA DA CONTA</div><h2>Escolhe uma nova palavra-passe</h2><form className="auth-form" onSubmit={saveNewPassword}><label>Nova palavra-passe<input type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></label>{recoveryError&&<p className="error">{recoveryError}</p>}<button className="primary-button" disabled={recoveryBusy}>{recoveryBusy?"A atualizar...":"Guardar nova palavra-passe"} <ArrowRight size={18}/></button></form></section></main>;
   }
 
   return <main className="shell">
