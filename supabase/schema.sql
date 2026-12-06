@@ -1,0 +1,12 @@
+-- TradeMind database foundation. User data tables will be added with auth + RLS.
+create extension if not exists pgcrypto;
+create table if not exists public.methodology_versions (
+ id uuid primary key default gen_random_uuid(), version text not null unique, weights jsonb not null, thresholds jsonb not null, notes text, created_at timestamptz not null default now()
+);
+insert into public.methodology_versions(version,weights,thresholds,notes) values (
+ '0.1.0',
+ '{"emotionalBalance":0.20,"physicalCondition":0.15,"sleepRecovery":0.10,"concentration":0.15,"discipline":0.15,"externalPressure":0.10,"strategicPreparation":0.15}'::jsonb,
+ '{"favorable":85,"conditional":65}'::jsonb,
+ 'Valores iniciais de produto; necessitam de validação e calibração.'
+) on conflict(version) do nothing;
+-- Before storing assessments, add user_id FK, enable RLS and owner-only policies.
