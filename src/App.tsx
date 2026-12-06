@@ -5,6 +5,7 @@ import { Activity, ArrowRight, Brain, ChevronLeft, LogOut, ShieldCheck, Sparkles
 import { DIMENSIONS } from "../shared/scoring";
 import type { AssessmentAnswers, AssessmentResult, BlockerKey } from "../shared/types";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
+import TradingReadinessFlow from "./components/TradingReadinessFlow";
 
 type HistoryItem = { id:string; score:number; status:string; created_at:string; explanation:string };
 const initialAnswers = {} as Partial<AssessmentAnswers>;
@@ -152,6 +153,15 @@ export default function App() {
 
   if(recoveryMode){
     return <main className="shell"><nav className="topbar"><a className="brand" href="#"><span className="brand-mark"><Activity size={19}/></span>trade<span>mind</span></a></nav><section className="assessment-card auth-card"><div className="section-kicker">SEGURANÇA DA CONTA</div><h2>Escolhe uma nova palavra-passe</h2><form className="auth-form" onSubmit={saveNewPassword}><label>Nova palavra-passe<input type="password" minLength={8} autoComplete="new-password" required value={newPassword} onChange={e=>setNewPassword(e.target.value)} placeholder="Mínimo de 8 caracteres"/></label>{recoveryError&&<p className="error">{recoveryError}</p>}<button className="primary-button" disabled={recoveryBusy}>{recoveryBusy?"A atualizar...":"Guardar nova palavra-passe"} <ArrowRight size={18}/></button></form></section></main>;
+  }
+
+  if(result && result.status !== "blocked" && result.score >= 65){
+    return <main className="shell">
+      <nav className="topbar"><a className="brand" href="#"><span className="brand-mark"><Activity size={19}/></span>trade<span>mind</span></a><div className="top-status"><UserRound size={14}/> {session.user.email}</div><button className="back-button" onClick={signOut}><LogOut size={15}/> Sair</button></nav>
+      <section className="hero"><div className="eyebrow"><Sparkles size={14}/> CLAREZA ANTES DE CADA TRADE</div><h1>A tua prontidão<br/><em>é o primeiro limite.</em></h1><p className="hero-copy">Conclui os dois testes independentes para desbloquear a gestão da tua sessão.</p></section>
+      <TradingReadinessFlow accessToken={session.access_token} onRestart={reset}/>
+      <footer><div className="footer-brand"><Brain size={16}/> TRADEMIND</div><span>Disciplina começa com consciência.</span><span className="connection">Conta protegida</span></footer>
+    </main>;
   }
 
   return <main className="shell">
