@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { calculateReadiness } from "../shared/scoring";
-import type { AssessmentRequest } from "../shared/types";
+import { calculateReadiness } from "../shared/scoring.js";
+import type { AssessmentRequest } from "../shared/types.js";
 export default function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control","no-store");
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({error:"Método não permitido."});}
