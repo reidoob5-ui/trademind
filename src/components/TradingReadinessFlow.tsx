@@ -21,7 +21,7 @@ export default function TradingReadinessFlow({ accessToken, onRestart }: Props) 
   const [currency, setCurrency] = useState<"AOA" | "USD" | "EUR">("AOA");
   const [risk, setRisk] = useState("1");
   const [dailyLoss, setDailyLoss] = useState("3");
-  const [maxTrades, setMaxTrades] = useState("5");
+  const [maxTrades, setMaxTrades] = useState("3");
 
   useEffect(() => {
     let active = true;
@@ -137,9 +137,9 @@ export default function TradingReadinessFlow({ accessToken, onRestart }: Props) 
         <label>Capital disponível<div className="input-with-select"><input type="number" min="1" step="0.01" required value={balance} onChange={event => setBalance(event.target.value)}/><select value={currency} onChange={event => setCurrency(event.target.value as typeof currency)}><option value="AOA">Kz (AOA)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option></select></div></label>
         <div className="management-two"><label>Risco máximo por operação (%)<input type="number" min="0.1" max="5" step="0.1" required value={risk} onChange={event => setRisk(event.target.value)}/></label><label>Perda máxima diária (%)<input type="number" min="0.1" max="10" step="0.1" required value={dailyLoss} onChange={event => setDailyLoss(event.target.value)}/></label></div>
         <label>Número máximo de operações por dia<input type="number" min="1" max="50" step="1" required value={maxTrades} onChange={event => setMaxTrades(event.target.value)}/></label>
-        <div className="risk-preview"><div><span>Limite por operação</span><strong>{money(perTrade)} {currency}</strong></div><div><span>Limite de perda diária</span><strong>{money(dailyLimit)} {currency}</strong></div></div>
+        <div className="risk-preview"><div><span>Limite por operação</span><strong>{money(perTrade)} {currency}</strong></div><div><span>Limite de perda diária</span><strong>{money(dailyLimit)} {currency}</strong></div><div><span>Risco acumulado se todas as operações atingirem o limite</span><strong>{Number(risk) * Number(maxTrades)}%</strong></div></div><p className="gate-note">A exposição máxima calculada para todas as operações deve caber dentro do limite de perda diária.</p>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary-button" type="submit" disabled={busy || !(Number(balance) > 0) || !(Number(risk) > 0 && Number(risk) <= 5) || !(Number(dailyLoss) > 0 && Number(dailyLoss) <= 10) || !(Number(maxTrades) >= 1 && Number(maxTrades) <= 50)}>{busy ? "A guardar..." : "Guardar e abrir o gerenciamento"} <ArrowRight size={18}/></button>
+        <button className="primary-button" type="submit" disabled={busy || !(Number(balance) > 0) || !(Number(risk) > 0 && Number(risk) <= 5) || !(Number(dailyLoss) > 0 && Number(dailyLoss) <= 10) || !(Number(maxTrades) >= 1 && Number(maxTrades) <= 50) || Number(risk) * Number(maxTrades) > Number(dailyLoss)}>{busy ? "A guardar..." : "Guardar e abrir o gerenciamento"} <ArrowRight size={18}/></button>
       </form>
     </>}
     {stage === "saved" && plan && <>
