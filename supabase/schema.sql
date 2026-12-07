@@ -10,3 +10,10 @@ insert into public.methodology_versions(version,weights,thresholds,notes) values
  'Valores iniciais de produto; necessitam de validação e calibração.'
 ) on conflict(version) do nothing;
 -- Before storing assessments, add user_id FK, enable RLS and owner-only policies.
+
+insert into public.methodology_versions(version,weights,thresholds,notes) values (
+ '0.2.0',
+ '{"sleep4to6":2,"feelingNotCalm":2,"problem":"presença+ligação","noSetupForce":3,"capitalNeeded":2,"targetMust":3}'::jsonb,
+ '{"caution":3,"notToday":6}'::jsonb,
+ 'Check-in adaptativo. Hipóteses de produto, por validar. Detalhe em shared/checkin.ts.'
+) on conflict(version) do nothing;

@@ -10,3 +10,10 @@
 8. Pesos e limiares da versão 0.1.0 são hipóteses, não critérios clínicos validados.
 9. Antes de persistir dados pessoais, implementar autenticação, RLS, consentimento e retenção.
 10. Alterações à metodologia criam nova versão e preservam a versão usada em cada avaliação.
+11. Nunca oferecer martingale nem aumentar o valor da entrada para recuperar um loss.
+12. Depois do stop não se abre nova sessão no mesmo dia.
+13. Sinais de desespero encaminham para pessoas de confiança e profissionais; a app não é terapeuta.
+
+## Nota sobre a v0.2.0
+
+A pontuação de 7 dimensões foi substituída por um check-in adaptativo com veredicto. Enquanto não há autenticação, os dados ficam só no aparelho, com consentimento, retenção de 90 dias e botão para apagar (regra 9 continua obrigatória antes de enviar dados para um servidor).

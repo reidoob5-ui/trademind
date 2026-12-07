@@ -1,9 +1,9 @@
 {
   "name": "trademind",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
-  "scripts": {"dev":"vite","dev:vercel":"vercel dev","build":"tsc -b && vite build","preview":"vite preview","typecheck":"tsc -b --pretty","deploy":"vercel --prod"},
+  "scripts": {"dev":"vite","dev:vercel":"vercel dev","build":"tsc -b && vite build","preview":"vite preview","typecheck":"tsc -b --pretty","test":"tsx --test tests/engine.test.ts","deploy":"vercel --prod"},
   "dependencies": {"@supabase/supabase-js":"^2.57.0","lucide-react":"^0.468.0","react":"^18.3.1","react-dom":"^18.3.1"},
-  "devDependencies": {"@types/node":"^22.10.2","@types/react":"^18.3.18","@types/react-dom":"^18.3.5","@vitejs/plugin-react":"^4.3.4","typescript":"^5.7.2","vite":"^6.0.7","vercel":"^39.2.2","@vercel/node":"^5.1.14"}
+  "devDependencies": {"@types/node":"^22.10.2","@types/react":"^18.3.18","@types/react-dom":"^18.3.5","@vitejs/plugin-react":"^4.3.4","tsx":"^4.19.2","typescript":"^5.7.2","vite":"^6.0.7","vercel":"^39.2.2","@vercel/node":"^5.1.14"}
 }

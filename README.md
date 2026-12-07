@@ -13,6 +13,8 @@ npm run dev
 
 Para testar também as funções `/api`, executa `npm run dev:vercel`.
 
+Testes dos motores: `npm test`.
+
 ## Supabase
 
 1. Cria um projeto Supabase.
@@ -20,7 +22,7 @@ Para testar também as funções `/api`, executa `npm run dev:vercel`.
 3. Copia `.env.example` para `.env.local` e preenche URL e chave anon.
 4. Nunca coloques a chave `service_role` no frontend nem no GitHub.
 
-Esta versão ainda não persiste avaliações. Autenticação, RLS e histórico serão adicionados numa fase seguinte.
+Esta versão guarda o plano e o diário só no aparelho (localStorage). Autenticação, RLS e histórico serão adicionados numa fase seguinte.
 
 ## Vercel
 
@@ -28,4 +30,4 @@ Importa este repositório na Vercel e configura as variáveis de ambiente do `.e
 
 ## Guardrails
 
-As dimensões, pesos e limiares em `shared/scoring.ts` são hipóteses iniciais de produto, não uma escala clínica validada. Bloqueadores de segurança prevalecem sobre a pontuação. O TradeMind não é broker, não executa ordens, não fornece sinais e não promete rentabilidade.
+As dimensões, pesos e limiares em `shared/checkin.ts` são hipóteses iniciais de produto, não uma escala clínica validada. Bloqueadores de segurança prevalecem sobre os pontos. O TradeMind não é broker, não executa ordens, não fornece sinais e não promete rentabilidade.

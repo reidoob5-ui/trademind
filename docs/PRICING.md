@@ -8,10 +8,10 @@ Fonte única dos planos no código: `shared/plans.ts`. A página de preços (`sr
 |---|---|---|---|
 | **Preço mensal** | 10 $ | 22 $ | 32 $ |
 | Check-in pré-sessão (2 min) | Sim | Sim | Sim |
-| Pontuação de prontidão em 7 dimensões | Sim | Sim | Sim |
+| Veredicto de prontidão com motivos | Sim | Sim | Sim |
 | Alertas de segurança (bloqueadores) | Sim | Sim | Sim |
 | Histórico | 7 dias | Completo | Completo |
-| Evolução por dimensão (gráficos) | — | Sim | Sim |
+| Evolução por área (gráficos) | — | Sim | Sim |
 | Diário de sessões e cumprimento do plano | — | Sim | Sim |
 | Alertas mais frequentes do utilizador | — | Sim | Sim |
 | Relatório semanal de disciplina | — | — | Sim |
@@ -19,7 +19,7 @@ Fonte única dos planos no código: `shared/plans.ts`. A página de preços (`sr
 | Exportação de dados (CSV e PDF) | — | — | Sim |
 | Suporte prioritário | — | — | Sim |
 
-**Estado atual:** só o check-in, a pontuação e os alertas existem hoje (modo demonstração). Todo o resto está marcado «Em breve» na página, para não vender o que ainda não existe.
+**Estado atual (v0.3.0):** todas as funcionalidades da tabela existem em modo demonstração, guardadas só no aparelho (máx. 90 dias) e ainda sem separação por plano. Faltam o suporte prioritário (precisa de um canal real), o login e os pagamentos.
 
 ## Princípios
 

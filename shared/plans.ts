@@ -32,9 +32,9 @@ export const PLANS: Plan[] = [
     tagline: "Cria o hábito de avaliar-te antes de operar.",
     features: [
       { text: "Check-in pré-sessão de 2 minutos", status: "available" },
-      { text: "Pontuação de prontidão em 7 dimensões", status: "available" },
+      { text: "Veredicto de prontidão com os motivos explicados", status: "available" },
       { text: "Alertas de segurança que prevalecem sobre a pontuação", status: "available" },
-      { text: "Histórico dos últimos 7 dias", status: "planned" }
+      { text: "Histórico dos últimos 7 dias", status: "available" }
     ]
   },
   {
@@ -45,10 +45,10 @@ export const PLANS: Plan[] = [
     inherits: "Tudo do Básico, mais:",
     highlighted: true,
     features: [
-      { text: "Histórico completo de avaliações", status: "planned" },
-      { text: "Evolução por dimensão com gráficos", status: "planned" },
-      { text: "Diário de sessões e cumprimento do plano", status: "planned" },
-      { text: "Identificação dos teus alertas mais frequentes", status: "planned" }
+      { text: "Histórico completo de avaliações", status: "available" },
+      { text: "Evolução por área com gráficos", status: "available" },
+      { text: "Diário de sessões e cumprimento do plano", status: "available" },
+      { text: "Identificação dos teus alertas mais frequentes", status: "available" }
     ]
   },
   {
@@ -58,9 +58,9 @@ export const PLANS: Plan[] = [
     tagline: "Acompanhamento completo da tua disciplina.",
     inherits: "Tudo do Profissional, mais:",
     features: [
-      { text: "Relatório semanal de disciplina", status: "planned" },
-      { text: "Limites de risco pessoais com lembrete pré-sessão", status: "planned" },
-      { text: "Exportação dos teus dados (CSV e PDF)", status: "planned" },
+      { text: "Relatório semanal de disciplina", status: "available" },
+      { text: "Limites de risco pessoais com lembrete pré-sessão", status: "available" },
+      { text: "Exportação dos teus dados (CSV e PDF)", status: "available" },
       { text: "Suporte prioritário", status: "planned" }
     ]
   }

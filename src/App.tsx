@@ -1,23 +1,110 @@
-import { useMemo, useState } from "react";
-import { Activity, ArrowRight, Brain, ChevronLeft, ShieldCheck, Sparkles, TimerReset } from "lucide-react";
-import { DIMENSIONS } from "../shared/scoring";
-import type { AssessmentAnswers, AssessmentResult, BlockerKey } from "../shared/types";
-import { isSupabaseConfigured } from "./lib/supabase";
+import { useEffect, useState } from "react";
+import { Activity, Brain } from "lucide-react";
+import { balanceOf, createSession } from "../shared/management";
+import type { CheckInResult } from "../shared/types";
+import CheckIn from "./screens/CheckIn";
+import Diary from "./screens/Diary";
+import Progress from "./screens/Progress";
+import ProfileForm from "./screens/ProfileForm";
+import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
-const initialAnswers={} as Partial<AssessmentAnswers>;
-const scaleLabels=["Muito baixo","Baixo","Moderado","Bom","Muito bom"];
-export default function App(){
- const [answers,setAnswers]=useState<Partial<AssessmentAnswers>>(initialAnswers),[blockers,setBlockers]=useState<BlockerKey[]>([]),[result,setResult]=useState<AssessmentResult|null>(null),[loading,setLoading]=useState(false),[error,setError]=useState("");
- const answeredCount=useMemo(()=>DIMENSIONS.filter(d=>typeof answers[d.key]==="number").length,[answers]);
- async function evaluate(){if(answeredCount!==DIMENSIONS.length){setError("Responde a todas as dimensões antes de continuar.");return;}setLoading(true);setError("");try{const response=await fetch("/api/assessment",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers:answers as AssessmentAnswers,blockers})});if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||"Não foi possível calcular a avaliação.");}setResult(await response.json() as AssessmentResult);}catch(err){setError(err instanceof Error?err.message:"Ocorreu um erro.");}finally{setLoading(false);}}
- function reset(){setResult(null);setAnswers(initialAnswers);setBlockers([]);setError("");}
- return <main className="shell"><nav className="topbar"><a className="brand" href="#"><span className="brand-mark"><Activity size={19}/></span>trade<span>mind</span></a><div className="top-status"><span className="pulse"/> ASSISTENTE DE PRONTIDÃO</div></nav>
- <section className="hero"><div className="eyebrow"><Sparkles size={14}/> CLAREZA ANTES DE CADA TRADE</div><h1>O teu melhor trade<br/><em>começa antes do gráfico.</em></h1><p className="hero-copy">Avalia o teu estado emocional, físico e mental antes de tomar decisões no mercado.</p><div className="hero-meta"><span><ShieldCheck size={15}/> Sem sinais de compra ou venda</span><span><TimerReset size={15}/> Avaliação de 2 minutos</span></div></section>
- {!result?<section className="assessment-card"><div className="card-heading"><div><div className="section-kicker">CHECK-IN PRÉ-SESSÃO</div><h2>Como estás hoje?</h2></div><div className="progress-count">{answeredCount}<span> / 7</span></div></div><div className="progress-track"><div style={{width:`${answeredCount/7*100}%`}}/></div><p className="helper">Sê honesto contigo. Não existem respostas certas ou erradas.</p>
- <div className="question-list">{DIMENSIONS.map((d,i)=><div className="question" key={d.key}><div className="question-top"><span className="question-number">0{i+1}</span><div><h3>{d.question}</h3><small>{d.label} · peso {Math.round(d.weight*100)}%</small></div></div><div className="scale">{scaleLabels.map((label,value)=><button type="button" key={value} aria-pressed={answers[d.key]===value} className={answers[d.key]===value?"scale-option selected":"scale-option"} onClick={()=>setAnswers(c=>({...c,[d.key]:value}))}><b>{value+1}</b><span>{label}</span></button>)}</div></div>)}</div>
- <div className="safety-box"><div className="safety-title"><ShieldCheck size={17}/> Antes de continuar</div><p>Alguma destas situações aplica-se a ti agora? Marca apenas se for verdadeira.</p>{([["impaired_by_substance","Estou sob efeito de álcool ou outra substância."],["dangerous_sleepiness","Estou com sono ou fadiga que afeta a minha atenção."],["revenge_trading","Sinto uma vontade intensa de recuperar perdas imediatamente."],["unable_to_focus","Neste momento não consigo manter a concentração."]] as [BlockerKey,string][]).map(([key,label])=><label className="check-row" key={key}><input type="checkbox" checked={blockers.includes(key)} onChange={e=>setBlockers(c=>e.target.checked?[...c,key]:c.filter(x=>x!==key))}/><span>{label}</span></label>)}</div>
- {error&&<p className="error">{error}</p>}<button className="primary-button" onClick={evaluate} disabled={loading||answeredCount!==7}>{loading?"A avaliar...":"Avaliar a minha prontidão"} <ArrowRight size={18}/></button><p className="privacy-note">As respostas são usadas para esta demonstração e não são guardadas nesta versão.</p></section>
- :<section className="result-card"><button className="back-button" onClick={reset}><ChevronLeft size={16}/> Nova avaliação</button><div className={`result-orb ${result.status}`}><span>{result.score}</span><small>/100</small></div><div className="result-kicker">RESULTADO DA TUA AVALIAÇÃO</div><h2>{result.label}</h2><p className="result-explanation">{result.explanation}</p><div className="dimension-results">{DIMENSIONS.map(d=><div className="dimension-row" key={d.key}><span>{d.label}</span><div className="mini-track"><i style={{width:`${result.dimensions[d.key]}%`}}/></div><b>{result.dimensions[d.key]}</b></div>)}</div>{result.blockers.length>0&&<div className="blocker-alert"><ShieldCheck size={18}/><span>Um alerta de segurança prevaleceu sobre a pontuação.</span></div>}<div className="disclaimer">Esta avaliação é uma ferramenta de autorreflexão, não um diagnóstico nem uma garantia de desempenho. A prontidão pessoal não indica se o mercado está favorável.</div><button className="primary-button" onClick={reset}>Voltar ao início <ArrowRight size={18}/></button></section>}
- <Pricing/>
- <footer><div className="footer-brand"><Brain size={16}/> TRADEMIND</div><span>Disciplina começa com consciência.</span><span className="connection">{isSupabaseConfigured?"Supabase configurado":"Modo demonstração"}</span></footer></main>;
+import { EMPTY, RECHECK_HOURS, dateKey, load, save, streak, type Data, type Day } from "./storage";
+import "./app.css";
+
+const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", plan: "Meu plano", pricing: "Planos" } as const;
+
+export default function App() {
+  const [data, setData] = useState<Data>(load);
+  const [tab, setTab] = useState<keyof typeof TABS>("today");
+  const [, setTick] = useState(0);
+  useEffect(() => save(data), [data]);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const today = data.days.find((d) => d.date === dateKey());
+  const check = data.check?.date === dateKey() ? data.check : null;
+  const hours = check ? (Date.now() - check.at) / 3_600_000 : 0;
+  const fresh = check && hours < (check.result.verdict === "not_today" ? RECHECK_HOURS.notToday : RECHECK_HOURS.passed) ? check : null;
+  const updateDay = (day: Day) => setData((c) => ({ ...c, days: c.days.map((d) => (d.date === day.date ? day : d)) }));
+
+  function openSession(balance: number) {
+    if (!data.profile || !fresh) return;
+    const session = createSession({ ...data.profile, startingBalance: balance }, fresh.result.verdict === "caution");
+    const day: Day = { date: dateKey(), feeling: fresh.feeling, session, entryOpen: false, cooldownUntil: 0, followedPlan: null, note: "" };
+    setData((c) => ({ ...c, days: [...c.days.filter((d) => d.date !== day.date), day] }));
+  }
+
+  const last = data.days[data.days.length - 1];
+  const days = streak(data.days);
+
+  return (
+    <main className="shell">
+      <nav className="topbar">
+        <span className="brand"><span className="brand-mark"><Activity size={19} /></span>trade<span>mind</span></span>
+        <div className="top-status">{days > 0 ? `${days} ${days === 1 ? "DIA" : "DIAS"} NO PLANO` : "TEU PARCEIRO DE DISCIPLINA"}</div>
+      </nav>
+      {data.profile && (
+        <div className="tabs">
+          {Object.entries(TABS).map(([k, label]) => (
+            <button type="button" key={k} aria-current={tab === k} onClick={() => setTab(k as keyof typeof TABS)}>{label}</button>
+          ))}
+        </div>
+      )}
+
+      {!data.profile ? (
+        <ProfileForm initial={null} onSave={(profile) => setData((c) => ({ ...c, profile }))} />
+      ) : tab === "plan" ? (
+        <ProfileForm initial={data.profile} onSave={(profile) => { setData((c) => ({ ...c, profile })); setTab("today"); }} />
+      ) : tab === "diary" ? (
+        <Diary days={data.days} onErase={() => { setData(EMPTY); setTab("today"); }} />
+      ) : tab === "progress" ? (
+        <Progress checks={data.checks} days={data.days} />
+      ) : tab === "pricing" ? (
+        <Pricing />
+      ) : today ? (
+        <SessionScreen day={today} onChange={updateDay} />
+      ) : fresh ? (
+        <Result key={fresh.at} result={fresh.result} balance={last ? balanceOf(last.session) : data.profile.startingBalance} currency={data.profile.currency} onOpen={openSession} />
+      ) : (
+        <CheckIn onDone={(result, feeling) => setData((c) => {
+          const at = Date.now();
+          const date = dateKey();
+          return { ...c, check: { at, date, feeling, result }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
+        })} />
+      )}
+
+      <footer>
+        <div className="footer-brand"><Brain size={16} /> TRADEMIND</div>
+        <span>Não é broker, não dá sinais e não promete lucro.</span>
+      </footer>
+    </main>
+  );
+}
+
+function Result({ result, balance, currency, onOpen }: { result: CheckInResult; balance: number; currency: string; onOpen: (balance: number) => void }) {
+  const [value, setValue] = useState(String(balance));
+  return (
+    <section className={`panel verdict ${result.verdict}`}>
+      <div className="section-kicker">RESULTADO DO CHECK-IN</div>
+      <h2>{result.label}</h2>
+      <p className="lead">{result.message}</p>
+      {result.reasons.length > 0 && <ul className="rules">{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      {result.needsSupport && (
+        <p className="notice">Mano, não carregues isso sozinho. Fala hoje com alguém de confiança ou com um profissional de saúde. Se sentes que podes fazer mal a ti próprio, vai já a um hospital ou pede a alguém que fique contigo.</p>
+      )}
+      {result.verdict === "not_today" ? (
+        <p className="notice">Podes voltar a fazer o check-in daqui a {RECHECK_HOURS.notToday} horas. Vai comer, descansar ou falar com alguém.</p>
+      ) : (
+        <>
+          <label className="field">
+            <span>Banca de hoje ({currency})</span>
+            <input type="number" inputMode="decimal" min={0} value={value} onChange={(e) => setValue(e.target.value)} />
+          </label>
+          <button type="button" className="primary-button" disabled={!(Number(value) > 0)} onClick={() => onOpen(Number(value))}>Abrir a sessão</button>
+        </>
+      )}
+    </section>
+  );
 }
