@@ -5,6 +5,8 @@ import { arrivedForRecovery, arrivedWithLinkError, supabase } from "./lib/supaba
 import Auth, { NewPassword, type AuthMode } from "./screens/Auth";
 import Landing from "./screens/Landing";
 import Brand from "./Brand";
+import Pricing from "./Pricing";
+import { PLANS, type PlanId } from "../shared/plans";
 
 /** Ordem das páginas: inicial com planos → criar conta ou entrar → app. */
 export default function Root() {
@@ -13,6 +15,8 @@ export default function Root() {
   const [page, setPage] = useState<AuthMode | null>(arrivedWithLinkError ? "login" : null);
   const [recovery, setRecovery] = useState(arrivedForRecovery);
   const [guest, setGuest] = useState(false);
+  const [plan, setPlan] = useState<PlanId | null>(null);
+  const [planError, setPlanError] = useState("");
 
   useEffect(() => {
     if (!supabase) return;
@@ -30,8 +34,21 @@ export default function Root() {
 
   if (!ready) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A preparar a tua conta...</section></main>;
   if (session && recovery) return <NewPassword onDone={() => setRecovery(false)} />;
+  // Contas antigas ou criadas sem plano: escolher antes de entrar.
+  if (session && !PLANS.some((p) => p.id === session.user.user_metadata?.plan)) {
+    return (
+      <main className="shell">
+        <nav className="topbar"><Brand /><button type="button" className="nav-button" onClick={() => supabase?.auth.signOut({ scope: "local" })}>Sair</button></nav>
+        {planError && <p className="error" role="alert">{planError}</p>}
+        <Pricing onChoose={async (id) => {
+          const { error } = await supabase!.auth.updateUser({ data: { plan: id } });
+          setPlanError(error ? "Não consegui guardar a escolha. Tenta de novo." : "");
+        }} />
+      </main>
+    );
+  }
   if (session) return <App key={session.user.id} userId={session.user.id} onSignOut={async () => { await supabase?.auth.signOut({ scope: "local" }); }} />;
   if (guest) return <App onSignOut={async () => setGuest(false)} />;
-  if (page) return <Auth mode={page} linkError={arrivedWithLinkError} onMode={setPage} onHome={() => setPage(null)} onGuest={() => setGuest(true)} />;
-  return <Landing onSignup={() => setPage("signup")} onLogin={() => setPage("login")} />;
+  if (page) return <Auth mode={page} plan={plan} linkError={arrivedWithLinkError} onMode={setPage} onHome={() => setPage(null)} onGuest={() => setGuest(true)} />;
+  return <Landing onSignup={(id) => { setPlan(id); setPage("signup"); }} onLogin={() => setPage("login")} />;
 }

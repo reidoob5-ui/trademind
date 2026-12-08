@@ -20,6 +20,14 @@ export const CLOSING: Record<EndReason, { title: string; messages: string[] }> =
     title: "Paraste por decisão tua.",
     messages: ["Saber parar sem ser obrigado é das coisas mais difíceis. Conta como disciplina."],
   },
+  max_entries: {
+    title: "Fizeste as entradas do dia.",
+    messages: ["Combinaste um número e cumpriste. Mais uma seria vontade, não plano."],
+  },
+  protected: {
+    title: "Fechei a sessão para te proteger.",
+    messages: ["Disseste duas vezes que querias recuperar. Isso não é fraqueza, é o corpo em modo de luta. Amanhã o mercado continua lá, e a tua banca também."],
+  },
   no_funds: {
     title: "Sem valor para a próxima entrada.",
     messages: ["Pára aqui. Não deposites mais hoje. Qualquer decisão sobre dinheiro novo fica para outro dia, de cabeça fria."],

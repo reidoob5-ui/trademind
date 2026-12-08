@@ -4,6 +4,9 @@ import { evaluateCheckIn } from "../shared/checkin.js";
 import { createSession, nextStake, record, breakEvenRate, balanceOf } from "../shared/management.js";
 import { frequentAlerts, toCsv, weekly } from "../shared/report.js";
 import { merge } from "../src/merge.js";
+import { react, readMood, soundsHopeless } from "../shared/mood.js";
+import { findPatterns } from "../shared/patterns.js";
+import { match, parseNumber } from "../src/flows/io.js";
 import { EMPTY } from "../src/storage.js";
 import type { CheckInAnswers, Profile } from "../shared/types.js";
 
@@ -66,9 +69,37 @@ test("CSV protege contra fórmulas", () => assert.match(toCsv([], [{ date: "2026
 
 test("juntar aparelhos não destranca um stop", () => {
   const stopped = record(createSession(profile, false), "loss");
-  const day = (session: typeof stopped, startedAt: number) => ({ date: "2026-12-08", feeling: "calm" as const, session, entryOpen: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt });
+  const day = (session: typeof stopped, startedAt: number) => ({ date: "2026-12-08", feeling: "calm" as const, session, askMood: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt });
   const phone = { ...EMPTY, days: [day(createSession(profile, false), 5)] };
   const laptop = { ...EMPTY, days: [day(stopped, 4)] };
   assert.equal(merge(phone, laptop).days[0].session.ended, "stop_loss");
   assert.equal(merge({ ...EMPTY, erasedAt: 10 }, laptop).days.length, 0);
+});
+
+test("limites novos: meta, perda máxima e máximo de entradas", () => {
+  const free = { ...profile, stopWins: 0, stopLosses: 10 };
+  assert.equal(record(createSession({ ...free, maxEntries: 1 }, false), "win").ended, "max_entries");
+  assert.equal(record(createSession({ ...free, profitTargetPct: 1 }, false), "win").ended, "stop_win");
+  const s = record(createSession({ ...free, lossLimitPct: 3 }, false), "loss");
+  assert.equal(nextStake(s), 1);
+  assert.equal(record(s, "loss").ended, "stop_loss");
+});
+test("sentimentos e travões", () => {
+  assert.equal(readMood("quero recuperar já"), "recover");
+  assert.equal(readMood("não estou bem"), "anxious");
+  assert.equal(soundsHopeless("não aguento mais"), true);
+  const s = record(createSession({ ...profile, stopLosses: 3 }, false), "loss");
+  assert.equal(react("recover", "loss", s).close, false);
+  s.entries[0].mood = { tag: "recover", note: "" };
+  assert.equal(react("recover", "loss", s).close, true);
+});
+test("radar só fala com 3 casos", () => {
+  let s = createSession({ ...profile, stopLosses: 10, stopWins: 0 }, false);
+  for (let i = 0; i < 4; i++) { s = record(s, "loss"); s.entries[i].mood = { tag: "angry", note: "" }; }
+  assert.match(findPatterns([{ session: s, followedPlan: null }])[0].text, /irritado.*3 de 3/);
+});
+test("voz para números e opções", () => {
+  assert.equal(parseNumber("a minha banca é 1.500 dólares"), 1500);
+  assert.equal(parseNumber("dois por cento"), 2);
+  assert.equal(match("é price action mesmo", [{ label: "Price action", value: "p" }])?.value, "p");
 });

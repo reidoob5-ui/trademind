@@ -2,10 +2,12 @@ import { useEffect, useState } from "react";
 import { Brain } from "lucide-react";
 import { balanceOf, createSession } from "../shared/management";
 import type { CheckInResult } from "../shared/types";
-import CheckIn from "./screens/CheckIn";
+import { checkInFlow } from "./flows/checkin";
+import { setupFlow, summary } from "./flows/setup";
+import { choose } from "./flows/io";
+import Chat from "./screens/Chat";
 import Diary from "./screens/Diary";
 import Progress from "./screens/Progress";
-import ProfileForm from "./screens/ProfileForm";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
 import { pull, push } from "./sync";
@@ -19,6 +21,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   const key = storageKey(userId);
   const [data, setData] = useState<Data>(() => load(key));
   const [tab, setTab] = useState<keyof typeof TABS>("today");
+  const [editing, setEditing] = useState(false);
   const [, setTick] = useState(0);
   useEffect(() => save(key, data), [key, data]);
 
@@ -51,7 +54,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   function openSession(balance: number) {
     if (!data.profile || !fresh) return;
     const session = createSession({ ...data.profile, startingBalance: balance }, fresh.result.verdict === "caution");
-    const day: Day = { date: dateKey(), feeling: fresh.feeling, session, entryOpen: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt: Date.now() };
+    const day: Day = { date: dateKey(), feeling: fresh.feeling, session, askMood: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt: Date.now() };
     setData((c) => ({ ...c, days: [...c.days.filter((d) => d.date !== day.date), day] }));
   }
 
@@ -60,7 +63,32 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
 
   if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
 
-  const saveProfile = (profile: Data["profile"]) => setData((c) => ({ ...c, profile, profileAt: Date.now(), cloud: !!userId }));
+  const saveProfile = (profile: Data["profile"]) => {
+    setData((c) => ({ ...c, profile, profileAt: Date.now(), cloud: !!userId }));
+    setEditing(false);
+    setTab("today");
+  };
+  const useAI = !!userId && data.ai;
+
+  const setupChat = (
+    <Chat
+      key="setup"
+      title="VAMOS MONTAR O TEU PLANO"
+      run={async (io) => {
+        const consent = await choose(io, userId
+          ? "Antes de começar: aceitas que eu guarde o teu plano, check-ins e diário neste aparelho e na tua conta (até 90 dias)? Para conversares livremente, as mensagens passam por um serviço de IA (Vercel e Anthropic). Se usares o microfone, é o teu navegador que passa a voz a texto."
+          : "Antes de começar: aceitas que eu guarde o teu plano e diário neste aparelho (até 90 dias)?",
+          [{ label: "Aceito tudo", value: "all", words: /tudo|aceito|sim/ }, ...(userId ? [{ label: "Aceito, sem IA", value: "noai", words: /sem ia/ }] : []), { label: "Não aceito", value: "no", words: /nao/ }]);
+        if (consent === "no") {
+          await choose(io, "Sem guardar o plano não te consigo acompanhar. Quando quiseres, toca em aceitar.", [{ label: "Aceito, sem IA", value: "noai", words: /aceito|sim/ }]);
+        }
+        const ai = !!userId && consent === "all";
+        setData((c) => ({ ...c, ai }));
+        return setupFlow(io, ai);
+      }}
+      onDone={saveProfile}
+    />
+  );
 
   return (
     <main className="shell">
@@ -74,31 +102,44 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       {data.profile && (
         <div className="tabs">
           {Object.entries(TABS).map(([k, label]) => (
-            <button type="button" key={k} aria-current={tab === k} onClick={() => setTab(k as keyof typeof TABS)}>{label}</button>
+            <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{label}</button>
           ))}
         </div>
       )}
 
-      {!data.profile ? (
-        <ProfileForm initial={null} account={!!userId} consented={false} onSave={saveProfile} />
+      {!data.profile || editing ? (
+        setupChat
       ) : tab === "plan" ? (
-        <ProfileForm initial={data.profile} account={!!userId} consented={!userId || data.cloud} onSave={(profile) => { saveProfile(profile); setTab("today"); }} />
+        <section className="panel">
+          <div className="section-kicker">O TEU PLANO</div>
+          <h2>As regras que combinaste</h2>
+          <p className="lead">{summary(data.profile)}</p>
+          <ul className="rules">{data.profile.setupRules.map((r) => <li key={r}>{r}</li>)}</ul>
+          <button type="button" className="primary-button" onClick={() => setEditing(true)}>Mudar a conversar</button>
+        </section>
       ) : tab === "diary" ? (
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
-        <Progress checks={data.checks} days={data.days} />
+        <Progress checks={data.checks} days={data.days} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
       ) : tab === "pricing" ? (
         <Pricing />
       ) : today ? (
-        <SessionScreen day={today} onChange={updateDay} />
+        <SessionScreen day={today} ai={useAI} letter={data.letter} onChange={updateDay} />
       ) : fresh ? (
         <Result key={fresh.at} result={fresh.result} balance={last ? balanceOf(last.session) : data.profile.startingBalance} currency={data.profile.currency} onOpen={openSession} />
       ) : (
-        <CheckIn onDone={(result, feeling) => setData((c) => {
-          const at = Date.now();
-          const date = dateKey();
-          return { ...c, check: { at, date, feeling, result }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
-        })} />
+        <Chat
+          key={`check-${dateKey()}`}
+          title="CHECK-IN · SÓ UMA CONVERSA"
+          run={(io) => checkInFlow(io, useAI)}
+          onDone={({ result, feeling }) =>
+            setData((c) => {
+              const at = Date.now();
+              const date = dateKey();
+              return { ...c, check: { at, date, feeling, result }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
+            })
+          }
+        />
       )}
 
       {offline && <p className="small" role="status">Sem sincronização agora: os dados estão guardados só neste aparelho.</p>}

@@ -16,10 +16,15 @@ export interface Profile {
   stopLosses: number;
   /** Só para Soros: quantos níveis de reinvestimento. */
   sorosLevels: number;
+  /** Limites opcionais; 0 ou em falta = sem esse limite. */
+  maxEntries?: number;
+  profitTargetPct?: number;
+  lossLimitPct?: number;
 }
 
 export type Outcome = "win" | "loss" | "draw";
-export type EndReason = "stop_win" | "stop_loss" | "stopped_by_trader" | "no_funds";
+export type EndReason = "stop_win" | "stop_loss" | "stopped_by_trader" | "no_funds" | "max_entries" | "protected";
+export type MoodTag = "calm" | "confident" | "anxious" | "angry" | "recover" | "euphoric" | "doubt";
 
 export type ProblemKey = "money" | "family" | "health" | "work" | "grief" | "recent_losses";
 export interface ProblemAnswer {

@@ -49,3 +49,30 @@ button:focus-visible{outline:2px solid #86f0d0;outline-offset:2px}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:40px}
 .auth{max-width:440px}
 .plan-button:not(:disabled){cursor:pointer;color:#071a19;background:#63dfbb;border-color:#63dfbb;opacity:1}
+.chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bubbles{display:flex;flex-direction:column;gap:8px;margin:18px 0 12px;max-height:52vh;overflow-y:auto}
+.bubbles p,.bubble,.companion p.bot{margin:0;padding:11px 14px;border-radius:16px;line-height:1.55;font-size:14px;max-width:88%;width:fit-content}
+.bubbles p.bot,p.bubble.bot,.companion p.bot{background:#1a2a40;border-bottom-left-radius:4px}
+.bubbles p.me,p.bubble.me{background:#173c3a;color:#c5f5e6;align-self:flex-end;margin-left:auto;border-bottom-right-radius:4px}
+.typing{opacity:.5}
+.composer{display:flex;gap:8px;margin-top:12px}
+.composer input{flex:1;min-width:0;background:#0c1725;border:1px solid #34445a;border-radius:24px;color:#edf2fb;padding:12px 16px;font-size:16px}
+.composer button{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid #2b3a50;background:#172438;color:#edf2fb;cursor:pointer;font-size:17px}
+.composer .mic.on{background:#e77979;animation:pulse 1s infinite}
+.composer .send{background:#63dfbb;color:#071a19}
+@keyframes pulse{50%{opacity:.5}}
+.companion{margin:16px 0;padding:14px;border:1px solid #58d7b155;border-radius:14px;background:#0c1725}
+.companion .chips{margin-top:12px}
+.center{text-align:center;margin-left:auto;margin-right:auto}
+details.deeper{padding:12px 16px;font-size:13px}
+details summary{cursor:pointer;color:#a3b2c5}
+tr.next td{background:#63dfbb12;font-size:11px}
+td small{color:#8192a9}
+.letter{margin:14px 0;padding:14px 16px;border-radius:12px;background:#2a2416;border:1px solid #e9bb6255;color:#f3e3bd;line-height:1.7}
+.notice.risk{border-left-color:#e9bb62}
+.sos{position:fixed;inset:0;z-index:10;background:#070b14f7;overflow-y:auto;padding:40px 22px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.sos .primary-button{max-width:320px}
+.orb{width:130px;height:130px;flex:none;border-radius:50%;background:radial-gradient(#8af0cf,#17504a);transform:scale(.65);transition:transform 6s ease-in-out;margin:20px 0 34px}
+.orb.in{transform:scale(1.15);transition-duration:4s}
+.inline-link{background:none;border:0;padding:0;color:#64dfbd;text-decoration:underline;cursor:pointer;font:inherit}
+button:disabled{cursor:not-allowed}

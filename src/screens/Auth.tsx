@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Brand from "../Brand";
+import { PLANS } from "../../shared/plans";
 import { supabase } from "../lib/supabase";
 
 export type AuthMode = "signup" | "login" | "reset" | "verify";
@@ -21,13 +22,14 @@ function explain(error: { code?: string; message: string }): string {
 
 interface Props {
   mode: AuthMode;
+  plan: string | null;
   linkError: boolean;
   onMode: (m: AuthMode) => void;
   onHome: () => void;
   onGuest: () => void;
 }
 
-export default function Auth({ mode, linkError, onMode, onHome, onGuest }: Props) {
+export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest }: Props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -58,7 +60,8 @@ export default function Auth({ mode, linkError, onMode, onHome, onGuest }: Props
     setInfo("");
     try {
       if (mode === "signup") {
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { ...redirect, data: { name: name.trim() } } });
+        if (!plan) return onHome();
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { ...redirect, data: { name: name.trim(), plan } } });
         if (error) return setError(explain(error));
         // Sem sessão = o Supabase está à espera da confirmação do email.
         if (!data.session) {
@@ -98,6 +101,7 @@ export default function Auth({ mode, linkError, onMode, onHome, onGuest }: Props
       </nav>
       <section className="panel auth">
         <h2>{TITLES[mode]}</h2>
+        {mode === "signup" && plan && <p className="small">Plano escolhido: <b>{PLANS.find((p) => p.id === plan)?.name}</b> · <button type="button" className="inline-link" onClick={onHome}>mudar</button></p>}
         {!supabase ? (
           <>
             <p className="notice">As contas ainda não estão ligadas neste endereço (falta configurar o Supabase).</p>
@@ -124,7 +128,7 @@ export default function Auth({ mode, linkError, onMode, onHome, onGuest }: Props
               <button type="submit" className="primary-button" disabled={busy}>{busy ? "A processar..." : mode === "signup" ? "Criar a minha conta" : mode === "login" ? "Entrar" : "Enviar link"}</button>
             </form>
             {mode === "login" && <button type="button" className="link-button" onClick={() => go("reset")}>Esqueci-me da palavra-passe</button>}
-            <button type="button" className="link-button" onClick={() => go(mode === "signup" ? "login" : "signup")}>{mode === "signup" ? "Já tenho conta" : "Criar conta nova"}</button>
+            <button type="button" className="link-button" onClick={() => (mode === "signup" ? go("login") : plan ? go("signup") : onHome())}>{mode === "signup" ? "Já tenho conta" : "Criar conta nova (escolher plano)"}</button>
           </>
         )}
       </section>

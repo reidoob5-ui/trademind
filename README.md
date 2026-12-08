@@ -22,7 +22,14 @@ Testes dos motores: `npm test`.
 3. Copia `.env.example` para `.env.local` e preenche URL e chave anon.
 4. Nunca coloques a chave `service_role` no frontend nem no GitHub.
 
-Esta versão guarda o plano e o diário só no aparelho (localStorage). Autenticação, RLS e histórico serão adicionados numa fase seguinte.
+O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam pela tabela `user_state` (RLS).
+
+## Companheiro (conversa, voz e IA)
+
+- Plano, check-in e sentimentos são recolhidos em conversa (toque, escrita ou voz do navegador). Veredicto, valores e travões são sempre decididos pelo código em `shared/`.
+- A conversa com guião funciona sem IA. A IA livre (`api/coach.ts`, Vercel AI Gateway) exige conta, consentimento e um cartão registado na Vercel para usar o crédito gratuito.
+- Limite de uso: `supabase/migrations/20261208030000_ai_quota.sql` (80 mensagens por pessoa e 1500 no total, por dia).
+- A escolha do plano é obrigatória para entrar, mas ainda não há cobrança.
 
 ## Vercel
 

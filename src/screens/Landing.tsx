@@ -1,14 +1,15 @@
 import { Brain } from "lucide-react";
 import Brand from "../Brand";
 import Pricing from "../Pricing";
+import type { PlanId } from "../../shared/plans";
 
 const STEPS = [
-  ["1. Define o teu plano", "Estratégia, regras do setup, gerenciamento e stop do dia."],
-  ["2. Faz o check-in", "Perguntas que vão atrás da pressão que às vezes nem tu notas."],
-  ["3. Opera com travão", "A app calcula cada entrada e fecha quando bates o stop."],
+  ["1. Conta-me como operas", "A falar ou a tocar. Eu organizo o teu plano e a tua gestão."],
+  ["2. Conversa antes de operar", "Vou atrás da pressão que às vezes nem tu notas."],
+  ["3. Toca win ou loss", "Calculo a próxima, pergunto como estás e mostro os teus padrões."],
 ];
 
-export default function Landing({ onSignup, onLogin }: { onSignup: () => void; onLogin: () => void }) {
+export default function Landing({ onSignup, onLogin }: { onSignup: (plan: PlanId) => void; onLogin: () => void }) {
   return (
     <main className="shell">
       <nav className="topbar">
@@ -19,8 +20,7 @@ export default function Landing({ onSignup, onLogin }: { onSignup: () => void; o
         <h1>O teu melhor trade<br /><em>começa antes do gráfico.</em></h1>
         <p className="hero-copy">O parceiro de disciplina do trader: ajuda-te a saber quando operar, quanto arriscar e quando parar.</p>
         <div className="hero-actions">
-          <button type="button" className="primary-button" onClick={onSignup}>Criar conta</button>
-          <a className="nav-button" href="#planos">Ver os planos</a>
+          <button type="button" className="primary-button" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })}>Criar conta: escolher plano</button>
         </div>
       </section>
       <div className="steps">

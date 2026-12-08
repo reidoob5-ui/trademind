@@ -1,4 +1,4 @@
-import type { EndReason, Outcome, Profile } from "./types.js";
+import type { EndReason, MoodTag, Outcome, Profile } from "./types.js";
 
 export const MAX_RISK_PCT = 10;
 
@@ -8,6 +8,8 @@ export interface Entry {
   /** Resultado em dinheiro (negativo no loss). */
   pnl: number;
   balance: number;
+  at?: number;
+  mood?: { tag: MoodTag; note: string };
 }
 
 export interface Session {
@@ -25,10 +27,13 @@ export function profileErrors(p: Profile): string[] {
   if (!(p.startingBalance > 0)) errors.push("Indica o valor inicial.");
   if (!(p.riskPct > 0 && p.riskPct <= MAX_RISK_PCT)) errors.push(`A entrada tem de estar entre 0 e ${MAX_RISK_PCT}% da banca.`);
   if (!(p.payoutPct > 0 && p.payoutPct <= 1000)) errors.push("O retorno por win tem de estar entre 1 e 1000%.");
-  if (!(Number.isInteger(p.stopWins) && p.stopWins >= 1 && p.stopWins <= 20)) errors.push("Stop win: de 1 a 20.");
-  if (!(Number.isInteger(p.stopLosses) && p.stopLosses >= 1 && p.stopLosses <= 5)) errors.push("Stop loss: de 1 a 5.");
+  if (!(Number.isInteger(p.stopWins) && p.stopWins >= 0 && p.stopWins <= 50)) errors.push("Stop win: de 0 (sem limite) a 50.");
+  if (!(Number.isInteger(p.stopLosses) && p.stopLosses >= 1 && p.stopLosses <= 10)) errors.push("Tens de parar nalgum número de losses, de 1 a 10.");
+  if (!(Number.isInteger(p.maxEntries ?? 0) && (p.maxEntries ?? 0) >= 0)) errors.push("Máximo de entradas inválido.");
+  if (!((p.profitTargetPct ?? 0) >= 0)) errors.push("Meta de lucro inválida.");
+  if (!((p.lossLimitPct ?? 0) >= 0 && (p.lossLimitPct ?? 0) <= 50)) errors.push("A perda máxima do dia tem de ser até 50% da banca.");
   if (p.method === "soros" && !(Number.isInteger(p.sorosLevels) && p.sorosLevels >= 1 && p.sorosLevels <= 3)) errors.push("Soros: de 1 a 3 níveis.");
-  if (!p.setupRules.some((r) => r.trim())) errors.push("Escreve pelo menos uma regra do teu setup.");
+  if (!p.setupRules.some((r) => r.trim())) errors.push("Falta dizeres quando é que uma entrada é válida.");
   return errors;
 }
 
@@ -48,8 +53,16 @@ export function countOf(s: Session, outcome: Outcome): number {
   return s.entries.filter((e) => e.outcome === outcome).length;
 }
 
-/** Valor da próxima entrada. Nunca aumenta por causa de um loss (sem martingale). */
+/** Valor da próxima entrada. Nunca aumenta por causa de um loss (sem martingale) nem passa o que ainda se pode perder hoje. */
 export function nextStake(s: Session): number {
+  const stake = plannedStake(s);
+  const limit = s.rules.lossLimitPct ?? 0;
+  if (!limit) return stake;
+  const left = floor((s.rules.startingBalance * limit) / 100 - (s.rules.startingBalance - balanceOf(s)));
+  return Math.max(0, Math.min(stake, left));
+}
+
+function plannedStake(s: Session): number {
   const { rules } = s;
   const balance = balanceOf(s);
   const base = floor((rules.startingBalance * rules.riskPct) / 100);
@@ -77,9 +90,12 @@ export function record(s: Session, outcome: Outcome): Session {
   const stake = nextStake(s);
   const pnl = outcome === "win" ? round((stake * s.rules.payoutPct) / 100) : outcome === "loss" ? -stake : 0;
   const balance = round(balanceOf(s) + pnl);
-  const next: Session = { ...s, entries: [...s.entries, { stake, outcome, pnl, balance }] };
-  if (countOf(next, "loss") >= s.rules.stopLosses) next.ended = "stop_loss";
-  else if (countOf(next, "win") >= s.rules.stopWins) next.ended = "stop_win";
+  const next: Session = { ...s, entries: [...s.entries, { stake, outcome, pnl, balance, at: Date.now() }] };
+  const { maxEntries = 0, profitTargetPct = 0, lossLimitPct = 0, startingBalance } = s.rules;
+  const change = ((balance - startingBalance) / startingBalance) * 100;
+  if (countOf(next, "loss") >= s.rules.stopLosses || (lossLimitPct && change <= -lossLimitPct + 1e-9)) next.ended = "stop_loss";
+  else if ((s.rules.stopWins && countOf(next, "win") >= s.rules.stopWins) || (profitTargetPct && change >= profitTargetPct - 1e-9)) next.ended = "stop_win";
+  else if (maxEntries && next.entries.length >= maxEntries) next.ended = "max_entries";
   else if (nextStake(next) <= 0) next.ended = "no_funds";
   return next;
 }

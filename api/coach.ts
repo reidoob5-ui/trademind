@@ -1,0 +1,114 @@
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+
+/**
+ * A IA só conversa e recolhe informação. Quem decide (veredicto, valores, travões) é o código da app.
+ * Usa o Vercel AI Gateway com o token OIDC do próprio deployment, sem chaves guardadas.
+ */
+const MODEL = "anthropic/claude-haiku-5.5";
+
+const BASE = `És o TradeMind, companheiro de disciplina de um trader. Falas português de Angola, tratas por "tu", como um irmão mais velho: curto, humano, direto. No máximo 2 frases e UMA pergunta de cada vez.
+Nunca dás sinais de compra ou venda, nunca prometes lucro, nunca sugeres martingale nem aumentar a mão para recuperar (se pedirem, explica numa frase porque não). Não diagnosticas.
+Se houver sinais de desespero ou de fazer mal a si próprio, acolhe, pede que fale hoje com alguém de confiança ou um profissional e que vá a um hospital se estiver em perigo.
+Responde sempre pela função "responder". "options" são até 4 respostas curtas para o trader tocar em vez de escrever.`;
+
+const TASKS: Record<string, { prompt: string; data: object }> = {
+  setup: {
+    prompt: `Recolhe o plano do trader conversando: como analisa (price action, volume profile ou indicadores, e quais), quando é que uma entrada é válida, banca inicial e moeda, quanto arrisca por entrada (máximo 10% da banca), retorno por win em %, como quer gerir (mão fixa, percentual da banca ou soros) e quando para (número de losses obrigatório; wins, meta, perda máxima e máximo de entradas se quiser). Não imponhas formatos como 5x1. Não inventes valores. Quando tiveres tudo, resume numa frase, define done=true e preenche data.`,
+    data: {
+      strategy: { type: "string", enum: ["price_action", "volume_profile", "indicators"] },
+      indicators: { type: "string" },
+      setupRules: { type: "array", items: { type: "string" } },
+      method: { type: "string", enum: ["fixed", "percent", "soros"] },
+      currency: { type: "string", enum: ["USD", "AOA", "EUR", "BRL"] },
+      startingBalance: { type: "number" },
+      riskPct: { type: "number" },
+      payoutPct: { type: "number" },
+      stopWins: { type: "integer", description: "0 se não houver" },
+      stopLosses: { type: "integer" },
+      sorosLevels: { type: "integer" },
+      maxEntries: { type: "integer" },
+      profitTargetPct: { type: "number" },
+      lossLimitPct: { type: "number" },
+    },
+  },
+  checkin: {
+    prompt: `Antes da sessão, conversa para perceber se o trader está em condições, sem perguntar diretamente "isto afeta-te?". Começa por saber como está o dia. Se houver um problema, aprofunda: pensa nisso desde que acordou? é com ele? precisa de dinheiro com urgência? Descobre ainda sono, álcool/substâncias, o que faz se não aparecer setup, se perder a primeira, se o dinheiro lhe faz falta e se precisa de ganhar um valor. 6 a 9 perguntas no total. Só quando souberes tudo define done=true e preenche data. Em caso de dúvida escolhe a opção mais cautelosa.`,
+    data: {
+      sleep: { type: "string", enum: ["under4", "4to6", "over6"] },
+      substance: { type: "boolean" },
+      feeling: { type: "string", enum: ["calm", "anxious", "angry", "euphoric", "sad", "tired", "hopeless"] },
+      problems: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            key: { type: "string", enum: ["money", "family", "health", "work", "grief", "recent_losses"] },
+            presence: { type: "integer", enum: [0, 1, 2] },
+            ownership: { type: "integer", enum: [0, 1, 2] },
+            money: { type: "string", enum: ["none", "later", "urgent"] },
+          },
+          required: ["key", "presence", "ownership", "money"],
+        },
+      },
+      noSetup: { type: "string", enum: ["close", "wait", "force"] },
+      firstLoss: { type: "string", enum: ["accept", "annoyed", "recover"] },
+      capital: { type: "string", enum: ["spare", "needed", "borrowed"] },
+      target: { type: "string", enum: ["none", "wish", "must"] },
+    },
+  },
+  mood: {
+    prompt: `O trader acabou de registar um resultado e disse como se sente. Classifica em data.tag e responde numa ou duas frases, sem pergunta. done=true.`,
+    data: { tag: { type: "string", enum: ["calm", "confident", "euphoric", "doubt", "anxious", "angry", "recover"] } },
+  },
+};
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.method !== "POST") return res.status(405).json({ error: "method" });
+
+  const url = process.env.VITE_SUPABASE_URL;
+  const key = process.env.VITE_SUPABASE_ANON_KEY;
+  const auth = req.headers.authorization;
+  if (!url || !key || !auth) return res.status(401).json({ error: "auth" });
+
+  const body = req.body as { task?: string; messages?: { role: string; content: string }[] };
+  const task = TASKS[body?.task ?? ""];
+  const messages = (Array.isArray(body?.messages) ? body.messages : [])
+    .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string" && m.content)
+    .slice(-30)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 800) }));
+  if (!task || !messages.length) return res.status(400).json({ error: "request" });
+
+  // Só utilizadores com sessão e dentro do limite diário (protege os teus créditos).
+  const quota = await fetch(`${url}/rest/v1/rpc/consume_ai_quota`, {
+    method: "POST",
+    headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" },
+    body: "{}",
+  });
+  if (!quota.ok) return res.status(401).json({ error: "auth" });
+  if ((await quota.json()) !== true) return res.status(429).json({ error: "quota" });
+
+  const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined);
+  const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 900,
+      messages: [{ role: "system", content: `${BASE}\n\n${task.prompt}` }, ...messages],
+      tools: [{ type: "function", function: { name: "responder", parameters: { type: "object", properties: { reply: { type: "string" }, options: { type: "array", items: { type: "string" } }, done: { type: "boolean" }, data: { type: "object", properties: task.data } }, required: ["reply", "done"] } } }],
+      tool_choice: { type: "function", function: { name: "responder" } },
+    }),
+  });
+  if (!response.ok) {
+    console.error("ai-gateway", response.status, (await response.text()).slice(0, 300));
+    return res.status(503).json({ error: "ai_unavailable" });
+  }
+  try {
+    const json = await response.json();
+    return res.status(200).json(JSON.parse(json.choices[0].message.tool_calls[0].function.arguments));
+  } catch (error) {
+    console.error("ai-reply", error);
+    return res.status(503).json({ error: "ai_reply" });
+  }
+}

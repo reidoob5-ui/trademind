@@ -1,0 +1,87 @@
+import { FEELINGS, PROBES, PROBLEMS, evaluateCheckIn } from "../../shared/checkin";
+import { soundsHopeless } from "../../shared/mood";
+import type { CheckInAnswers, CheckInResult, Feeling, ProblemAnswer, ProblemKey } from "../../shared/types";
+import { askAI, type Message } from "../ai";
+import { choose, type Io, type Option } from "./io";
+
+export interface CheckOutcome {
+  result: CheckInResult;
+  feeling: Feeling;
+}
+
+const FEELING_WORDS: Record<Feeling, RegExp> = { calm: /calm|tranquil|bem|normal|fixe/, anxious: /ansios|nervos|preocup|stress/, angry: /irritad|raiva|chatead/, euphoric: /eufor|confiante demais|imparavel/, sad: /baixo|triste|mal/, tired: /cansad|sono|exaust/, hopeless: /sem saida|desesper/ };
+const PROBLEM_WORDS: Record<ProblemKey, RegExp> = { money: /dinheiro|divida|conta|renda/, family: /familia|namor|casa|mulher|marido|filho|relac/, health: /saude|doen|hospital/, work: /trabalho|escola|estudo|chefe|emprego/, grief: /perd[ia] alguem|faleceu|morte|luto|noticia/, recent_losses: /loss|perdi|trading|mercado/ };
+
+const opts = <T extends string>(o: Readonly<Record<T, string>>, words: Partial<Record<T, RegExp>> = {}): Option[] =>
+  (Object.entries(o) as [T, string][]).map(([value, label]) => ({ value, label, words: words[value] }));
+
+async function guided(io: Io): Promise<CheckInAnswers> {
+  let hopeless = false;
+  const watch: Io = {
+    say: io.say,
+    ask: async (q, o) => {
+      const a = await io.ask(q, o);
+      hopeless ||= soundsHopeless(a.text);
+      return a;
+    },
+  };
+  const feeling = await choose<Feeling>(watch, "Mano, antes do gráfico: como estás agora?", opts(FEELINGS, FEELING_WORDS));
+  const problems: ProblemAnswer[] = [];
+  for (;;) {
+    const left = opts(PROBLEMS, PROBLEM_WORDS).filter((o) => !problems.some((p) => p.key === o.value));
+    const key = await choose<ProblemKey | "none">(watch, problems.length ? "Há mais alguma coisa?" : "O que está a acontecer na tua vida hoje? Diz, mesmo que aches que não te afeta.", [{ label: problems.length ? "Mais nada" : "Nada em particular", value: "none", words: /nada|nao/ }, ...left]);
+    if (key === "none") break;
+    const presence = await choose(watch, "Desde que acordaste, pensaste nisso?", [{ label: "Quase não", value: "0", words: /quase|pouco|nao/ }, { label: "Vai e volta", value: "1", words: /volta|as vezes|um pouco/ }, { label: "Não me sai da cabeça", value: "2", words: /muito|sempre|sai da cabeca|sim/ }]);
+    const ownership = await choose(watch, "E isso é contigo?", [{ label: "É com outros", value: "0", words: /outro|nao/ }, { label: "Em parte", value: "1", words: /parte|meio/ }, { label: "Sou eu que resolvo", value: "2", words: /eu|sim|meu/ }]);
+    const money = await choose<ProblemAnswer["money"]>(watch, "Para resolver, é preciso dinheiro?", [{ label: "Sim, com urgência", value: "urgent", words: /urgen|hoje|ja/ }, { label: "Sim, sem pressa", value: "later", words: /sem pressa|depois|sim/ }, { label: "Não", value: "none", words: /nao/ }]);
+    problems.push({ key, presence: Number(presence) as 0 | 1 | 2, ownership: Number(ownership) as 0 | 1 | 2, money });
+  }
+  const sleep = await choose<CheckInAnswers["sleep"]>(watch, "Quanto dormiste?", [{ label: "Menos de 4h", value: "under4", words: /menos|\b[0-3]\b|nada/ }, { label: "4 a 6h", value: "4to6", words: /\b[4-6]\b|quatro|cinco|seis/ }, { label: "Mais de 6h", value: "over6", words: /mais|\b([7-9]|1\d)\b|sete|oito/ }]);
+  const substance = await choose(watch, "Bebeste ou usaste alguma coisa que mexe contigo?", [{ label: "Não", value: "no", words: /nao/ }, { label: "Sim", value: "yes", words: /sim|bebi/ }]);
+  const probe = async <K extends "noSetup" | "firstLoss" | "capital" | "target">(k: K) => choose<CheckInAnswers[K]>(watch, PROBES[k].question, opts<string>(PROBES[k].options));
+  const noSetup = await probe("noSetup");
+  const firstLoss = await probe("firstLoss");
+  const capital = await probe("capital");
+  const target = await probe("target");
+  return { feeling: hopeless ? "hopeless" : feeling, problems, sleep, substance: substance === "yes", noSetup, firstLoss, capital, target };
+}
+
+async function withAI(io: Io): Promise<CheckInAnswers> {
+  const history: Message[] = [{ role: "user", content: "Quero operar hoje." }];
+  let hopeless = false;
+  for (let turn = 0; turn < 18; turn++) {
+    const r = await askAI("checkin", history);
+    history.push({ role: "assistant", content: r.reply });
+    if (hopeless) io.say(r.reply);
+    if (r.done || hopeless) {
+      const answers = { ...(r.data as unknown as CheckInAnswers) };
+      if (hopeless) answers.feeling = "hopeless";
+      try {
+        evaluateCheckIn(answers);
+        return answers;
+      } catch {
+        if (hopeless) break;
+        history.push({ role: "user", content: "(A app avisa: ainda falta informação. Continua a perguntar.)" });
+        continue;
+      }
+    }
+    const answer = await io.ask(r.reply, (r.options ?? []).slice(0, 4).map((o) => ({ label: o, value: o })));
+    hopeless ||= soundsHopeless(answer.text);
+    history.push({ role: "user", content: answer.text });
+  }
+  if (hopeless) return { feeling: "hopeless", problems: [], sleep: "4to6", substance: false, noSetup: "force", firstLoss: "recover", capital: "needed", target: "must" };
+  throw new Error("sem conclusão");
+}
+
+export async function checkInFlow(io: Io, ai: boolean): Promise<CheckOutcome> {
+  let answers: CheckInAnswers | null = null;
+  if (ai) {
+    try {
+      answers = await withAI(io);
+    } catch {
+      io.say("A IA livre não está disponível agora. Continuo eu, passo a passo.");
+    }
+  }
+  answers ??= await guided(io);
+  return { result: evaluateCheckIn(answers), feeling: answers.feeling };
+}

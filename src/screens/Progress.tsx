@@ -1,11 +1,14 @@
 import { FEELINGS } from "../../shared/checkin";
+import { findPatterns } from "../../shared/patterns";
+import { Composer } from "./Chat";
 import { AREAS, VERDICTS, frequentAlerts, toCsv, weekly, type CheckLog } from "../../shared/report";
 import type { Area } from "../../shared/types";
 import { dateKey, type Day } from "../storage";
 
 const shortDate = (d: string) => d.split("-").reverse().join("/");
 
-export default function Progress({ checks, days }: { checks: CheckLog[]; days: Day[] }) {
+export default function Progress({ checks, days, letter, onLetter }: { checks: CheckLog[]; days: Day[]; letter: string; onLetter: (t: string) => void }) {
+  const patterns = findPatterns(days);
   const week = weekly(checks, days, dateKey(new Date(Date.now() - 6 * 86_400_000)));
   const recent = checks.slice(-14);
   const alerts = frequentAlerts(checks);
@@ -38,6 +41,19 @@ export default function Progress({ checks, days }: { checks: CheckLog[]; days: D
               ? `O que mais te pressionou: ${AREAS[week.top].toLowerCase()}. Cuida disso fora do gráfico.`
               : "Semana tranquila nas tuas respostas. Mantém a rotina."}
       </p>
+
+      <h3>Radar de autossabotagem</h3>
+      {patterns.length === 0 ? <p className="helper">Ainda estou a conhecer-te. Regista como te sentes em cada entrada; com 3 casos iguais já começo a mostrar padrões.</p> : (
+        patterns.map((p) => <p key={p.text} className={p.kind === "risk" ? "notice risk" : "notice"}>{p.kind === "risk" ? "⚠️ " : "💪 "}{p.text}</p>)
+      )}
+      {patterns.length > 0 && <p className="small">São sinais a observar, não provas.</p>}
+
+      <div className="no-print">
+        <h3>Carta para o teu eu de um dia difícil</h3>
+        <p className="small">Escreve ou fala agora, de cabeça fria. Mostro-te quando bateres o stop ou carregares no SOS.</p>
+        {letter && <div className="letter"><p>{letter}</p><button type="button" className="link-button" onClick={() => onLetter("")}>Apagar carta</button></div>}
+        <Composer onSend={(t) => onLetter(letter ? `${letter} ${t}` : t)} placeholder="Mano, quando estiveres mal lembra-te..." />
+      </div>
 
       <h3>Evolução por área</h3>
       <p className="small">Últimos {recent.length} check-ins. Barra mais alta significa mais pressão.</p>

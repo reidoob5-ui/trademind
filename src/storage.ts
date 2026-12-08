@@ -12,7 +12,8 @@ export interface Day {
   date: string;
   feeling: Feeling;
   session: Session;
-  entryOpen: boolean;
+  /** Há um resultado à espera de «como te sentes?». */
+  askMood: boolean;
   cooldownUntil: number;
   followedPlan: boolean | null;
   startedAt: number;
@@ -28,9 +29,13 @@ export interface Data {
   cloud: boolean;
   profileAt: number;
   erasedAt: number;
+  /** O trader aceitou que as conversas passem pela IA. */
+  ai: boolean;
+  letter: string;
+  letterAt: number;
 }
 
-export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0 };
+export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0 };
 
 export function dateKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

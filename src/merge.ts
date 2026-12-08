@@ -13,7 +13,7 @@ const better = (a: Day, b: Day) => {
 export function merge(local: Data, remote: Data): Data {
   const erasedAt = Math.max(local.erasedAt, remote.erasedAt);
   const alive = (d: Data) =>
-    d.erasedAt >= erasedAt ? d : { ...d, cloud: false, profile: null, profileAt: 0, check: null, days: d.days.filter((x) => x.startedAt > erasedAt), checks: d.checks.filter((x) => x.at > erasedAt) };
+    d.erasedAt >= erasedAt ? d : { ...d, cloud: false, profile: null, profileAt: 0, ai: false, letter: "", letterAt: 0, check: null, days: d.days.filter((x) => x.startedAt > erasedAt), checks: d.checks.filter((x) => x.at > erasedAt) };
   const a = alive(local);
   const b = alive(remote);
 
@@ -27,6 +27,9 @@ export function merge(local: Data, remote: Data): Data {
     cloud: a.cloud || b.cloud,
     profile: newestProfile.profile,
     profileAt: newestProfile.profileAt,
+    ai: newestProfile.ai,
+    letter: b.letterAt > a.letterAt ? b.letter : a.letter,
+    letterAt: Math.max(a.letterAt, b.letterAt),
     check: (b.check?.at ?? 0) > (a.check?.at ?? 0) ? b.check : a.check,
     days: [...days.values()].sort((x, y) => x.date.localeCompare(y.date)),
     checks: [...checks.values()].sort((x, y) => x.at - y.at),
