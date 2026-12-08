@@ -31,3 +31,12 @@ Importa este repositório na Vercel e configura as variáveis de ambiente do `.e
 ## Guardrails
 
 As dimensões, pesos e limiares em `shared/checkin.ts` são hipóteses iniciais de produto, não uma escala clínica validada. Bloqueadores de segurança prevalecem sobre os pontos. O TradeMind não é broker, não executa ordens, não fornece sinais e não promete rentabilidade.
+
+## Contas (Supabase Auth)
+
+1. Variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no ambiente da Vercel que serve o site.
+2. Supabase → Authentication → Sign In / Providers → Email: ativo, com **Confirm email** ligado.
+3. Supabase → Authentication → URL Configuration → Redirect URLs: adicionar o endereço do site seguido de `/**`.
+4. Para enviar emails a utilizadores reais, configurar SMTP próprio em Supabase.
+
+O plano e o diário continuam guardados no aparelho, separados por conta; ainda não sincronizam.

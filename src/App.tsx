@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Activity, Brain } from "lucide-react";
+import { Brain } from "lucide-react";
 import { balanceOf, createSession } from "../shared/management";
 import type { CheckInResult } from "../shared/types";
 import CheckIn from "./screens/CheckIn";
@@ -8,16 +8,18 @@ import Progress from "./screens/Progress";
 import ProfileForm from "./screens/ProfileForm";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
-import { EMPTY, RECHECK_HOURS, dateKey, load, save, streak, type Data, type Day } from "./storage";
+import Brand from "./Brand";
+import { EMPTY, RECHECK_HOURS, dateKey, load, save, storageKey, streak, type Data, type Day } from "./storage";
 import "./app.css";
 
 const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", plan: "Meu plano", pricing: "Planos" } as const;
 
-export default function App() {
-  const [data, setData] = useState<Data>(load);
+export default function App({ userId, onSignOut }: { userId?: string; onSignOut: () => Promise<void> }) {
+  const key = storageKey(userId);
+  const [data, setData] = useState<Data>(() => load(key));
   const [tab, setTab] = useState<keyof typeof TABS>("today");
   const [, setTick] = useState(0);
-  useEffect(() => save(data), [data]);
+  useEffect(() => save(key, data), [key, data]);
   useEffect(() => {
     const timer = setInterval(() => setTick((n) => n + 1), 60_000);
     return () => clearInterval(timer);
@@ -42,8 +44,11 @@ export default function App() {
   return (
     <main className="shell">
       <nav className="topbar">
-        <span className="brand"><span className="brand-mark"><Activity size={19} /></span>trade<span>mind</span></span>
-        <div className="top-status">{days > 0 ? `${days} ${days === 1 ? "DIA" : "DIAS"} NO PLANO` : "TEU PARCEIRO DE DISCIPLINA"}</div>
+        <Brand />
+        <div className="top-status">
+          {days > 0 && <span>{days} {days === 1 ? "DIA" : "DIAS"} NO PLANO</span>}
+          <button type="button" className="nav-button" onClick={onSignOut}>Sair</button>
+        </div>
       </nav>
       {data.profile && (
         <div className="tabs">

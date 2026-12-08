@@ -3,7 +3,8 @@ import type { CheckLog } from "../shared/report";
 import type { CheckInResult, Feeling, Profile } from "../shared/types";
 
 /** Dados só neste aparelho, com consentimento, guardados no máximo 90 dias. */
-const KEY = "trademind.v2";
+/** Cada conta tem os seus dados no aparelho. */
+export const storageKey = (userId?: string) => (userId ? `trademind.v2.${userId}` : "trademind.v2");
 const RETENTION_DAYS = 90;
 export const RECHECK_HOURS = { passed: 2, notToday: 4 };
 
@@ -30,9 +31,9 @@ export function dateKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-export function load(): Data {
+export function load(key: string): Data {
   try {
-    const data = { ...EMPTY, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Data>) };
+    const data = { ...EMPTY, ...(JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<Data>) };
     const oldest = dateKey(new Date(Date.now() - RETENTION_DAYS * 86_400_000));
     return { ...data, days: data.days.filter((d) => d.date >= oldest), checks: data.checks.filter((c) => c.date >= oldest) };
   } catch {
@@ -40,10 +41,10 @@ export function load(): Data {
   }
 }
 
-export function save(data: Data): void {
+export function save(key: string, data: Data): void {
   try {
-    if (data === EMPTY) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, JSON.stringify(data));
+    if (data === EMPTY) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(data));
   } catch {
     /* sem armazenamento: a app continua a funcionar em memória */
   }

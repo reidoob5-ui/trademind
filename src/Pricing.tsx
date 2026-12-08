@@ -2,7 +2,7 @@ import { Check, Clock } from "lucide-react";
 import { PLANS } from "../shared/plans";
 import "./pricing.css";
 
-export default function Pricing() {
+export default function Pricing({ onChoose }: { onChoose?: () => void }) {
   return (
     <section className="pricing" id="planos" aria-labelledby="pricing-title">
       <div className="pricing-head">
@@ -34,15 +34,15 @@ export default function Pricing() {
                 </li>
               ))}
             </ul>
-            <button type="button" className="plan-button" disabled>
-              Disponível em breve
+            <button type="button" className="plan-button" disabled={!onChoose} onClick={onChoose}>
+              {onChoose ? "Criar conta" : "Subscrição em breve"}
             </button>
           </article>
         ))}
       </div>
 
       <p className="pricing-note">
-        As subscrições ainda não estão abertas. As funcionalidades marcadas «Em breve» estão em desenvolvimento. O TradeMind não é broker, não fornece sinais de compra ou venda e não promete rentabilidade.
+        As subscrições ainda não estão abertas: criar conta não cobra nada. As funcionalidades marcadas «Em breve» estão em desenvolvimento. O TradeMind não é broker, não fornece sinais de compra ou venda e não promete rentabilidade.
       </p>
     </section>
   );

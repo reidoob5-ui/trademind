@@ -42,3 +42,10 @@ button:focus-visible{outline:2px solid #86f0d0;outline-offset:2px}
 .bars i{flex:1;max-width:22px;min-height:2px;background:#62dfba;border-radius:3px 3px 0 0}
 .bars i.high{background:#e77979}
 @media print{body{background:#fff}.topbar,.tabs,footer,.no-print{display:none!important}.panel,.deeper,.stats div{background:#fff!important;color:#000;border-color:#bbb}.panel *{color:#000!important}.bars i{background:#444;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.nav-button{background:none;border:1px solid #2b3a50;border-radius:20px;color:#c3d0e0;padding:8px 16px;font-size:13px;cursor:pointer;text-decoration:none}
+.top-status{align-items:center;gap:10px}
+.hero-actions{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:26px}
+.hero-actions .primary-button{max-width:280px;margin-top:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:40px}
+.auth{max-width:440px}
+.plan-button:not(:disabled){cursor:pointer;color:#071a19;background:#63dfbb;border-color:#63dfbb;opacity:1}
