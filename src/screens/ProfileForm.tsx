@@ -15,10 +15,10 @@ const METHODS: Record<Method, [string, string]> = {
 };
 const PRESETS: [number, number][] = [[5, 1], [3, 1], [2, 1], [3, 2]];
 
-export default function ProfileForm({ initial, onSave }: { initial: Profile | null; onSave: (p: Profile) => void }) {
+export default function ProfileForm({ initial, account, consented, onSave }: { initial: Profile | null; account: boolean; consented: boolean; onSave: (p: Profile) => void }) {
   const [p, setP] = useState<Profile>(initial ?? DEFAULTS);
   const [rules, setRules] = useState(p.setupRules.join("\n"));
-  const [consent, setConsent] = useState(!!initial);
+  const [consent, setConsent] = useState(consented);
   const [error, setError] = useState("");
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((c) => ({ ...c, [k]: v }));
   const num = (k: "startingBalance" | "riskPct" | "payoutPct" | "stopWins" | "stopLosses" | "sorosLevels", label: string, step = 1) => (
@@ -92,7 +92,7 @@ export default function ProfileForm({ initial, onSave }: { initial: Profile | nu
 
       <label className="check-row">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-        <span>Aceito guardar o meu plano, o resultado do check-in e o diário neste aparelho, por até 90 dias. Posso apagar tudo quando quiser.</span>
+        <span>Aceito guardar o meu plano, o resultado do check-in e o diário {account ? "neste aparelho e na minha conta (servidor Supabase)" : "neste aparelho"}, com histórico de até 90 dias. Posso apagar tudo quando quiser.</span>
       </label>
       {error && <p className="error" role="alert">{error}</p>}
       <button type="button" className="primary-button" onClick={submit}>Guardar o meu plano</button>

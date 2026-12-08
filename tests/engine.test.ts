@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { evaluateCheckIn } from "../shared/checkin.js";
 import { createSession, nextStake, record, breakEvenRate, balanceOf } from "../shared/management.js";
 import { frequentAlerts, toCsv, weekly } from "../shared/report.js";
+import { merge } from "../src/merge.js";
+import { EMPTY } from "../src/storage.js";
 import type { CheckInAnswers, Profile } from "../shared/types.js";
 
 const calm: CheckInAnswers = { sleep: "over6", substance: false, feeling: "calm", problems: [], noSetup: "close", firstLoss: "accept", capital: "spare", target: "none" };
@@ -61,3 +63,12 @@ test("alertas mais frequentes e semana", () => {
   assert.equal(weekly(checks, [], "2026-12-08").checks, 0);
 });
 test("CSV protege contra fórmulas", () => assert.match(toCsv([], [{ date: "2026-12-07", feeling: "calm", session: createSession(profile, false), followedPlan: true, note: '=1+1 "x"' }]), /"'=1\+1 ""x"""/));
+
+test("juntar aparelhos não destranca um stop", () => {
+  const stopped = record(createSession(profile, false), "loss");
+  const day = (session: typeof stopped, startedAt: number) => ({ date: "2026-12-08", feeling: "calm" as const, session, entryOpen: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt });
+  const phone = { ...EMPTY, days: [day(createSession(profile, false), 5)] };
+  const laptop = { ...EMPTY, days: [day(stopped, 4)] };
+  assert.equal(merge(phone, laptop).days[0].session.ended, "stop_loss");
+  assert.equal(merge({ ...EMPTY, erasedAt: 10 }, laptop).days.length, 0);
+});

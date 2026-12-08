@@ -8,6 +8,7 @@ import Progress from "./screens/Progress";
 import ProfileForm from "./screens/ProfileForm";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
+import { pull, push } from "./sync";
 import Brand from "./Brand";
 import { EMPTY, RECHECK_HOURS, dateKey, load, save, storageKey, streak, type Data, type Day } from "./storage";
 import "./app.css";
@@ -20,6 +21,22 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   const [tab, setTab] = useState<keyof typeof TABS>("today");
   const [, setTick] = useState(0);
   useEffect(() => save(key, data), [key, data]);
+
+  // Primeiro junta com o que está na conta; só depois mostra a app, para não ignorar um stop de outro aparelho.
+  const [synced, setSynced] = useState(!userId);
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    pull(userId, load(key))
+      .then((merged) => setData(merged))
+      .catch(() => setOffline(true))
+      .finally(() => setSynced(true));
+  }, [userId, key]);
+  useEffect(() => {
+    if (!userId || !synced) return;
+    const timer = setTimeout(() => push(userId, data).then(() => setOffline(false), () => setOffline(true)), 800);
+    return () => clearTimeout(timer);
+  }, [userId, synced, data]);
   useEffect(() => {
     const timer = setInterval(() => setTick((n) => n + 1), 60_000);
     return () => clearInterval(timer);
@@ -34,12 +51,16 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   function openSession(balance: number) {
     if (!data.profile || !fresh) return;
     const session = createSession({ ...data.profile, startingBalance: balance }, fresh.result.verdict === "caution");
-    const day: Day = { date: dateKey(), feeling: fresh.feeling, session, entryOpen: false, cooldownUntil: 0, followedPlan: null, note: "" };
+    const day: Day = { date: dateKey(), feeling: fresh.feeling, session, entryOpen: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt: Date.now() };
     setData((c) => ({ ...c, days: [...c.days.filter((d) => d.date !== day.date), day] }));
   }
 
   const last = data.days[data.days.length - 1];
   const days = streak(data.days);
+
+  if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
+
+  const saveProfile = (profile: Data["profile"]) => setData((c) => ({ ...c, profile, profileAt: Date.now(), cloud: !!userId }));
 
   return (
     <main className="shell">
@@ -59,11 +80,11 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       )}
 
       {!data.profile ? (
-        <ProfileForm initial={null} onSave={(profile) => setData((c) => ({ ...c, profile }))} />
+        <ProfileForm initial={null} account={!!userId} consented={false} onSave={saveProfile} />
       ) : tab === "plan" ? (
-        <ProfileForm initial={data.profile} onSave={(profile) => { setData((c) => ({ ...c, profile })); setTab("today"); }} />
+        <ProfileForm initial={data.profile} account={!!userId} consented={!userId || data.cloud} onSave={(profile) => { saveProfile(profile); setTab("today"); }} />
       ) : tab === "diary" ? (
-        <Diary days={data.days} onErase={() => { setData(EMPTY); setTab("today"); }} />
+        <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
         <Progress checks={data.checks} days={data.days} />
       ) : tab === "pricing" ? (
@@ -79,6 +100,8 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
           return { ...c, check: { at, date, feeling, result }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
         })} />
       )}
+
+      {offline && <p className="small" role="status">Sem sincronização agora: os dados estão guardados só neste aparelho.</p>}
 
       <footer>
         <div className="footer-brand"><Brain size={16} /> TRADEMIND</div>

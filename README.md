@@ -39,4 +39,6 @@ As dimensões, pesos e limiares em `shared/checkin.ts` são hipóteses iniciais 
 3. Supabase → Authentication → URL Configuration → Redirect URLs: adicionar o endereço do site seguido de `/**`.
 4. Para enviar emails a utilizadores reais, configurar SMTP próprio em Supabase.
 
-O plano e o diário continuam guardados no aparelho, separados por conta; ainda não sincronizam.
+5. Correr `supabase/migrations/20261208000000_user_state.sql` no SQL Editor (e `supabase/retention.sql` para a limpeza automática).
+
+Com a tabela criada, o plano e o diário sincronizam entre aparelhos. Sem ela, ficam só no aparelho.

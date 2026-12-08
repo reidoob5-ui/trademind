@@ -15,6 +15,7 @@ export interface Day {
   entryOpen: boolean;
   cooldownUntil: number;
   followedPlan: boolean | null;
+  startedAt: number;
   note: string;
 }
 
@@ -23,19 +24,26 @@ export interface Data {
   check: { at: number; date: string; feeling: Feeling; result: CheckInResult } | null;
   days: Day[];
   checks: CheckLog[];
+  /** O trader aceitou guardar também na conta. */
+  cloud: boolean;
+  profileAt: number;
+  erasedAt: number;
 }
 
-export const EMPTY: Data = { profile: null, check: null, days: [], checks: [] };
+export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0 };
 
 export function dateKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+export function prune(data: Data): Data {
+  const oldest = dateKey(new Date(Date.now() - RETENTION_DAYS * 86_400_000));
+  return { ...data, days: data.days.filter((d) => d.date >= oldest), checks: data.checks.filter((c) => c.date >= oldest) };
+}
+
 export function load(key: string): Data {
   try {
-    const data = { ...EMPTY, ...(JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<Data>) };
-    const oldest = dateKey(new Date(Date.now() - RETENTION_DAYS * 86_400_000));
-    return { ...data, days: data.days.filter((d) => d.date >= oldest), checks: data.checks.filter((c) => c.date >= oldest) };
+    return prune({ ...EMPTY, ...(JSON.parse(localStorage.getItem(key) ?? "{}") as Partial<Data>) });
   } catch {
     return EMPTY;
   }
@@ -43,8 +51,7 @@ export function load(key: string): Data {
 
 export function save(key: string, data: Data): void {
   try {
-    if (data === EMPTY) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(key, JSON.stringify(data));
   } catch {
     /* sem armazenamento: a app continua a funcionar em memória */
   }

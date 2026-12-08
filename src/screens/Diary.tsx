@@ -32,7 +32,7 @@ export default function Diary({ days, onErase }: { days: Day[]; onErase: () => v
           </article>
         );
       })}
-      <button type="button" className="stop-button" onClick={() => window.confirm("Apagar plano e diário deste aparelho?") && onErase()}>Apagar todos os meus dados</button>
+      <button type="button" className="stop-button" onClick={() => window.confirm("Apagar o teu plano, check-ins e diário?") && onErase()}>Apagar todos os meus dados</button>
     </section>
   );
 }
