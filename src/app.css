@@ -121,3 +121,21 @@ footer{margin-top:auto;padding:28px 0 4px;border-top:1px solid #ffffff10;display
 @media(max-width:390px){.shell{width:calc(100% - 20px)}.brand{font-size:18px}.panel{padding:19px 15px}.stats div{padding:11px}.tabs button{font-size:11px;padding:8px 10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media print{body{background:#fff;color:#000}.topbar,.tabs,footer,.no-print{display:none!important}.panel,.deeper,.stats div{background:#fff!important;color:#000;border-color:#bbb;box-shadow:none}.panel *{color:#000!important}.bars i{background:#444;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+
+/* Cobertura complementar dos componentes existentes: só apresentação, sem tocar nos fluxos. */
+.chat{max-width:820px}
+.chat .panel{max-width:820px}
+.helper{color:#8fa2ba;font-size:12px;line-height:1.7;margin:12px 0 20px}
+.question{padding:18px 0;border-top:1px solid #ffffff12}
+.question h3{font:700 14px/1.5 Manrope,sans-serif;margin:0 0 7px}
+.question small{color:#8fa2ba;font-size:11px}
+.breathe{display:grid;place-items:center;min-height:210px;padding:24px;border:1px solid #65e6c12b;border-radius:18px;background:radial-gradient(circle,#173d3b88,transparent 68%),#0b1725}
+.breathe .orb{margin:16px auto}
+.next{border-color:#65e6c144}
+.small.center{display:block;text-align:center}
+.auth .panel{max-width:480px}
+.auth .field{margin-top:15px}
+.auth .notice{margin-top:14px}
+.panel.chat{max-width:820px}
+@media(max-width:760px){.chat .panel,.panel.chat{padding:20px 15px}.question{padding:15px 0}.breathe{min-height:180px}}
