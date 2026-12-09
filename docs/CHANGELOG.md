@@ -7,7 +7,7 @@
 - A voz do navegador passa a preferir uma voz portuguesa instalada e uma cadência ligeiramente mais pausada. A naturalidade continua limitada pelas vozes do dispositivo.
 - O prompt do companheiro IA foi afinado para português natural de Angola, acolhimento sem frases repetidas, perguntas curtas e opções contextuais.
 - A IA mantém autenticação, quota e acesso existentes; não foi criado um caminho gratuito nem alterada a cobrança.
-- O Vercel reportou sucesso num commit intermédio da branch; não há ainda resultado de CI/Preview associado ao último head. A inspeção visual do Preview em desktop/mobile continua pendente.
+- CI do GitHub passou no head `0fb4e956f12ecac9a34c01c85de2193e33a21c42` (run 43). O check Vercel para esse head ainda estava pendente na última consulta; a inspeção visual do Preview em desktop/mobile continua pendente.
 
 ## 9 de dezembro de 2026 — refinamento profissional da interface (em revisão)
 
@@ -15,7 +15,7 @@
 - Adicionado controlo de reprodução individual nas respostas da IA, mantendo a opção de voz automática.
 - Refinados composer, bolhas de conversa, botões, navegação, cartões, tabelas e geometria de cantos; melhorados estados hover, foco, toque e responsividade.
 - Sem alterações à lógica de trading, prontidão, cálculos, dados, autenticação, APIs ou integrações.
-- Validação visual manual e CI ainda pendentes no Preview desta branch.
+- CI do GitHub passou no head atual (run 43). O check Vercel ainda estava pendente na última consulta; validação visual manual em desktop/mobile continua pendente.
 
 
 ## 9 de dezembro de 2026 — renovação visual (PR #2)
