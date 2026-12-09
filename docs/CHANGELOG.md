@@ -1,5 +1,14 @@
 # Histórico de alterações do TradeMind
 
+## 9 de dezembro de 2026 — refinamento profissional da interface (em revisão)
+
+- Substituídos os emojis funcionais do chat por ícones vetoriais Lucide para microfone, parar gravação, envio e áudio.
+- Adicionado controlo de reprodução individual nas respostas da IA, mantendo a opção de voz automática.
+- Refinados composer, bolhas de conversa, botões, navegação, cartões, tabelas e geometria de cantos; melhorados estados hover, foco, toque e responsividade.
+- Sem alterações à lógica de trading, prontidão, cálculos, dados, autenticação, APIs ou integrações.
+- Validação visual manual e CI ainda pendentes no Preview desta branch.
+
+
 ## 9 de dezembro de 2026 — renovação visual (PR #2)
 
 - Camada visual premium aplicada por CSS sobre os ecrãs e componentes existentes: landing, autenticação, navegação, check-in/chat, plano, sessão, diário, evolução, importação, SOS e planos.
