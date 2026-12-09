@@ -42,5 +42,5 @@ O sistema partilhado em `src/app.css` estiliza a estrutura comum e componentes u
 ## Validação desta entrega
 
 - Alterações de apresentação em `src/app.css` e controlos de voz em `src/screens/Chat.tsx`; nenhuma regra de trading, prontidão, cálculo, API, persistência ou esquema de dados é alterada.
-- A branch deve passar `npm ci`, `npm test`, `npm run test:ui`, `npm run typecheck` e `npm run build` no CI.
-- Inspeção manual em dispositivos reais/viewport mobile e desktop ainda necessária no Preview.
+- O workflow `TradeMind CI` passou no head `0fb4e956f12ecac9a34c01c85de2193e33a21c42` (run 43), cobrindo os comandos definidos em `.github/workflows/ci.yml`.
+- O check Vercel desse head estava pendente na última consulta; a inspeção manual em viewport mobile e desktop continua necessária no Preview.
