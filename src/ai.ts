@@ -1,5 +1,4 @@
 import { supabase } from "./lib/supabase";
-import { aiFailureMessage } from "../shared/ai-errors";
 
 export { aiFailureMessage } from "../shared/ai-errors";
 
