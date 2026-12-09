@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX, Send, Check } from "lucide-react";
 import type { Io, Option } from "../flows/io";
 import { matchMany } from "../flows/io";
@@ -50,7 +50,6 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
   const answer = useRef<((a: { text: string; value?: string }) => void) | null>(null);
   const manyAnswer = useRef<((values: string[]) => void) | null>(null);
   const started = useRef(false);
-  const end = useRef<HTMLDivElement>(null);
   const log = useRef<HTMLDivElement>(null);
   voiceRef.current = voice;
 
@@ -82,9 +81,10 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     }).then(onDone);
   }, []);
 
-  useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
-    end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // Mantém a conversa no fim dentro do painel, sem deslocar a página inteira.
+  useLayoutEffect(() => {
+    const container = log.current;
+    if (container) container.scrollTop = container.scrollHeight;
   }, [bubbles, options, selected]);
 
   function reply(text: string, value?: string) {
@@ -163,7 +163,6 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
           else setBubbles((b) => [...b, { from: "me", text: t }, { from: "bot", text: "Não consegui identificar uma opção nessa resposta. Podes repetir ou marcar diretamente as opções." }]);
         } else reply(t);
       }} placeholder={multiple ? "Também podes dizer as opções..." : "Responde por voz ou escreve..."} />
-      <div ref={end} />
     </section>
   );
 }
