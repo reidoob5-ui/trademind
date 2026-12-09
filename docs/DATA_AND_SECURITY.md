@@ -43,3 +43,6 @@ Antes de declarar uma versão pronta, registar:
 - Teste de sincronização entre dois dispositivos/sessões quando aplicável.
 
 Nunca declarar uma integração funcional apenas porque o endpoint existe ou responde HTTP 200/405.
+
+## Eventos de banca
+Os acertos manuais da banca (`bank`: valor anterior, valor novo e motivo) ficam no mesmo documento `user_state.data`, sujeitos à mesma RLS, ao consentimento e à retenção de 90 dias. Não há tabela nova.

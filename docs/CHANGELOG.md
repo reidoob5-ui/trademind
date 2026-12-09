@@ -12,6 +12,10 @@ Este ficheiro regista as alterações funcionais e técnicas publicadas no repos
 - Estratégias de gestão: mão fixa, percentagem da banca, Soros 1–3, Soros Delta, Paroli, Oscar's Grind, Masaniello, Kelly limitado a meio Kelly e gestão própria por múltiplos.
 - Configuração de horários, número de sessões por dia e lembretes.
 - Exportação de dados.
+- Banca contínua entre sessões: a app guarda a banca; se o trader escrever outro valor, pergunta porquê (recarga depois de perder, perda fora da app, depósito, saque, correção) e responde com mensagens fixas de mentor. Recarga depois de perder ou perda fora da app abrem a sessão seguinte em modo cautela.
+- Banca e retorno por win escritos pelo trader a cada sessão; nunca assumidos.
+- Estado da banca (atenção, perigo, quebrada) com sugestão de pausa e de refazer o plano, e curva de evolução separando trading de depósitos e saques.
+- Depois de um stop, o plano fica bloqueado até ao dia seguinte.
 - Escolha de plano antes de entrar; cobrança ainda não implementada.
 
 ### Segurança e lógica de produto
