@@ -91,26 +91,54 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!task || !messages.length) return res.status(400).json({ error: "request" });
 
   // Só utilizadores com sessão e dentro do limite diário (protege os teus créditos).
-  const quota = await fetch(`${url}/rest/v1/rpc/consume_ai_quota`, {
-    method: "POST",
-    headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" },
-    body: "{}",
-  });
-  if (!quota.ok) return res.status(401).json({ error: "auth" });
-  if ((await quota.json()) !== true) return res.status(429).json({ error: "quota" });
+  let quotaResponse: Response;
+  try {
+    quotaResponse = await fetch(`${url}/rest/v1/rpc/consume_ai_quota`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    console.error("ai-quota-request", error instanceof Error ? error.name : "unknown");
+    return res.status(503).json({ error: "quota_unavailable" });
+  }
+  if (!quotaResponse.ok) {
+    console.error("ai-quota-rejected", quotaResponse.status);
+    return res.status(401).json({ error: "auth" });
+  }
+  let withinQuota = false;
+  try {
+    withinQuota = (await quotaResponse.json()) === true;
+  } catch {
+    console.error("ai-quota-invalid-response");
+    return res.status(503).json({ error: "quota_unavailable" });
+  }
+  if (!withinQuota) return res.status(429).json({ error: "quota" });
 
   const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined);
-  const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 900,
-      messages: [{ role: "system", content: `${BASE}\n\n${task.prompt}` }, ...messages],
-      tools: [{ type: "function", function: { name: "responder", parameters: { type: "object", properties: { reply: { type: "string" }, options: { type: "array", items: { type: "string" } }, done: { type: "boolean" }, data: { type: "object", properties: task.data } }, required: ["reply", "done"] } } }],
-      tool_choice: { type: "function", function: { name: "responder" } },
-    }),
-  });
+  if (!token) {
+    console.error("ai-gateway-token-missing", { requestId: req.headers["x-vercel-id"] });
+    return res.status(503).json({ error: "ai_unconfigured" });
+  }
+  let response: Response;
+  try {
+    response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${dollar}{token}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(25_000),
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 900,
+        messages: [{ role: "system", content: `${BASE}\\n\\n${dollar}{task.prompt}` }, ...messages],
+        tools: [{ type: "function", function: { name: "responder", parameters: { type: "object", properties: { reply: { type: "string" }, options: { type: "array", items: { type: "string" } }, done: { type: "boolean" }, data: { type: "object", properties: task.data } }, required: ["reply", "done"] } } }],
+        tool_choice: { type: "function", function: { name: "responder" } },
+      }),
+    });
+  } catch (error) {
+    console.error("ai-gateway-request", error instanceof Error ? error.name : "unknown", { requestId: req.headers["x-vercel-id"] });
+    return res.status(503).json({ error: "ai_unavailable" });
+  }
   if (!response.ok) {
     console.error("ai-gateway", response.status, (await response.text()).slice(0, 300));
     return res.status(503).json({ error: "ai_unavailable" });
