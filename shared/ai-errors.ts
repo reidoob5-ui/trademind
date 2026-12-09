@@ -1,6 +1,9 @@
 /** Traduz erros conhecidos do AI Gateway sem expor detalhes internos ao trader. */
 export function aiFailureMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
+  if (message.includes("gateway:402:budget_exceeded")) {
+    return "O limite de gastos definido para a IA foi atingido. O administrador pode rever o budget na Vercel. Continuamos pelo modo guiado.";
+  }
   if (message.includes("gateway:402:insufficient_funds")) {
     return "Os créditos da IA estão esgotados. O administrador precisa de adicionar créditos ao AI Gateway na Vercel. Podemos continuar pelo modo guiado.";
   }
