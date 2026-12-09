@@ -139,7 +139,6 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
         <p className="small">O que levas de hoje?</p>
         {day.note && <p className="bubble me">{day.note}</p>}
         <Composer onSend={(t) => onChange({ ...day, note: day.note ? `${day.note} ${t}` : t })} placeholder="Fala ou escreve" />
-        <p className="notice">Uma nova sessão só abre amanhã.</p>
       </section>
     );
   }

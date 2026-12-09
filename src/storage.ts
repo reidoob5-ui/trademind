@@ -10,6 +10,8 @@ export const RECHECK_HOURS = { passed: 2, notToday: 4 };
 
 export interface Day {
   date: string;
+  /** Número da sessão no dia (1, 2...). Em falta = 1. */
+  n?: number;
   feeling: Feeling;
   session: Session;
   /** Há um resultado à espera de «como te sentes?». */
@@ -22,7 +24,7 @@ export interface Day {
 
 export interface Data {
   profile: Profile | null;
-  check: { at: number; date: string; feeling: Feeling; result: CheckInResult } | null;
+  check: { at: number; date: string; feeling: Feeling; result: CheckInResult; note?: string } | null;
   days: Day[];
   checks: CheckLog[];
   /** O trader aceitou guardar também na conta. */
@@ -36,6 +38,8 @@ export interface Data {
 }
 
 export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0 };
+
+export const dayId = (d: Pick<Day, "date" | "n">) => `${d.date}#${d.n ?? 1}`;
 
 export function dateKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -64,10 +68,15 @@ export function save(key: string, data: Data): void {
 
 /** Dias seguidos (com sessão) em que o trader disse que cumpriu o plano. Não depende de lucro. */
 export function streak(days: Day[]): number {
+  const byDate = new Map<string, boolean | null>();
+  for (const d of days) {
+    const prev = byDate.get(d.date);
+    byDate.set(d.date, prev === false || d.followedPlan === false ? false : prev === null || d.followedPlan === null ? null : true);
+  }
   let n = 0;
-  for (const d of [...days].reverse()) {
-    if (d.followedPlan === true) n++;
-    else if (d.followedPlan === false || d.date !== dateKey()) break;
+  for (const [date, followed] of [...byDate].reverse()) {
+    if (followed === true) n++;
+    else if (followed === false || date !== dateKey()) break;
   }
   return n;
 }

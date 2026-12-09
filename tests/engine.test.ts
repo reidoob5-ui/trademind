@@ -5,6 +5,8 @@ import { createSession, nextStake, record, breakEvenRate, balanceOf } from "../s
 import { frequentAlerts, toCsv, weekly } from "../shared/report.js";
 import { merge } from "../src/merge.js";
 import { react, readMood, soundsHopeless } from "../shared/mood.js";
+import { kellyFraction, masanielloModel, normalize, profileErrors } from "../shared/management.js";
+import { due, parseWindow, windowsErrors } from "../shared/schedule.js";
 import { findPatterns } from "../shared/patterns.js";
 import { match, parseNumber } from "../src/flows/io.js";
 import { EMPTY } from "../src/storage.js";
@@ -102,4 +104,48 @@ test("voz para números e opções", () => {
   assert.equal(parseNumber("a minha banca é 1.500 dólares"), 1500);
   assert.equal(parseNumber("dois por cento"), 2);
   assert.equal(match("é price action mesmo", [{ label: "Price action", value: "p" }])?.value, "p");
+});
+
+const run = (p: Parameters<typeof createSession>[0], wins: string) => {
+  let s = createSession(p, false);
+  const seq: string[] = [];
+  for (const c of wins) { seq.push(nextStake(s).toFixed(2)); s = record(s, c === "W" ? "win" : "loss"); }
+  return seq.join(" ");
+};
+const base = { ...profile, startingBalance: 1000, riskPct: 1, payoutPct: 100, stopWins: 0, stopLosses: 10, sorosLevels: 3 };
+test("Soros níveis 1 a 3 e Delta", () => {
+  assert.equal(run({ ...base, method: "soros", sorosLevels: 1 }, "WWL"), "10.00 20.00 10.00");
+  assert.equal(run({ ...base, method: "soros", sorosLevels: 3 }, "WWWWW"), "10.00 20.00 40.00 80.00 10.00");
+  assert.equal(run({ ...base, method: "soros_delta" }, "WWWWL"), "10.00 10.00 20.00 10.00 10.00");
+  assert.equal(run({ ...base, method: "soros_delta" }, "WLW"), "10.00 10.00 10.00");
+});
+test("Paroli, Oscar e gestão própria nunca sobem depois de loss", () => {
+  assert.equal(run({ ...base, method: "paroli" }, "WWLW"), "10.00 20.00 40.00 10.00");
+  assert.equal(run({ ...base, method: "oscar" }, "LWLW"), "10.00 10.00 10.00 10.00");
+  assert.equal(run({ ...base, method: "oscar", payoutPct: 50 }, "LWWW"), "10.00 10.00 20.00 10.00");
+  assert.equal(run({ ...base, method: "custom", customSteps: [2, 3] }, "WWWL"), "10.00 20.00 30.00 10.00");
+  assert.deepEqual(profileErrors({ ...base, method: "custom", customSteps: [] }).length > 0, true);
+});
+test("Kelly e Masaniello", () => {
+  const k = { ...base, payoutPct: 80, method: "kelly" as const, kelly: { winRatePct: 60, fraction: 0.5 } };
+  assert.ok(Math.abs(kellyFraction(k) - ((0.6 * 1.8 - 1) / 0.8) * 0.5) < 1e-9);
+  assert.ok(profileErrors(normalize({ ...k, kelly: { winRatePct: 50, fraction: 0.5 } })).some((e) => /vantagem/.test(e)));
+  const m = masanielloModel(5, 2, 80, 10);
+  const path = (order: string) => { let x = 1000, n = 5, w = 2; for (const c of order) { const s = x * m.fraction(n, w); x += c === "W" ? s * 0.8 : -s; n--; if (c === "W") w--; if (w === 0) break; } return x; };
+  assert.ok(Math.abs(path("WLW") - path("LWW")) < 1e-6 && Math.abs(path("WLW") - 1000 * (1 + m.goalPct / 100)) < 1e-6);
+  assert.ok(Math.abs(path("LLLL") - 900) < 1e-6);
+  const p = normalize({ ...base, payoutPct: 80, method: "masaniello", maxEntries: 5, masaniello: { wins: 2, maxLossPct: 10 } });
+  assert.equal(p.stopLosses, 4);
+  assert.deepEqual(profileErrors(p), []);
+  const s = record(createSession(p, false), "win");
+  assert.ok(nextStake(s) > 0 && nextStake(s) <= 100);
+});
+test("horários", () => {
+  assert.deepEqual(parseWindow("das 14h às 16h30"), { start: "14:00", end: "16:30" });
+  assert.equal(parseWindow("16:00 - 15:00"), null);
+  assert.equal(windowsErrors([{ start: "09:00", end: "11:00" }, { start: "10:00", end: "12:00" }]).length, 1);
+  const w = [{ start: "14:00", end: "16:00" }];
+  assert.ok(due(w, new Date(2026, 0, 1, 13, 55), 10, () => false));
+  assert.equal(due(w, new Date(2026, 0, 1, 13, 40), 10, () => false), null);
+  assert.equal(due(w, new Date(2026, 0, 1, 14, 5), 10, () => true), null);
 });

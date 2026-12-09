@@ -1,6 +1,6 @@
 import { FEELINGS } from "../../shared/checkin";
 import { balanceOf } from "../../shared/management";
-import { streak, type Day } from "../storage";
+import { dayId, streak, type Day } from "../storage";
 
 export default function Diary({ days, onErase }: { days: Day[]; onErase: () => void }) {
   const broken = days.filter((d) => d.followedPlan === false);
@@ -22,8 +22,8 @@ export default function Diary({ days, onErase }: { days: Day[]; onErase: () => v
       {[...days].reverse().map((d) => {
         const diff = balanceOf(d.session) - d.session.rules.startingBalance;
         return (
-          <article className="deeper" key={d.date}>
-            <h3>{d.date.split("-").reverse().join("/")} · {FEELINGS[d.feeling]}</h3>
+          <article className="deeper" key={dayId(d)}>
+            <h3>{d.date.split("-").reverse().join("/")}{(d.n ?? 1) > 1 ? ` · sessão ${d.n}` : ""} · {FEELINGS[d.feeling]}</h3>
             <p className="small">
               {d.session.entries.length} entradas · <span className={diff < 0 ? "neg" : "pos"}>{diff >= 0 ? "+" : ""}{diff.toFixed(2)} {d.session.rules.currency}</span> ·{" "}
               {d.followedPlan === null ? "sem revisão" : d.followedPlan ? "cumpriu o plano" : "saiu do plano"}

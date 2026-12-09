@@ -13,12 +13,18 @@ Responde sempre pela função "responder". "options" são até 4 respostas curta
 
 const TASKS: Record<string, { prompt: string; data: object }> = {
   setup: {
-    prompt: `Recolhe o plano do trader conversando: como analisa (price action, volume profile ou indicadores, e quais), quando é que uma entrada é válida, banca inicial e moeda, quanto arrisca por entrada (máximo 10% da banca), retorno por win em %, como quer gerir (mão fixa, percentual da banca ou soros) e quando para (número de losses obrigatório; wins, meta, perda máxima e máximo de entradas se quiser). Não imponhas formatos como 5x1. Não inventes valores. Quando tiveres tudo, resume numa frase, define done=true e preenche data.`,
+    prompt: `Recolhe o plano do trader conversando: como analisa (price action, volume profile ou indicadores, e quais), quando é que uma entrada é válida, banca inicial e moeda, quanto arrisca por entrada (máximo 10% da banca), retorno por win em %, como quer gerir e quando para (número de losses obrigatório; wins, meta, perda máxima e máximo de entradas se quiser). Gestões conhecidas: fixed (mão fixa), percent (% da banca), soros (níveis 1 a 3 em sorosLevels), soros_delta (1.ª inicial, 2.ª só o lucro da 1.ª, 3.ª a soma dos dois lucros, 4.ª volta à inicial), paroli (dobra depois de win, até 3), oscar (Oscar's Grind), masaniello (preenche maxEntries e masaniello.wins/maxLossPct; as paragens são calculadas pela app), kelly (pede o acerto real e usa no máximo meio Kelly), custom (o trader descreve falando; converte em customSteps: múltiplos da entrada inicial depois de 1, 2, 3... wins seguidos, até 6). Qualquer gestão que aumente o valor depois de um loss (martingale, Fibonacci, D'Alembert, Labouchere) recusa-se numa frase e propõe uma alternativa. Pergunta também os horários em que opera (windows, formato "HH:MM", até 4), quantas sessões por dia no máximo (sessionsPerDay, 1 a 6) e se quer lembrete (remind). Não imponhas formatos como 5x1. Não inventes valores. Quando tiveres tudo, resume numa frase, define done=true e preenche data.`,
     data: {
       strategy: { type: "string", enum: ["price_action", "volume_profile", "indicators"] },
       indicators: { type: "string" },
       setupRules: { type: "array", items: { type: "string" } },
-      method: { type: "string", enum: ["fixed", "percent", "soros"] },
+      method: { type: "string", enum: ["fixed", "percent", "soros", "soros_delta", "paroli", "oscar", "masaniello", "kelly", "custom"] },
+      masaniello: { type: "object", properties: { wins: { type: "integer" }, maxLossPct: { type: "number" } } },
+      kelly: { type: "object", properties: { winRatePct: { type: "number" }, fraction: { type: "number", enum: [0.25, 0.5] } } },
+      customSteps: { type: "array", items: { type: "number" } },
+      windows: { type: "array", items: { type: "object", properties: { start: { type: "string" }, end: { type: "string" } }, required: ["start", "end"] } },
+      sessionsPerDay: { type: "integer" },
+      remind: { type: "boolean" },
       currency: { type: "string", enum: ["USD", "AOA", "EUR", "BRL"] },
       startingBalance: { type: "number" },
       riskPct: { type: "number" },
@@ -32,8 +38,9 @@ const TASKS: Record<string, { prompt: string; data: object }> = {
     },
   },
   checkin: {
-    prompt: `Antes da sessão, conversa para perceber se o trader está em condições, sem perguntar diretamente "isto afeta-te?". Começa por saber como está o dia. Se houver um problema, aprofunda: pensa nisso desde que acordou? é com ele? precisa de dinheiro com urgência? Descobre ainda sono, álcool/substâncias, o que faz se não aparecer setup, se perder a primeira, se o dinheiro lhe faz falta e se precisa de ganhar um valor. 6 a 9 perguntas no total. Só quando souberes tudo define done=true e preenche data. Em caso de dúvida escolhe a opção mais cautelosa.`,
+    prompt: `Antes da sessão, conversa para perceber se o trader está em condições, sem perguntar diretamente "isto afeta-te?". Começa por saber como está o dia. Se houver um problema, aprofunda: pensa nisso desde que acordou? é com ele? precisa de dinheiro com urgência? Descobre ainda sono, álcool/substâncias, o que faz se não aparecer setup, se perder a primeira, se o dinheiro lhe faz falta e se precisa de ganhar um valor. Depois, e sempre de forma diferente de dia para dia, faz 2 a 3 perguntas tuas, não programadas, adaptadas ao que ele contou (por exemplo sobre a última sessão, o que espera de hoje, o que o deixaria fora de si), e propõe UM mini teste rápido de atenção, conversado, como contar de 50 para trás de 7 em 7 cinco números, ou repetir uma sequência de dígitos que lhe dizes agora e ele repete na resposta seguinte. Corrige o teste tu mesmo. Isto é só observação: escreve em data.note, numa frase, o que reparaste (tom, hesitação, erros no teste), sem diagnosticar; não entra no veredicto, que é calculado pela app. Só quando souberes tudo define done=true e preenche data. Em caso de dúvida escolhe a opção mais cautelosa.`,
     data: {
+      note: { type: "string" },
       sleep: { type: "string", enum: ["under4", "4to6", "over6"] },
       substance: { type: "boolean" },
       feeling: { type: "string", enum: ["calm", "anxious", "angry", "euphoric", "sad", "tired", "hopeless"] },

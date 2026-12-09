@@ -1,4 +1,9 @@
-export type Method = "fixed" | "percent" | "soros";
+export type Method = "fixed" | "percent" | "soros" | "soros_delta" | "paroli" | "oscar" | "masaniello" | "kelly" | "custom";
+
+export interface TimeWindow {
+  start: string;
+  end: string;
+}
 
 export interface Profile {
   strategy: "price_action" | "volume_profile" | "indicators";
@@ -20,6 +25,18 @@ export interface Profile {
   maxEntries?: number;
   profitTargetPct?: number;
   lossLimitPct?: number;
+  /** Masaniello: quantos wins em maxEntries entradas, e quanto aceita perder no ciclo (% da banca). */
+  masaniello?: { wins: number; maxLossPct: number };
+  /** Kelly: taxa de acerto que o trader declara e a fração do Kelly que usa (0.25 ou 0.5). */
+  kelly?: { winRatePct: number; fraction: number };
+  /** Gestão própria: múltiplos da entrada inicial depois de 1, 2, 3... wins seguidos. Um loss volta sempre à entrada inicial. */
+  customSteps?: number[];
+  /** 0.5 nas sessões com travão (Masaniello e Kelly). */
+  scale?: number;
+  /** Horários de operar, sessões por dia e lembretes. */
+  windows?: TimeWindow[];
+  sessionsPerDay?: number;
+  remind?: boolean;
 }
 
 export type Outcome = "win" | "loss" | "draw";

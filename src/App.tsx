@@ -3,7 +3,7 @@ import { Brain } from "lucide-react";
 import { balanceOf, createSession } from "../shared/management";
 import type { CheckInResult } from "../shared/types";
 import { checkInFlow } from "./flows/checkin";
-import { setupFlow, summary } from "./flows/setup";
+import { setupFlow } from "./flows/setup";
 import { choose } from "./flows/io";
 import Chat from "./screens/Chat";
 import Diary from "./screens/Diary";
@@ -12,7 +12,9 @@ import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
 import { pull, push } from "./sync";
 import Brand from "./Brand";
-import { EMPTY, RECHECK_HOURS, dateKey, load, save, storageKey, streak, type Data, type Day } from "./storage";
+import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, type Data, type Day } from "./storage";
+import { current as windowNow, due, label } from "../shared/schedule";
+import Plan from "./screens/Plan";
 import "./app.css";
 
 const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", plan: "Meu plano", pricing: "Planos" } as const;
@@ -22,6 +24,8 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   const [data, setData] = useState<Data>(() => load(key));
   const [tab, setTab] = useState<keyof typeof TABS>("today");
   const [editing, setEditing] = useState(false);
+  const [startNext, setStartNext] = useState(false);
+  const [alert, setAlert] = useState("");
   const [, setTick] = useState(0);
   useEffect(() => save(key, data), [key, data]);
 
@@ -45,17 +49,53 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     return () => clearInterval(timer);
   }, []);
 
-  const today = data.days.find((d) => d.date === dateKey());
+  const todays = data.days.filter((d) => d.date === dateKey());
+  const current = todays[todays.length - 1];
+  const sessionOpen = !!current && !current.session.ended;
+  const limit = data.profile?.sessionsPerDay ?? 1;
+  const dayStopped = todays.some((d) => ["stop_loss", "protected", "stopped_by_trader"].includes(d.session.ended ?? ""));
+  const canStart = todays.length < limit && !dayStopped;
   const check = data.check?.date === dateKey() ? data.check : null;
   const hours = check ? (Date.now() - check.at) / 3_600_000 : 0;
-  const fresh = check && hours < (check.result.verdict === "not_today" ? RECHECK_HOURS.notToday : RECHECK_HOURS.passed) ? check : null;
-  const updateDay = (day: Day) => setData((c) => ({ ...c, days: c.days.map((d) => (d.date === day.date ? day : d)) }));
+  const fresh = check && check.at > (current?.startedAt ?? 0) && hours < (check.result.verdict === "not_today" ? RECHECK_HOURS.notToday : RECHECK_HOURS.passed) ? check : null;
+  const updateDay = (day: Day) => setData((c) => ({ ...c, days: c.days.map((d) => (dayId(d) === dayId(day) ? day : d)) }));
+
+  // Lembrete: 10 minutos antes de cada horário (só com o site aberto) e sem insistir depois do stop.
+  const windows = data.profile?.windows;
+  const remind = !!data.profile?.remind;
+  useEffect(() => {
+    if (!windows?.length || !remind || sessionOpen || !canStart) return;
+    const tick = () => {
+      const flag = (w: { start: string }) => `trademind.reminded.${userId ?? "guest"}.${dateKey()}.${w.start}`;
+      const w = due(windows, new Date(), 10, (x) => {
+        try {
+          return localStorage.getItem(flag(x)) === "1";
+        } catch {
+          return false;
+        }
+      });
+      if (!w) return;
+      try {
+        localStorage.setItem(flag(w), "1");
+      } catch {
+        /* sem armazenamento: avisa na mesma */
+      }
+      const text = `Chegou o teu horário das ${label(w)}. Faz o check-in antes de operar.`;
+      setAlert(text);
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("TradeMind", { body: text });
+    };
+    tick();
+    const timer = setInterval(tick, 20_000);
+    return () => clearInterval(timer);
+  }, [windows, remind, sessionOpen, canStart, userId]);
 
   function openSession(balance: number) {
     if (!data.profile || !fresh) return;
     const session = createSession({ ...data.profile, startingBalance: balance }, fresh.result.verdict === "caution");
-    const day: Day = { date: dateKey(), feeling: fresh.feeling, session, askMood: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt: Date.now() };
-    setData((c) => ({ ...c, days: [...c.days.filter((d) => d.date !== day.date), day] }));
+    const day: Day = { date: dateKey(), n: todays.length + 1, feeling: fresh.feeling, session, askMood: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt: Date.now() };
+    setData((c) => ({ ...c, days: [...c.days, day] }));
+    setStartNext(false);
+    setAlert("");
   }
 
   const last = data.days[data.days.length - 1];
@@ -110,36 +150,40 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       {!data.profile || editing ? (
         setupChat
       ) : tab === "plan" ? (
-        <section className="panel">
-          <div className="section-kicker">O TEU PLANO</div>
-          <h2>As regras que combinaste</h2>
-          <p className="lead">{summary(data.profile)}</p>
-          <ul className="rules">{data.profile.setupRules.map((r) => <li key={r}>{r}</li>)}</ul>
-          <button type="button" className="primary-button" onClick={() => setEditing(true)}>Mudar a conversar</button>
-        </section>
+        <Plan profile={data.profile} onRedo={() => setEditing(true)} onChange={(patch) => setData((c) => (c.profile ? { ...c, profile: { ...c.profile, ...patch }, profileAt: Date.now() } : c))} />
       ) : tab === "diary" ? (
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
         <Progress checks={data.checks} days={data.days} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
       ) : tab === "pricing" ? (
         <Pricing />
-      ) : today ? (
-        <SessionScreen day={today} ai={useAI} letter={data.letter} onChange={updateDay} />
+      ) : current && (sessionOpen || !startNext || !canStart) ? (
+        <>
+          <SessionScreen key={dayId(current)} day={current} ai={useAI} letter={data.letter} onChange={updateDay} />
+          {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} onStart={() => setStartNext(true)} />}
+          {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. A próxima sessão abre amanhã." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
+        </>
       ) : fresh ? (
-        <Result key={fresh.at} result={fresh.result} balance={last ? balanceOf(last.session) : data.profile.startingBalance} currency={data.profile.currency} onOpen={openSession} />
+        <Result key={fresh.at} result={fresh.result} note={fresh.note} balance={last ? balanceOf(last.session) : data.profile.startingBalance} currency={data.profile.currency} onOpen={openSession} />
       ) : (
         <Chat
-          key={`check-${dateKey()}`}
+          key={`check-${dateKey()}-${todays.length}`}
           title="CHECK-IN · SÓ UMA CONVERSA"
           run={(io) => checkInFlow(io, useAI)}
-          onDone={({ result, feeling }) =>
+          onDone={({ result, feeling, note }) =>
             setData((c) => {
               const at = Date.now();
               const date = dateKey();
-              return { ...c, check: { at, date, feeling, result }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
+              return { ...c, check: { at, date, feeling, result, note }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
             })
           }
         />
+      )}
+
+      {alert && (
+        <p className="notice reminder" role="alert">
+          {alert} <button type="button" className="link-button" onClick={() => { setAlert(""); setTab("today"); setEditing(false); }}>Abrir</button> <button type="button" className="link-button" onClick={() => setAlert("")}>Fechar</button>
+        </p>
       )}
 
       {offline && <p className="small" role="status">Sem sincronização agora: os dados estão guardados só neste aparelho.</p>}
@@ -152,13 +196,23 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   );
 }
 
-function Result({ result, balance, currency, onOpen }: { result: CheckInResult; balance: number; currency: string; onOpen: (balance: number) => void }) {
+function NextSession({ done, limit, next, onStart }: { done: number; limit: number; next: ReturnType<typeof windowNow>; onStart: () => void }) {
+  return (
+    <section className="panel">
+      <p className="lead">Sessão {done} de {limit} fechada.{next ? ` ${next.active ? "Estás dentro do horário" : "O próximo horário é"} das ${label(next.window)}.` : ""}</p>
+      <button type="button" className="primary-button" onClick={onStart}>Fazer o check-in da próxima sessão</button>
+    </section>
+  );
+}
+
+function Result({ result, note, balance, currency, onOpen }: { result: CheckInResult; note?: string; balance: number; currency: string; onOpen: (balance: number) => void }) {
   const [value, setValue] = useState(String(balance));
   return (
     <section className={`panel verdict ${result.verdict}`}>
       <div className="section-kicker">RESULTADO DO CHECK-IN</div>
       <h2>{result.label}</h2>
       <p className="lead">{result.message}</p>
+      {note && <p className="small">Reparei: {note} (é só uma observação, não muda o veredicto)</p>}
       {result.reasons.length > 0 && <ul className="rules">{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
       {result.needsSupport && (
         <p className="notice">Mano, não carregues isso sozinho. Fala hoje com alguém de confiança ou com um profissional de saúde. Se sentes que podes fazer mal a ti próprio, vai já a um hospital ou pede a alguém que fique contigo.</p>

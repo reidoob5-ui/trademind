@@ -3,10 +3,13 @@ import { soundsHopeless } from "../../shared/mood";
 import type { CheckInAnswers, CheckInResult, Feeling, ProblemAnswer, ProblemKey } from "../../shared/types";
 import { askAI, type Message } from "../ai";
 import { choose, type Io, type Option } from "./io";
+import { AI_DOWN } from "./setup";
 
 export interface CheckOutcome {
   result: CheckInResult;
   feeling: Feeling;
+  /** Observação livre do companheiro. Não entra no veredicto. */
+  note?: string;
 }
 
 const FEELING_WORDS: Record<Feeling, RegExp> = { calm: /calm|tranquil|bem|normal|fixe/, anxious: /ansios|nervos|preocup|stress/, angry: /irritad|raiva|chatead/, euphoric: /eufor|confiante demais|imparavel/, sad: /baixo|triste|mal/, tired: /cansad|sono|exaust/, hopeless: /sem saida|desesper/ };
@@ -46,15 +49,17 @@ async function guided(io: Io): Promise<CheckInAnswers> {
   return { feeling: hopeless ? "hopeless" : feeling, problems, sleep, substance: substance === "yes", noSetup, firstLoss, capital, target };
 }
 
-async function withAI(io: Io): Promise<CheckInAnswers> {
+async function withAI(io: Io, got: { note?: string }): Promise<CheckInAnswers> {
   const history: Message[] = [{ role: "user", content: "Quero operar hoje." }];
   let hopeless = false;
-  for (let turn = 0; turn < 18; turn++) {
+  for (let turn = 0; turn < 26; turn++) {
     const r = await askAI("checkin", history);
     history.push({ role: "assistant", content: r.reply });
     if (hopeless) io.say(r.reply);
     if (r.done || hopeless) {
-      const answers = { ...(r.data as unknown as CheckInAnswers) };
+      const { note, ...rest } = (r.data ?? {}) as Record<string, unknown>;
+      const answers = { ...(rest as unknown as CheckInAnswers) };
+      if (typeof note === "string") got.note = note.slice(0, 300);
       if (hopeless) answers.feeling = "hopeless";
       try {
         evaluateCheckIn(answers);
@@ -75,13 +80,14 @@ async function withAI(io: Io): Promise<CheckInAnswers> {
 
 export async function checkInFlow(io: Io, ai: boolean): Promise<CheckOutcome> {
   let answers: CheckInAnswers | null = null;
+  const got: { note?: string } = {};
   if (ai) {
     try {
-      answers = await withAI(io);
+      answers = await withAI(io, got);
     } catch {
-      io.say("A IA livre não está disponível agora. Continuo eu, passo a passo.");
+      io.say(AI_DOWN);
     }
   }
   answers ??= await guided(io);
-  return { result: evaluateCheckIn(answers), feeling: answers.feeling };
+  return { result: evaluateCheckIn(answers), feeling: answers.feeling, note: got.note };
 }

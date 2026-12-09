@@ -76,3 +76,7 @@ td small{color:#8192a9}
 .orb.in{transform:scale(1.15);transition-duration:4s}
 .inline-link{background:none;border:0;padding:0;color:#64dfbd;text-decoration:underline;cursor:pointer;font:inherit}
 button:disabled{cursor:not-allowed}
+.time-row{display:flex;gap:8px;align-items:center;margin:10px 0;flex-wrap:wrap}
+.time-row input{background:#0c1725;border:1px solid #34445a;border-radius:10px;color:#edf2fb;padding:9px 10px;font-size:16px}
+.notice.reminder{border-left-color:#63dfbb;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chips button[aria-pressed="true"]{background:#173c3a;border-color:#63dfbb;color:#c5f5e6}

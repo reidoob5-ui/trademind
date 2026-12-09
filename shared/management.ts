@@ -1,4 +1,4 @@
-import type { EndReason, MoodTag, Outcome, Profile } from "./types.js";
+import type { EndReason, Method, MoodTag, Outcome, Profile } from "./types.js";
 
 export const MAX_RISK_PCT = 10;
 
@@ -22,8 +22,92 @@ export interface Session {
 const round = (n: number) => Math.round(n * 100) / 100;
 const floor = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
 
+export const METHODS: Record<Method, { label: string; about: string }> = {
+  fixed: { label: "Mão fixa", about: "Entras sempre com o mesmo valor." },
+  percent: { label: "% da banca", about: "Entras com a mesma percentagem da banca atual: sobe quando ganhas e desce quando perdes." },
+  soros: { label: "Soros", about: "Depois de um win, entras com o valor mais o lucro, até 1, 2 ou 3 níveis. Um loss volta à entrada inicial." },
+  soros_delta: { label: "Soros Delta", about: "1.ª mão inicial, 2.ª só com o lucro da 1.ª, 3.ª com a soma dos dois lucros, 4.ª volta à inicial. Um loss volta à inicial." },
+  paroli: { label: "Paroli", about: "Dobras a entrada depois de cada win, até 3 vezes. Um loss volta à entrada inicial." },
+  oscar: { label: "Oscar's Grind", about: "Sobes uma unidade depois de cada win, nunca depois de um loss, e fechas o ciclo quando ganhas uma unidade." },
+  masaniello: { label: "Masaniello", about: "Escolhes quantos wins queres em N entradas e a fórmula calcula o valor de cada entrada para chegares à meta, com perda máxima limitada." },
+  kelly: { label: "Kelly", about: "Entras com a fração da banca que a matemática de Kelly manda para o teu acerto e o teu retorno. Se não há vantagem, manda não operar." },
+  custom: { label: "A minha gestão", about: "Defines tu os múltiplos depois de cada win seguido. Um loss volta sempre à entrada inicial." },
+};
+
+const q = (p: Pick<Profile, "payoutPct">) => p.payoutPct / 100;
+
+/** Fração da banca que o Kelly manda (já com a fração escolhida). 0 se não há vantagem. */
+export function kellyFraction(p: Profile): number {
+  if (!p.kelly) return 0;
+  const w = p.kelly.winRatePct / 100;
+  const b = q(p);
+  return Math.max(0, (w * (1 + b) - 1) / b) * p.kelly.fraction;
+}
+
+/**
+ * Masaniello: com n entradas por jogar e w wins ainda por conseguir, devolve a fração da banca a arriscar.
+ * Se acertares exatamente os wins pedidos, acabas na meta pelo caminho que for; se falhares, perdes só o limite do ciclo.
+ */
+export function masanielloModel(total: number, wins: number, payoutPct: number, maxLossPct: number) {
+  const r = payoutPct / 100;
+  const ell = maxLossPct / 100;
+  const table: [number, number][][] = [];
+  const raw = (n: number, w: number): [number, number] => (w <= 0 ? [1, 0] : w > n ? [0, 1] : table[n][w]);
+  for (let n = 0; n <= total; n++) {
+    table[n] = [];
+    for (let w = 1; w <= Math.min(n, wins); w++) {
+      const x = raw(n - 1, w);
+      const y = raw(n - 1, w - 1);
+      table[n][w] = [x[0] + (y[0] - x[0]) / (1 + r), x[1] + (y[1] - x[1]) / (1 + r)];
+    }
+  }
+  const [al, be] = raw(total, wins);
+  const fail = ((1 - ell) * al) / (1 - (1 - ell) * be);
+  const a = (n: number, w: number) => {
+    const [x, y] = raw(n, w);
+    return x + fail * y;
+  };
+  return { goalPct: (1 / a(total, wins) - 1) * 100, fraction: (n: number, w: number) => (a(n - 1, w - 1) - a(n - 1, w)) / ((1 + r) * a(n, w)) };
+}
+
+/** Preenche o que a gestão escolhida decide sozinha (paragens do Masaniello, % de entrada de Kelly e Masaniello). */
+export function normalize(p: Profile): Profile {
+  const out = { ...p };
+  if (out.method === "masaniello" && out.masaniello && out.maxEntries) {
+    out.stopWins = out.masaniello.wins;
+    out.stopLosses = out.maxEntries - out.masaniello.wins + 1;
+  }
+  const first = firstStakePct(out);
+  if (out.method === "kelly" || out.method === "masaniello") out.riskPct = Math.round(first * 100) / 100;
+  return out;
+}
+
+export function firstStakePct(p: Profile): number {
+  if (p.method === "kelly") return Math.min(MAX_RISK_PCT, kellyFraction(p) * 100);
+  if (p.method === "masaniello" && p.masaniello && p.maxEntries) {
+    const m = masanielloModel(p.maxEntries, p.masaniello.wins, p.payoutPct, p.masaniello.maxLossPct);
+    return Math.min(MAX_RISK_PCT, m.fraction(p.maxEntries, p.masaniello.wins) * 100);
+  }
+  return p.riskPct;
+}
+
 export function profileErrors(p: Profile): string[] {
   const errors: string[] = [];
+  if (!(p.method in METHODS)) errors.push("Gestão desconhecida.");
+  if (p.method === "kelly") {
+    const k = p.kelly;
+    if (!k || !(k.winRatePct >= 1 && k.winRatePct <= 99) || !(k.fraction > 0 && k.fraction <= 0.5)) errors.push("Kelly: indica a tua taxa de acerto (1 a 99%) e usa meio Kelly ou menos.");
+    else if (kellyFraction(p) <= 0) errors.push("Com esse retorno e esse acerto não há vantagem matemática: o Kelly mandaria não operar. Revê o retorno ou o teu acerto real.");
+  }
+  if (p.method === "masaniello") {
+    const n = p.maxEntries ?? 0;
+    const m = p.masaniello;
+    if (!m || !Number.isInteger(n) || n < 2 || n > 30 || !Number.isInteger(m.wins) || m.wins < 1 || m.wins >= n) errors.push("Masaniello: escolhe o total de entradas (2 a 30) e quantos wins queres, menos que o total.");
+    else if (n - m.wins + 1 > 10) errors.push("Masaniello: assim aceitavas mais de 10 losses. Diminui o total ou aumenta os wins.");
+    else if (!(m.maxLossPct >= 1 && m.maxLossPct <= 10)) errors.push("Masaniello: a perda máxima do ciclo vai de 1 a 10% da banca.");
+    else if (masanielloModel(n, m.wins, p.payoutPct, m.maxLossPct).goalPct <= 0) errors.push("Com esse retorno, acertar esses wins não dá lucro. Pede mais wins ou menos entradas.");
+  }
+  if (p.method === "custom" && !(Array.isArray(p.customSteps) && p.customSteps.length >= 1 && p.customSteps.length <= 6 && p.customSteps.every((x) => x >= 0.1 && x <= 10))) errors.push("A tua gestão: de 1 a 6 passos, cada um entre 0,1 e 10 vezes a entrada inicial.");
   if (!(p.startingBalance > 0)) errors.push("Indica o valor inicial.");
   if (!(p.riskPct > 0 && p.riskPct <= MAX_RISK_PCT)) errors.push(`A entrada tem de estar entre 0 e ${MAX_RISK_PCT}% da banca.`);
   if (!(p.payoutPct > 0 && p.payoutPct <= 1000)) errors.push("O retorno por win tem de estar entre 1 e 1000%.");
@@ -32,7 +116,8 @@ export function profileErrors(p: Profile): string[] {
   if (!(Number.isInteger(p.maxEntries ?? 0) && (p.maxEntries ?? 0) >= 0)) errors.push("Máximo de entradas inválido.");
   if (!((p.profitTargetPct ?? 0) >= 0)) errors.push("Meta de lucro inválida.");
   if (!((p.lossLimitPct ?? 0) >= 0 && (p.lossLimitPct ?? 0) <= 50)) errors.push("A perda máxima do dia tem de ser até 50% da banca.");
-  if (p.method === "soros" && !(Number.isInteger(p.sorosLevels) && p.sorosLevels >= 1 && p.sorosLevels <= 3)) errors.push("Soros: de 1 a 3 níveis.");
+  if ((p.method === "soros" || p.method === "paroli") && !(Number.isInteger(p.sorosLevels) && p.sorosLevels >= 1 && p.sorosLevels <= 3)) errors.push("Soros e Paroli: de 1 a 3 níveis.");
+  if (p.sessionsPerDay !== undefined && !(Number.isInteger(p.sessionsPerDay) && p.sessionsPerDay >= 1 && p.sessionsPerDay <= 6)) errors.push("Sessões por dia: de 1 a 6.");
   if (!p.setupRules.some((r) => r.trim())) errors.push("Falta dizeres quando é que uma entrada é válida.");
   return errors;
 }
@@ -41,7 +126,7 @@ export function profileErrors(p: Profile): string[] {
 export function createSession(profile: Profile, cautious: boolean): Session {
   const errors = profileErrors(profile);
   if (errors.length) throw new Error(errors[0]);
-  const rules = cautious ? { ...profile, riskPct: profile.riskPct / 2, stopLosses: 1 } : { ...profile };
+  const rules = cautious ? { ...profile, riskPct: profile.riskPct / 2, scale: 0.5, stopLosses: 1 } : { ...profile };
   return { rules, entries: [], ended: null };
 }
 
@@ -65,21 +150,67 @@ export function nextStake(s: Session): number {
 function plannedStake(s: Session): number {
   const { rules } = s;
   const balance = balanceOf(s);
+  const cap = floor((balance * MAX_RISK_PCT) / 100);
+  const scale = rules.scale ?? 1;
   const base = floor((rules.startingBalance * rules.riskPct) / 100);
+  const r = rules.payoutPct / 100;
+
+  if (rules.method === "kelly") return Math.min(floor(balance * kellyFraction(rules) * scale), cap);
+  if (rules.method === "masaniello" && rules.masaniello && rules.maxEntries) {
+    const played = s.entries.filter((e) => e.outcome !== "draw");
+    const left = rules.maxEntries - played.length;
+    const need = rules.masaniello.wins - played.filter((e) => e.outcome === "win").length;
+    if (need < 1 || left < need) return 0;
+    const m = masanielloModel(rules.maxEntries, rules.masaniello.wins, rules.payoutPct, rules.masaniello.maxLossPct);
+    return Math.min(floor(balance * m.fraction(left, need) * scale), cap);
+  }
   if (rules.method === "percent") return Math.min(floor((balance * rules.riskPct) / 100), balance);
   if (rules.method === "fixed") return Math.min(base, balance);
 
-  // Soros: depois de um win, a base mais o lucro anterior, até N níveis. Um loss volta à base.
+  // Progressões: só sobem depois de wins e o loss volta sempre à entrada inicial (nunca martingale).
   let level = 0;
   let stake = base;
+  let streakProfit = 0;
+  let cycle = 0;
+  const profits: number[] = [];
+  const reset = () => {
+    level = 0;
+    stake = base;
+    streakProfit = 0;
+    profits.length = 0;
+  };
   for (const e of s.entries) {
     if (e.outcome === "draw") continue;
-    if (e.outcome === "win" && level < rules.sorosLevels) {
+    if (rules.method === "oscar") {
+      cycle = round(cycle + e.pnl);
+      if (e.outcome === "win") {
+        if (cycle >= base - 1e-9) {
+          cycle = 0;
+          stake = base;
+        } else stake = Math.max(0.01, Math.min(round(stake + base), floor((base - cycle) / r)));
+      }
+      continue;
+    }
+    if (e.outcome !== "win") {
+      reset();
+      continue;
+    }
+    if (rules.method === "soros" || rules.method === "paroli") {
+      if (level < rules.sorosLevels) {
+        level++;
+        stake = rules.method === "soros" ? round(e.stake + e.pnl) : round(e.stake * 2);
+      } else reset();
+    } else if (rules.method === "soros_delta") {
+      profits.push(e.pnl);
       level++;
-      stake = round(e.stake + e.pnl);
-    } else {
-      level = 0;
-      stake = base;
+      if (level >= 3) reset();
+      else stake = round(profits.reduce((a, b) => a + b, 0));
+    } else if (rules.method === "custom") {
+      const steps = rules.customSteps ?? [];
+      streakProfit += e.pnl;
+      level++;
+      if (level > steps.length) reset();
+      else stake = Math.min(round(base * steps[level - 1]), floor(base + streakProfit));
     }
   }
   return Math.min(stake, balance);

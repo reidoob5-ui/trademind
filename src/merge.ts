@@ -1,4 +1,4 @@
-import type { Data, Day } from "./storage";
+import { dayId, type Data, type Day } from "./storage";
 
 const better = (a: Day, b: Day) => {
   if (a.session.entries.length !== b.session.entries.length) return a.session.entries.length > b.session.entries.length ? a : b;
@@ -17,8 +17,8 @@ export function merge(local: Data, remote: Data): Data {
   const a = alive(local);
   const b = alive(remote);
 
-  const days = new Map(b.days.map((d) => [d.date, d]));
-  for (const d of a.days) days.set(d.date, days.has(d.date) ? better(d, days.get(d.date)!) : d);
+  const days = new Map(b.days.map((d) => [dayId(d), d]));
+  for (const d of a.days) days.set(dayId(d), days.has(dayId(d)) ? better(d, days.get(dayId(d))!) : d);
   const checks = new Map([...b.checks, ...a.checks].map((c) => [c.at, c]));
   const newestProfile = b.profileAt > a.profileAt ? b : a;
 
@@ -31,7 +31,7 @@ export function merge(local: Data, remote: Data): Data {
     letter: b.letterAt > a.letterAt ? b.letter : a.letter,
     letterAt: Math.max(a.letterAt, b.letterAt),
     check: (b.check?.at ?? 0) > (a.check?.at ?? 0) ? b.check : a.check,
-    days: [...days.values()].sort((x, y) => x.date.localeCompare(y.date)),
+    days: [...days.values()].sort((x, y) => dayId(x).localeCompare(dayId(y))),
     checks: [...checks.values()].sort((x, y) => x.at - y.at),
   };
 }

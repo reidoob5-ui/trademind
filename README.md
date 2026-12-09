@@ -29,6 +29,8 @@ O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam p
 - Plano, check-in e sentimentos são recolhidos em conversa (toque, escrita ou voz do navegador). Veredicto, valores e travões são sempre decididos pelo código em `shared/`.
 - A conversa com guião funciona sem IA. A IA livre (`api/coach.ts`, Vercel AI Gateway) exige conta, consentimento e um cartão registado na Vercel para usar o crédito gratuito.
 - Limite de uso: `supabase/migrations/20261208030000_ai_quota.sql` (80 mensagens por pessoa e 1500 no total, por dia).
+- Gestões incluídas (`shared/management.ts`): mão fixa, % da banca, Soros 1 a 3, Soros Delta, Paroli, Oscar's Grind, Masaniello, Kelly (no máximo meio Kelly) e gestão própria por múltiplos. Todas só sobem depois de wins; martingale, Fibonacci, D'Alembert e Labouchere são recusados.
+- Horários, sessões por dia e lembretes ficam no plano (`windows`, `sessionsPerDay`, `remind`). Cada sessão exige novo check-in. Os avisos só funcionam com o site aberto; o botão .ics põe os horários no calendário do telemóvel.
 - A escolha do plano é obrigatória para entrar, mas ainda não há cobrança.
 
 ## Vercel
