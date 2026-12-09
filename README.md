@@ -28,7 +28,7 @@ O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam p
 
 - Plano, check-in e sentimentos são recolhidos em conversa (toque, escrita ou voz do navegador). Veredicto, valores e travões são sempre decididos pelo código em `shared/`.
 - A conversa com guião funciona sem IA. A IA livre (`api/coach.ts`, Vercel AI Gateway) exige conta, consentimento e um cartão registado na Vercel para usar o crédito gratuito.
-- Limite de uso: `supabase/migrations/20261208030000_ai_quota.sql` (80 mensagens por pessoa e 1500 no total, por dia).
+- Limite de uso: `supabase/migrations/20261208084425_ai_quota.sql` (80 mensagens por pessoa e 1500 no total, por dia).
 - Gestões incluídas (`shared/management.ts`): mão fixa, % da banca, Soros 1 a 3, Soros Delta, Paroli, Oscar's Grind, Masaniello, Kelly (no máximo meio Kelly) e gestão própria por múltiplos. Todas só sobem depois de wins; martingale, Fibonacci, D'Alembert e Labouchere são recusados.
 - Horários, sessões por dia e lembretes ficam no plano (`windows`, `sessionsPerDay`, `remind`). Cada sessão exige novo check-in. Os avisos só funcionam com o site aberto; o botão .ics põe os horários no calendário do telemóvel.
 - Banca contínua (`shared/bank.ts`): a app guarda a banca de sessão para sessão. Se o trader escrever outro valor, pergunta porquê (recarga depois de perder, perda fora da app, depósito...) e responde como mentor; recarga depois de perder ou perda fora da app abrem a sessão seguinte em modo cautela. Deteta banca em risco ou quebrada e mostra a evolução. Depois de um stop, o plano fica bloqueado até ao dia seguinte.
@@ -71,3 +71,8 @@ A documentação oficial e o histórico de alterações vivem neste repositório
 - [Planos e preços](docs/PRICING.md) — proposta comercial e estado dos pagamentos.
 
 **Regra de manutenção:** toda a funcionalidade nova, correção ou alteração de infraestrutura deve atualizar a documentação correspondente e o `docs/CHANGELOG.md` no mesmo PR/commit. O README é o ponto de entrada; não é o único registo.
+
+
+## Operação do AI Gateway
+
+Configuração OIDC/API key, créditos, budgets, erros de faturação e validação operacional: [docs/AI_GATEWAY.md](docs/AI_GATEWAY.md). O pagamento do AI Gateway não ativa automaticamente os planos Pro/Premium do TradeMind.
