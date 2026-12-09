@@ -239,3 +239,18 @@ tr:last-child td{border-bottom:0}
 .choice-list .choice-confirm:disabled{opacity:.35;cursor:not-allowed;transform:none}
 .composer .mic.on{animation:mic-breathe 1.6s ease-in-out infinite}
 @media(max-width:760px){.choice-list{gap:8px}.choice-list button{min-height:42px;padding:10px 14px;font-size:12px}.choice-list .choice-confirm{margin-left:0;flex:1}}
+
+
+/* Chat em mobile: a lista rola dentro do painel e o composer permanece acessível. */
+.panel.chat{display:flex;flex-direction:column;min-height:0}
+.panel.chat .bubbles{
+  min-height:180px;
+  max-height:55vh;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  scroll-padding-bottom:14px;
+  -webkit-overflow-scrolling:touch;
+}
+@media(max-width:760px){
+  .panel.chat .bubbles{max-height:52vh;min-height:160px}
+}
