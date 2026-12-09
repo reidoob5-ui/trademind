@@ -1,9 +1,8 @@
 import { FEELINGS, PROBES, PROBLEMS, canReuse, evaluateCheckIn } from "../../shared/checkin";
 import { soundsHopeless } from "../../shared/mood";
 import type { CheckInAnswers, CheckInResult, Feeling, ProblemAnswer, ProblemKey } from "../../shared/types";
-import { askAI, type Message } from "../ai";
+import { askAI, aiFailureMessage, type Message } from "../ai";
 import { choose, type Io, type Option } from "./io";
-import { AI_DOWN } from "./setup";
 
 export interface CheckOutcome {
   result: CheckInResult;
@@ -113,8 +112,8 @@ export async function checkInFlow(io: Io, ai: boolean, prev?: { answers?: CheckI
   else if (ai) {
     try {
       answers = await withAI(io, got);
-    } catch {
-      io.say(AI_DOWN);
+    } catch (error) {
+      io.say(aiFailureMessage(error));
     }
   }
   answers ??= await guided(io);
