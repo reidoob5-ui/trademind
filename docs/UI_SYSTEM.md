@@ -44,3 +44,11 @@ O sistema partilhado em `src/app.css` estiliza a estrutura comum e componentes u
 - Alterações de apresentação em `src/app.css` e controlos de voz em `src/screens/Chat.tsx`; nenhuma regra de trading, prontidão, cálculo, API, persistência ou esquema de dados é alterada.
 - O workflow `TradeMind CI` passou no head `0fb4e956f12ecac9a34c01c85de2193e33a21c42` (run 43), cobrindo os comandos definidos em `.github/workflows/ci.yml`.
 - O check Vercel desse head estava pendente na última consulta; a inspeção manual em viewport mobile e desktop continua necessária no Preview.
+
+
+## Chat móvel e diagnóstico do companheiro
+
+- A lista de mensagens mantém o scroll dentro do próprio chat; a chegada de uma mensagem nova não deve deslocar a página inteira.
+- O painel de conversa usa layout em coluna e limita a altura da lista para preservar o acesso ao campo de escrita em ecrãs estreitos.
+- Falhas do serviço IA devem ser diagnosticadas no servidor por código de estado e logs sanitizados; nunca registar tokens, cabeçalhos de autorização ou conteúdo privado da conversa.
+- A disponibilidade real do companheiro depende da autenticação, quota, credencial/configuração OIDC do AI Gateway e resposta do modelo. Um fallback manual não deve ser confundido com IA operacional.
