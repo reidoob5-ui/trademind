@@ -8,7 +8,7 @@
 - O cartão e os créditos são geridos pela equipa Vercel. Não guardar dados de cartão no TradeMind nem no Supabase.
 - Supabase permanece sem alterações de schema: a quota diária existente continua independente dos créditos AI Gateway. A tabela `subscriptions` existente não implica que pagamentos Pro/Premium estejam integrados.
 - A leitura das configurações de projeto e dos budgets Vercel está bloqueada por 403 nesta sessão; OIDC, cartão, saldo, budgets e logs ainda precisam de validação no dashboard.
-- CI e Preview dos novos commits ainda aguardam execução; produção não foi alterada.
+- Na primeira execução desta revisão, os 50 testes unitários e 5 testes de interface passaram; o typecheck detetou uma importação redundante, já removida. A nova execução CI para o commit corretivo ainda aguarda resultado. Preview permanece pendente; produção não foi alterada.
 
 # Histórico de alterações do TradeMind
 
