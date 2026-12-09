@@ -7,6 +7,7 @@
 - A voz do navegador passa a preferir uma voz portuguesa instalada e uma cadência ligeiramente mais pausada. A naturalidade continua limitada pelas vozes do dispositivo.
 - O prompt do companheiro IA foi afinado para português natural de Angola, acolhimento sem frases repetidas, perguntas curtas e opções contextuais.
 - A IA mantém autenticação, quota e acesso existentes; não foi criado um caminho gratuito nem alterada a cobrança.
+- O estado Vercel reportou sucesso para o commit desta branch; a inspeção do Preview no navegador e a execução do CI sobre o último commit ainda não foram confirmadas.
 
 ## 9 de dezembro de 2026 — refinamento profissional da interface (em revisão)
 
