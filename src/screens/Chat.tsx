@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Mic, MicOff, Volume2, VolumeX, Send } from "lucide-react";
 import type { Io, Option } from "../flows/io";
 import { canListen, listen, speak } from "../voice";
 
@@ -23,9 +24,15 @@ export function Composer({ onSend, placeholder }: { onSend: (text: string) => vo
   };
   return (
     <form className="composer" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-      {canListen && <button type="button" className={hearing ? "mic on" : "mic"} onClick={mic} aria-label="Falar">{hearing ? "●" : "🎤"}</button>}
+      {canListen && (
+        <button type="button" className={hearing ? "mic on" : "mic"} onClick={mic} aria-label={hearing ? "Parar gravação" : "Falar"} aria-pressed={hearing}>
+          {hearing ? <MicOff size={19} strokeWidth={1.9} /> : <Mic size={19} strokeWidth={1.9} />}
+        </button>
+      )}
       <input value={text} onChange={(e) => setText(e.target.value)} placeholder={hearing ? "A ouvir..." : placeholder} aria-label="A tua resposta" />
-      <button type="submit" className="send" aria-label="Enviar">➤</button>
+      <button type="submit" className="send" aria-label="Enviar" disabled={!text.trim()}>
+        <Send size={18} strokeWidth={2} />
+      </button>
     </form>
   );
 }
@@ -81,16 +88,28 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">{title}</div>
-        <button type="button" className="nav-button" aria-pressed={voice} onClick={() => setVoice(!voice)}>{voice ? "🔊 Voz ligada" : "🔈 Ouvir"}</button>
+        <button type="button" className={voice ? "voice-toggle active" : "voice-toggle"} aria-pressed={voice} onClick={() => setVoice(!voice)}>
+          {voice ? <Volume2 size={17} strokeWidth={1.9} /> : <VolumeX size={17} strokeWidth={1.9} />}
+          <span>{voice ? "Voz ativa" : "Ouvir respostas"}</span>
+        </button>
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
-        {bubbles.map((b, i) => <p key={i} className={b.from}>{b.text}</p>)}
-        {waiting && <p className="bot typing">...</p>}
+        {bubbles.map((b, i) => (
+          <div key={i} className={`message-row ${b.from}`}>
+            <p className={b.from}>{b.text}</p>
+            {b.from === "bot" && (
+              <button type="button" className="message-audio" onClick={() => speak(b.text)} aria-label="Ouvir esta resposta" title="Ouvir resposta">
+                <Volume2 size={16} strokeWidth={1.8} />
+              </button>
+            )}
+          </div>
+        ))}
+        {waiting && <p className="bot typing">A preparar resposta...</p>}
       </div>
       <div className="chips">
         {options.map((o) => <button type="button" key={o.value} onClick={() => reply(o.label, o.value)}>{o.label}</button>)}
       </div>
-      <Composer onSend={(t) => reply(t)} placeholder="Escreve ou fala" />
+      <Composer onSend={(t) => reply(t)} placeholder="Escreve uma mensagem..." />
       <div ref={end} />
     </section>
   );
