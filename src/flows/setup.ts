@@ -5,7 +5,7 @@ import { askAI, type Message } from "../ai";
 import { choose, match, number, parseNumber, type Io, type Option } from "./io";
 
 export const AI_DOWN = "A IA ficou indisponível no momento. Continuo eu, passo a passo.";
-const DEFAULTS: Profile = { strategy: "price_action", indicators: "", setupRules: [], method: "fixed", currency: "USD", startingBalance: 0, riskPct: 0, payoutPct: 80, stopWins: 0, stopLosses: 0, sorosLevels: 2, maxEntries: 0, profitTargetPct: 0, lossLimitPct: 0 };
+const DEFAULTS: Profile = { strategy: "price_action", indicators: "", setupRules: [], method: "fixed", currency: "USD", startingBalance: 0, riskPct: 0, payoutPct: 0, stopWins: 0, stopLosses: 0, sorosLevels: 2, maxEntries: 0, profitTargetPct: 0, lossLimitPct: 0 };
 const nums = (list: number[], suffix = ""): Option[] => list.map((n) => ({ label: `${n}${suffix}`, value: String(n) }));
 const LOSS_CHASING = /martingale|martingal|dobrar (depois|apos|no) (do )?loss|fibonacci|alembert|labouchere|recuper/;
 

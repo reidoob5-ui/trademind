@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Brain } from "lucide-react";
-import { balanceOf, createSession } from "../shared/management";
+import { balanceOf, createSession, normalize, profileErrors } from "../shared/management";
 import type { CheckInResult } from "../shared/types";
 import { checkInFlow } from "./flows/checkin";
 import { setupFlow } from "./flows/setup";
@@ -89,13 +89,18 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     return () => clearInterval(timer);
   }, [windows, remind, sessionOpen, canStart, userId]);
 
-  function openSession(balance: number) {
-    if (!data.profile || !fresh) return;
-    const session = createSession({ ...data.profile, startingBalance: balance }, fresh.result.verdict === "caution");
+  /** Banca e retorno são sempre escritos pelo trader a cada sessão: a app nunca assume nenhum dos dois. */
+  function openSession(balance: number, payout: number): string {
+    if (!data.profile || !fresh) return "";
+    const rules = normalize({ ...data.profile, startingBalance: balance, payoutPct: payout });
+    const errors = profileErrors(rules);
+    if (errors.length) return errors[0];
+    const session = createSession(rules, fresh.result.verdict === "caution");
     const day: Day = { date: dateKey(), n: todays.length + 1, feeling: fresh.feeling, session, askMood: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt: Date.now() };
     setData((c) => ({ ...c, days: [...c.days, day] }));
     setStartNext(false);
     setAlert("");
+    return "";
   }
 
   const last = data.days[data.days.length - 1];
@@ -164,7 +169,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. A próxima sessão abre amanhã." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : fresh ? (
-        <Result key={fresh.at} result={fresh.result} note={fresh.note} balance={last ? balanceOf(last.session) : data.profile.startingBalance} currency={data.profile.currency} onOpen={openSession} />
+        <Result key={fresh.at} result={fresh.result} note={fresh.note} last={last ? { balance: balanceOf(last.session), payout: last.session.rules.payoutPct } : null} currency={data.profile.currency} onOpen={openSession} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
@@ -205,8 +210,10 @@ function NextSession({ done, limit, next, onStart }: { done: number; limit: numb
   );
 }
 
-function Result({ result, note, balance, currency, onOpen }: { result: CheckInResult; note?: string; balance: number; currency: string; onOpen: (balance: number) => void }) {
-  const [value, setValue] = useState(String(balance));
+function Result({ result, note, last, currency, onOpen }: { result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; currency: string; onOpen: (balance: number, payout: number) => string }) {
+  const [value, setValue] = useState("");
+  const [payout, setPayout] = useState("");
+  const [error, setError] = useState("");
   return (
     <section className={`panel verdict ${result.verdict}`}>
       <div className="section-kicker">RESULTADO DO CHECK-IN</div>
@@ -221,11 +228,18 @@ function Result({ result, note, balance, currency, onOpen }: { result: CheckInRe
         <p className="notice">Podes voltar a fazer o check-in daqui a {RECHECK_HOURS.notToday} horas. Vai comer, descansar ou falar com alguém.</p>
       ) : (
         <>
+          <p className="small">Escreve tu a banca e o retorno desta sessão. Assim a app nunca calcula entradas e lucros com um valor que já mudou.</p>
           <label className="field">
-            <span>Banca de hoje ({currency})</span>
+            <span>Banca de agora ({currency})</span>
             <input type="number" inputMode="decimal" min={0} value={value} onChange={(e) => setValue(e.target.value)} />
           </label>
-          <button type="button" className="primary-button" disabled={!(Number(value) > 0)} onClick={() => onOpen(Number(value))}>Abrir a sessão</button>
+          <label className="field">
+            <span>Retorno por win (%)</span>
+            <input type="number" inputMode="decimal" min={0} value={payout} onChange={(e) => setPayout(e.target.value)} />
+          </label>
+          {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>Usar os da última sessão: {last.balance} {currency} e {last.payout}%</button>}
+          {error && <p className="error" role="alert">{error}</p>}
+          <button type="button" className="primary-button" disabled={!(Number(value) > 0 && Number(payout) > 0)} onClick={() => setError(onOpen(Number(value), Number(payout)))}>Abrir a sessão</button>
         </>
       )}
     </section>
