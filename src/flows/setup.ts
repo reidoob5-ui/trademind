@@ -2,7 +2,7 @@ import { METHODS, breakEvenRate, kellyFraction, masanielloModel, normalize, prof
 import { MODES, maxRiskOf, modeOf } from "../../shared/modes";
 import { label, parseWindow, windowsErrors } from "../../shared/schedule";
 import type { Method, Profile, TimeWindow, TradeMode } from "../../shared/types";
-import { askAI, type Message } from "../ai";
+import { askAI, aiFailureMessage, type Message } from "../ai";
 import { choose, match, number, parseNumber, type Io, type Option } from "./io";
 
 export const AI_DOWN = "A IA ficou indisponível no momento. Continuo eu, passo a passo.";
@@ -208,8 +208,8 @@ export async function setupFlow(io: Io, ai: boolean): Promise<Profile> {
   if (ai) {
     try {
       return await withAI(io);
-    } catch {
-      io.say(AI_DOWN);
+    } catch (error) {
+      io.say(aiFailureMessage(error));
     }
   }
   return guided(io);
