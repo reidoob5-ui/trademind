@@ -1,5 +1,7 @@
 import { supabase } from "./lib/supabase";
 
+export { aiFailureMessage } from "../shared/ai-errors";
+
 export interface AiReply {
   reply: string;
   options?: string[];
@@ -20,7 +22,14 @@ export async function askAI(task: "setup" | "checkin" | "mood", messages: Messag
     body: JSON.stringify({ task, messages }),
     signal: AbortSignal.timeout(20_000),
   });
-  if (!response.ok) throw new Error(`ia ${response.status}`);
+  if (!response.ok) {
+    let code = "ai_unavailable";
+    try {
+      const payload = await response.json() as { error?: string };
+      if (typeof payload.error === "string") code = payload.error;
+    } catch { /* mantém o erro genérico */ }
+    throw new Error(`gateway:${response.status}:${code}`);
+  }
   const reply = (await response.json()) as AiReply;
   if (typeof reply?.reply !== "string") throw new Error("ia resposta");
   return reply;

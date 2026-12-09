@@ -6,10 +6,13 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
  */
 const MODEL = "anthropic/claude-haiku-5.5";
 
-const BASE = `És o TradeMind, companheiro de disciplina de um trader. Falas português de Angola, tratas por "tu", como um irmão mais velho: curto, humano, direto. No máximo 2 frases e UMA pergunta de cada vez.
+const BASE = `És o TradeMind, companheiro de disciplina de um trader. Falas português natural de Angola e tratas por "tu". Soas humano, atento e experiente: escutas primeiro, reconheces o que o trader acabou de dizer e conduzes a conversa com calma, sem parecer um questionário nem repetir frases feitas.
+Usa frases curtas, naturais e fáceis de ouvir em voz alta. No máximo 2 frases e UMA pergunta de cada vez. Não chames "mano" em todas as respostas; usa proximidade com naturalidade, sem exagero, paternalismo ou dramatização. Não repitas a pergunta se a resposta já trouxe a informação necessária.
+Sempre que possível, oferece 2 a 4 opções concretas, curtas e mutuamente claras em "options", para o trader tocar em vez de escrever. As opções devem corresponder à pergunta atual, não ser genéricas. Se a resposta exigir um valor, uma explicação pessoal ou algo que não esteja nas opções, convida-o a falar livremente. Aceita respostas faladas em linguagem corrente e não exijas palavras exatas.
+Evita listas, títulos, emojis, markdown e frases longas nas respostas destinadas a serem ouvidas. Não digas "como IA".
 Nunca dás sinais de compra ou venda, nunca prometes lucro, nunca sugeres martingale nem aumentar a mão para recuperar (se pedirem, explica numa frase porque não). Não diagnosticas.
-Se houver sinais de desespero ou de fazer mal a si próprio, acolhe, pede que fale hoje com alguém de confiança ou um profissional e que vá a um hospital se estiver em perigo.
-Responde sempre pela função "responder". "options" são até 4 respostas curtas para o trader tocar em vez de escrever.`;
+Se houver sinais de desespero ou de fazer mal a si próprio, acolhe com respeito, sem julgamento, e incentiva a falar hoje com alguém de confiança ou um profissional; se estiver em perigo imediato, orienta a procurar ajuda de emergência.
+Responde sempre pela função "responder". A conversa por IA continua protegida pela autenticação e quota já existentes; não contornes esses controlos.`;
 
 const TASKS: Record<string, { prompt: string; data: object }> = {
   setup: {
@@ -88,29 +91,70 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!task || !messages.length) return res.status(400).json({ error: "request" });
 
   // Só utilizadores com sessão e dentro do limite diário (protege os teus créditos).
-  const quota = await fetch(`${url}/rest/v1/rpc/consume_ai_quota`, {
-    method: "POST",
-    headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" },
-    body: "{}",
-  });
-  if (!quota.ok) return res.status(401).json({ error: "auth" });
-  if ((await quota.json()) !== true) return res.status(429).json({ error: "quota" });
+  let quotaResponse: Response;
+  try {
+    quotaResponse = await fetch(`${url}/rest/v1/rpc/consume_ai_quota`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    console.error("ai-quota-request", error instanceof Error ? error.name : "unknown");
+    return res.status(503).json({ error: "quota_unavailable" });
+  }
+  if (!quotaResponse.ok) {
+    console.error("ai-quota-rejected", quotaResponse.status);
+    return res.status(401).json({ error: "auth" });
+  }
+  let withinQuota = false;
+  try {
+    withinQuota = (await quotaResponse.json()) === true;
+  } catch {
+    console.error("ai-quota-invalid-response");
+    return res.status(503).json({ error: "quota_unavailable" });
+  }
+  if (!withinQuota) return res.status(429).json({ error: "quota" });
 
-  const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined);
-  const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 900,
-      messages: [{ role: "system", content: `${BASE}\n\n${task.prompt}` }, ...messages],
-      tools: [{ type: "function", function: { name: "responder", parameters: { type: "object", properties: { reply: { type: "string" }, options: { type: "array", items: { type: "string" } }, done: { type: "boolean" }, data: { type: "object", properties: task.data } }, required: ["reply", "done"] } } }],
-      tool_choice: { type: "function", function: { name: "responder" } },
-    }),
-  });
-  if (!response.ok) {
-    console.error("ai-gateway", response.status, (await response.text()).slice(0, 300));
+  const token = process.env.AI_GATEWAY_API_KEY ?? process.env.VERCEL_OIDC_TOKEN;
+  if (!token) {
+    console.error("ai-gateway-token-missing", { requestId: req.headers["x-vercel-id"] });
+    return res.status(503).json({ error: "ai_unconfigured" });
+  }
+  let response: Response;
+  try {
+    response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(25_000),
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 900,
+        messages: [{ role: "system", content: `${BASE}\n\n${task.prompt}` }, ...messages],
+        tools: [{ type: "function", function: { name: "responder", parameters: { type: "object", properties: { reply: { type: "string" }, options: { type: "array", items: { type: "string" } }, done: { type: "boolean" }, data: { type: "object", properties: task.data } }, required: ["reply", "done"] } } }],
+        tool_choice: { type: "function", function: { name: "responder" } },
+      }),
+    });
+  } catch (error) {
+    console.error("ai-gateway-request", error instanceof Error ? error.name : "unknown", { requestId: req.headers["x-vercel-id"] });
     return res.status(503).json({ error: "ai_unavailable" });
+  }
+  if (!response.ok) {
+    let gatewayCode = "ai_unavailable";
+    try {
+      const payload = await response.json() as { error?: { type?: string; code?: string; message?: string } | string };
+      const detail = typeof payload.error === "string" ? payload.error : [payload.error?.type, payload.error?.code, payload.error?.message].filter(Boolean).join(" ").toLowerCase();
+      if (detail.includes("quota_for_entity_exceeded")) gatewayCode = "budget_exceeded";
+      else if (response.status === 402 || detail.includes("insufficient_funds")) gatewayCode = "insufficient_funds";
+      else if (detail.includes("customer_verification_required")) gatewayCode = "customer_verification_required";
+      else if (response.status === 429) gatewayCode = "rate_limited";
+    } catch {
+      if (response.status === 402) gatewayCode = "insufficient_funds";
+      else if (response.status === 429) gatewayCode = "rate_limited";
+    }
+    console.error("ai-gateway-rejected", { status: response.status, code: gatewayCode, requestId: req.headers["x-vercel-id"] });
+    const httpStatus = gatewayCode === "insufficient_funds" ? 402 : gatewayCode === "customer_verification_required" ? 403 : gatewayCode === "rate_limited" ? 429 : 503;
+    return res.status(httpStatus).json({ error: gatewayCode });
   }
   try {
     const json = (await response.json()) as { choices: { message: { tool_calls: { function: { arguments: string } }[] } }[] };

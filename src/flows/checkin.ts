@@ -1,9 +1,8 @@
 import { FEELINGS, PROBES, PROBLEMS, canReuse, evaluateCheckIn } from "../../shared/checkin";
 import { soundsHopeless } from "../../shared/mood";
 import type { CheckInAnswers, CheckInResult, Feeling, ProblemAnswer, ProblemKey } from "../../shared/types";
-import { askAI, type Message } from "../ai";
+import { askAI, aiFailureMessage, type Message } from "../ai";
 import { choose, type Io, type Option } from "./io";
-import { AI_DOWN } from "./setup";
 
 export interface CheckOutcome {
   result: CheckInResult;
@@ -28,13 +27,15 @@ async function guided(io: Io): Promise<CheckInAnswers> {
       hopeless ||= soundsHopeless(a.text);
       return a;
     },
+    askMany: async (q, o) => io.askMany(q, o),
   };
   const feeling = await choose<Feeling>(watch, "Mano, antes do gráfico: como estás agora?", opts(FEELINGS, FEELING_WORDS));
   const problems: ProblemAnswer[] = [];
-  for (;;) {
-    const left = opts(PROBLEMS, PROBLEM_WORDS).filter((o) => !problems.some((p) => p.key === o.value));
-    const key = await choose<ProblemKey | "none">(watch, problems.length ? "Há mais alguma coisa?" : "O que está a acontecer na tua vida hoje? Diz, mesmo que aches que não te afeta.", [{ label: problems.length ? "Mais nada" : "Nada em particular", value: "none", words: /nada|nao/ }, ...left]);
-    if (key === "none") break;
+  const selectedProblems = await watch.askMany(
+    "O que está a ocupar espaço na tua cabeça hoje? Podes marcar várias opções ou dizer tudo de uma vez.",
+    [{ label: "Nada em particular", value: "none", words: /nada|nenhum|nao tenho/ }, ...opts(PROBLEMS, PROBLEM_WORDS)],
+  );
+  for (const key of selectedProblems as ProblemKey[]) {
     const presence = await choose(watch, "Desde que acordaste, pensaste nisso?", [{ label: "Quase não", value: "0", words: /quase|pouco|nao/ }, { label: "Vai e volta", value: "1", words: /volta|as vezes|um pouco/ }, { label: "Não me sai da cabeça", value: "2", words: /muito|sempre|sai da cabeca|sim/ }]);
     const ownership = await choose(watch, "E isso é contigo?", [{ label: "É com outros", value: "0", words: /outro|nao/ }, { label: "Em parte", value: "1", words: /parte|meio/ }, { label: "Sou eu que resolvo", value: "2", words: /eu|sim|meu/ }]);
     const money = await choose<ProblemAnswer["money"]>(watch, "Para resolver, é preciso dinheiro?", [{ label: "Sim, com urgência", value: "urgent", words: /urgen|hoje|ja/ }, { label: "Sim, sem pressa", value: "later", words: /sem pressa|depois|sim/ }, { label: "Não", value: "none", words: /nao/ }]);
@@ -89,7 +90,7 @@ const resumo = (a: CheckInAnswers) => {
 /** Menos de 30 segundos: o que muda todos os dias (estado, sono, substâncias) pergunta-se sempre; o resto confirma-se com um toque. */
 async function quick(io: Io, prev: CheckInAnswers): Promise<CheckInAnswers> {
   let hopeless = false;
-  const watch: Io = { say: io.say, ask: async (q, o) => { const a = await io.ask(q, o); hopeless ||= soundsHopeless(a.text); return a; } };
+  const watch: Io = { say: io.say, ask: async (q, o) => { const a = await io.ask(q, o); hopeless ||= soundsHopeless(a.text); return a; }, askMany: (q, o) => io.askMany(q, o) };
   const feeling = await choose<Feeling>(watch, "Como estás agora?", opts(FEELINGS, FEELING_WORDS));
   const sleep = await choose<CheckInAnswers["sleep"]>(watch, "Quanto dormiste?", SLEEP);
   const substance = await choose(watch, "Bebeste ou usaste alguma coisa que mexa contigo?", [{ label: "Não", value: "no", words: /nao/ }, { label: "Sim", value: "yes", words: /sim|bebi/ }]);
@@ -111,8 +112,8 @@ export async function checkInFlow(io: Io, ai: boolean, prev?: { answers?: CheckI
   else if (ai) {
     try {
       answers = await withAI(io, got);
-    } catch {
-      io.say(AI_DOWN);
+    } catch (error) {
+      io.say(aiFailureMessage(error));
     }
   }
   answers ??= await guided(io);

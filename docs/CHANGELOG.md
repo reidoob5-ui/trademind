@@ -1,4 +1,42 @@
+## 9 de dezembro de 2026 — autenticação e faturação AI Gateway (em revisão)
+
+- A função `api/coach.ts` usa `AI_GATEWAY_API_KEY` quando configurada e, em Vercel, passa a usar a variável de ambiente `VERCEL_OIDC_TOKEN` como fallback correto; deixa de procurar um cabeçalho de pedido não garantido.
+- Os budgets AI Gateway esgotados são distinguidos de saldo sem créditos e de verificação de pagamento.
+- Os erros do AI Gateway são classificados: saldo insuficiente (402), verificação de pagamento necessária (403), limite (429), autenticação (401) e indisponibilidade genérica.
+- A interface orienta o trader para a ação correta sem expor detalhes internos; a conversa mantém o modo guiado como fallback.
+- Adicionados testes unitários para as mensagens de erro e runbook `docs/AI_GATEWAY.md`.
+- O cartão e os créditos são geridos pela equipa Vercel. Não guardar dados de cartão no TradeMind nem no Supabase.
+- Supabase permanece sem alterações de schema: a quota diária existente continua independente dos créditos AI Gateway. A tabela `subscriptions` existente não implica que pagamentos Pro/Premium estejam integrados.
+- A leitura das configurações de projeto e dos budgets Vercel está bloqueada por 403 nesta sessão; OIDC, cartão, saldo, budgets e logs ainda precisam de validação no dashboard.
+- Na primeira execução desta revisão, os 50 testes unitários e 5 testes de interface passaram; o typecheck detetou uma importação redundante, já removida. A nova execução CI para o commit corretivo ainda aguarda resultado. Preview permanece pendente; produção não foi alterada.
+
 # Histórico de alterações do TradeMind
+
+## 9 de dezembro de 2026 — diagnóstico IA e scroll do chat (em revisão)
+
+- A conversa mantém o scroll no interior da lista de mensagens, sem deslocar a página inteira ao chegar uma nova resposta; o painel e o campo de escrita ficam organizados em coluna no telemóvel.
+- O endpoint do companheiro regista falhas de autenticação da quota, ausência de credencial do AI Gateway, timeouts e respostas inválidas sem expor tokens.
+- A ausência de credencial do AI Gateway passa a devolver um erro explícito no servidor em vez de enviar um cabeçalho Bearer inválido.
+- A causa concreta da indisponibilidade mostrada na captura ainda não foi confirmada: a consulta às configurações e aos logs do projeto Vercel foi recusada com 403. É necessário validar as variáveis e a configuração OIDC no projeto.
+- Build e testes desta revisão ainda aguardam CI; Preview e inspeção visual após a correção continuam pendentes.
+
+## 9 de dezembro de 2026 — diálogo guiado por toque e voz (em revisão)
+
+- O check-in permite marcar vários contextos de vida numa única pergunta, confirmar a seleção e continuar com perguntas específicas apenas para os contextos escolhidos.
+- Respostas de escolha múltipla aceitam seleção por toque ou várias opções ditas ao microfone; respostas únicas continuam com um toque.
+- A voz do navegador passa a preferir uma voz portuguesa instalada e uma cadência ligeiramente mais pausada. A naturalidade continua limitada pelas vozes do dispositivo.
+- O prompt do companheiro IA foi afinado para português natural de Angola, acolhimento sem frases repetidas, perguntas curtas e opções contextuais.
+- A IA mantém autenticação, quota e acesso existentes; não foi criado um caminho gratuito nem alterada a cobrança.
+- CI do GitHub passou no head `0fb4e956f12ecac9a34c01c85de2193e33a21c42` (run 43). O check Vercel para esse head ainda estava pendente na última consulta; a inspeção visual do Preview em desktop/mobile continua pendente.
+
+## 9 de dezembro de 2026 — refinamento profissional da interface (em revisão)
+
+- Substituídos os emojis funcionais do chat por ícones vetoriais Lucide para microfone, parar gravação, envio e áudio.
+- Adicionado controlo de reprodução individual nas respostas da IA, mantendo a opção de voz automática.
+- Refinados composer, bolhas de conversa, botões, navegação, cartões, tabelas e geometria de cantos; melhorados estados hover, foco, toque e responsividade.
+- Sem alterações à lógica de trading, prontidão, cálculos, dados, autenticação, APIs ou integrações.
+- CI do GitHub passou no head atual (run 43). O check Vercel ainda estava pendente na última consulta; validação visual manual em desktop/mobile continua pendente.
+
 
 ## 9 de dezembro de 2026 — renovação visual (PR #2)
 

@@ -6,14 +6,23 @@ export interface Option {
 export interface Io {
   say: (text: string) => void;
   ask: (text: string, options?: Option[]) => Promise<{ text: string; value?: string }>;
+  askMany: (text: string, options: Option[]) => Promise<string[]>;
 }
 
-const clean = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+const clean = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
 
 /** Liga o que o trader disse a uma das opções (toque ou voz). */
 export function match(text: string, options: Option[]): Option | undefined {
   const t = clean(text);
   return options.find((o) => clean(o.label) === t) ?? options.find((o) => o.words?.test(t)) ?? options.find((o) => t.includes(clean(o.label)));
+}
+
+/** Reconhece várias opções numa frase falada, sem obrigar o trader a responder uma de cada vez. */
+export function matchMany(text: string, options: Option[]): Option[] {
+  const t = clean(text);
+  const matches = options.filter((o) => t.includes(clean(o.label)) || !!o.words?.test(t));
+  const explicitNone = matches.find((o) => o.value === "none");
+  return explicitNone ? [explicitNone] : matches;
 }
 
 export async function choose<T extends string>(io: Io, question: string, options: Option[]): Promise<T> {
