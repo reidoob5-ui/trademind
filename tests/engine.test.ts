@@ -149,3 +149,24 @@ test("horários", () => {
   assert.equal(due(w, new Date(2026, 0, 1, 13, 40), 10, () => false), null);
   assert.equal(due(w, new Date(2026, 0, 1, 14, 5), 10, () => true), null);
 });
+
+import { evolution, expectedBank, health, mentor } from "../shared/bank.js";
+test("banca guardada, saúde e mentor", () => {
+  const day = (start: number, outcomes: ("win" | "loss")[], at: number, riskPct = 1) => {
+    let s = createSession({ ...base, method: "fixed", startingBalance: start, stopLosses: 10, riskPct }, false);
+    s = outcomes.reduce((x, o) => record(x, o), s);
+    s.entries.forEach((e) => (e.at = at));
+    return { session: s, startedAt: at };
+  };
+  const d1 = day(1000, ["win", "loss", "loss"], 1000);
+  assert.equal(expectedBank([d1], []), 990);
+  assert.equal(expectedBank([d1], [{ at: 5000, from: 990, to: 1500, reason: "deposit" }]), 1500);
+  assert.equal(health([d1], [])?.level, "ok");
+  const bust = day(1000, ["loss", "loss", "loss", "loss", "loss"], 2000, 10);
+  assert.equal(health([d1, bust], [])?.level, "danger");
+  assert.equal(health([d1], [{ at: 9000, from: 990, to: 100, reason: "outside_loss" }])?.level, "broke");
+  assert.match(mentor("reload_after_loss", 2), /plano/);
+  const e = evolution([d1], [{ at: 5000, from: 990, to: 1490, reason: "deposit" }]);
+  assert.equal(e.added, 500);
+  assert.equal(e.trading, -10);
+});

@@ -1,14 +1,19 @@
 import { FEELINGS } from "../../shared/checkin";
 import { findPatterns } from "../../shared/patterns";
 import { Composer } from "./Chat";
+import { evolution, type BankEvent } from "../../shared/bank";
 import { AREAS, VERDICTS, frequentAlerts, toCsv, weekly, type CheckLog } from "../../shared/report";
 import type { Area } from "../../shared/types";
 import { dateKey, type Day } from "../storage";
 
 const shortDate = (d: string) => d.split("-").reverse().join("/");
 
-export default function Progress({ checks, days, letter, onLetter }: { checks: CheckLog[]; days: Day[]; letter: string; onLetter: (t: string) => void }) {
+export default function Progress({ checks, days, letter, onLetter, bank }: { checks: CheckLog[]; days: Day[]; bank: BankEvent[]; letter: string; onLetter: (t: string) => void }) {
   const patterns = findPatterns(days);
+  const evo = evolution(days, bank);
+  const lo = Math.min(...evo.points);
+  const hi = Math.max(...evo.points);
+  const xy = (v: number, i: number) => `${evo.points.length > 1 ? (i / (evo.points.length - 1)) * 300 : 150},${hi === lo ? 40 : 76 - ((v - lo) / (hi - lo)) * 72}`;
   const week = weekly(checks, days, dateKey(new Date(Date.now() - 6 * 86_400_000)));
   const recent = checks.slice(-14);
   const alerts = frequentAlerts(checks);
@@ -41,6 +46,19 @@ export default function Progress({ checks, days, letter, onLetter }: { checks: C
               ? `O que mais te pressionou: ${AREAS[week.top].toLowerCase()}. Cuida disso fora do gráfico.`
               : "Semana tranquila nas tuas respostas. Mantém a rotina."}
       </p>
+
+      <h3>A tua banca</h3>
+      {evo.points.length < 2 ? <p className="helper">A curva aparece depois da tua primeira sessão.</p> : (
+        <>
+          <svg viewBox="0 0 300 80" className="curve" role="img" aria-label="Banca ao longo das sessões"><polyline fill="none" stroke="#63dfbb" strokeWidth="2" points={evo.points.map(xy).join(" ")} /></svg>
+          <div className="stats">
+            <div><span>Resultado só de trading</span><b className={evo.trading < 0 ? "neg" : evo.trading > 0 ? "pos" : ""}>{evo.trading > 0 ? "+" : ""}{evo.trading}</b></div>
+            <div><span>Maior queda</span><b>{evo.maxDropPct}%</b></div>
+            <div><span>Dinheiro posto</span><b>{evo.added}</b></div>
+            <div><span>Dinheiro tirado</span><b>{evo.removed}</b></div>
+          </div>
+        </>
+      )}
 
       <h3>Radar de autossabotagem</h3>
       {patterns.length === 0 ? <p className="helper">Ainda estou a conhecer-te. Regista como te sentes em cada entrada; com 3 casos iguais já começo a mostrar padrões.</p> : (

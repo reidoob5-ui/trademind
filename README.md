@@ -31,6 +31,7 @@ O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam p
 - Limite de uso: `supabase/migrations/20261208030000_ai_quota.sql` (80 mensagens por pessoa e 1500 no total, por dia).
 - Gestões incluídas (`shared/management.ts`): mão fixa, % da banca, Soros 1 a 3, Soros Delta, Paroli, Oscar's Grind, Masaniello, Kelly (no máximo meio Kelly) e gestão própria por múltiplos. Todas só sobem depois de wins; martingale, Fibonacci, D'Alembert e Labouchere são recusados.
 - Horários, sessões por dia e lembretes ficam no plano (`windows`, `sessionsPerDay`, `remind`). Cada sessão exige novo check-in. Os avisos só funcionam com o site aberto; o botão .ics põe os horários no calendário do telemóvel.
+- Banca contínua (`shared/bank.ts`): a app guarda a banca de sessão para sessão. Se o trader escrever outro valor, pergunta porquê (recarga depois de perder, perda fora da app, depósito...) e responde como mentor; recarga depois de perder ou perda fora da app abrem a sessão seguinte em modo cautela. Deteta banca em risco ou quebrada e mostra a evolução. Depois de um stop, o plano fica bloqueado até ao dia seguinte.
 - A escolha do plano é obrigatória para entrar, mas ainda não há cobrança.
 
 ## Vercel

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Brain } from "lucide-react";
+import { CAUTION_REASONS, REASONS_DOWN, REASONS_UP, expectedBank, health, mentor, recentReloads, type BankReason } from "../shared/bank";
 import { balanceOf, createSession, normalize, profileErrors } from "../shared/management";
 import type { CheckInResult } from "../shared/types";
 import { checkInFlow } from "./flows/checkin";
@@ -90,20 +91,23 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   }, [windows, remind, sessionOpen, canStart, userId]);
 
   /** Banca e retorno são sempre escritos pelo trader a cada sessão: a app nunca assume nenhum dos dois. */
-  function openSession(balance: number, payout: number): string {
+  function openSession(balance: number, payout: number, reason?: BankReason): string {
     if (!data.profile || !fresh) return "";
     const rules = normalize({ ...data.profile, startingBalance: balance, payoutPct: payout });
     const errors = profileErrors(rules);
     if (errors.length) return errors[0];
-    const session = createSession(rules, fresh.result.verdict === "caution");
+    const cautious = fresh.result.verdict === "caution" || (!!reason && CAUTION_REASONS.includes(reason));
+    const session = createSession(rules, cautious);
     const day: Day = { date: dateKey(), n: todays.length + 1, feeling: fresh.feeling, session, askMood: false, cooldownUntil: 0, followedPlan: null, note: "", startedAt: Date.now() };
-    setData((c) => ({ ...c, days: [...c.days, day] }));
+    setData((c) => ({ ...c, days: [...c.days, day], bank: reason && expected !== null ? [...c.bank, { at: Date.now(), from: expected, to: balance, reason }] : c.bank }));
     setStartNext(false);
     setAlert("");
     return "";
   }
 
   const last = data.days[data.days.length - 1];
+  const expected = expectedBank(data.days, data.bank);
+  const bankHealth = health(data.days, data.bank);
   const days = streak(data.days);
 
   if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
@@ -155,11 +159,11 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       {!data.profile || editing ? (
         setupChat
       ) : tab === "plan" ? (
-        <Plan profile={data.profile} onRedo={() => setEditing(true)} onChange={(patch) => setData((c) => (c.profile ? { ...c, profile: { ...c.profile, ...patch }, profileAt: Date.now() } : c))} />
+        <Plan locked={dayStopped} profile={data.profile} onRedo={() => setEditing(true)} onChange={(patch) => setData((c) => (c.profile ? { ...c, profile: { ...c.profile, ...patch }, profileAt: Date.now() } : c))} />
       ) : tab === "diary" ? (
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
-        <Progress checks={data.checks} days={data.days} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
+        <Progress checks={data.checks} days={data.days} bank={data.bank} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
       ) : tab === "pricing" ? (
         <Pricing />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
@@ -169,7 +173,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. A próxima sessão abre amanhã." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : fresh ? (
-        <Result key={fresh.at} result={fresh.result} note={fresh.note} last={last ? { balance: balanceOf(last.session), payout: last.session.rules.payoutPct } : null} currency={data.profile.currency} onOpen={openSession} />
+        <Result key={fresh.at} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
@@ -210,10 +214,14 @@ function NextSession({ done, limit, next, onStart }: { done: number; limit: numb
   );
 }
 
-function Result({ result, note, last, currency, onOpen }: { result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; currency: string; onOpen: (balance: number, payout: number) => string }) {
+function Result({ result, note, last, bank, reloads, onRedo, currency, onOpen }: { result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string }) {
   const [value, setValue] = useState("");
   const [payout, setPayout] = useState("");
   const [error, setError] = useState("");
+  const [reason, setReason] = useState<BankReason | null>(null);
+  const [asking, setAsking] = useState(false);
+  const changed = last !== null && Number(value) > 0 && Math.abs(Number(value) - last.balance) > 0.009;
+  const options = Number(value) < (last?.balance ?? 0) ? REASONS_DOWN : REASONS_UP;
   return (
     <section className={`panel verdict ${result.verdict}`}>
       <div className="section-kicker">RESULTADO DO CHECK-IN</div>
@@ -228,10 +236,17 @@ function Result({ result, note, last, currency, onOpen }: { result: CheckInResul
         <p className="notice">Podes voltar a fazer o check-in daqui a {RECHECK_HOURS.notToday} horas. Vai comer, descansar ou falar com alguém.</p>
       ) : (
         <>
+          {bank && bank.level !== "ok" && (
+            <div className={`notice bank-${bank.level}`} role="status">
+              <p>{bank.message}</p>
+              {bank.level === "broke" && <button type="button" className="link-button" onClick={onRedo}>Refazer o plano a conversar</button>}
+            </div>
+          )}
+          {last && <p className="small">Pela tua última sessão, a tua banca é de <b>{last.balance} {currency}</b>. Escreve tu o valor de agora; se for diferente, eu pergunto porquê.</p>}
           <p className="small">Escreve tu a banca e o retorno desta sessão. Assim a app nunca calcula entradas e lucros com um valor que já mudou.</p>
           <label className="field">
             <span>Banca de agora ({currency})</span>
-            <input type="number" inputMode="decimal" min={0} value={value} onChange={(e) => setValue(e.target.value)} />
+            <input type="number" inputMode="decimal" min={0} value={value} onChange={(e) => { setValue(e.target.value); setAsking(false); setReason(null); }} />
           </label>
           <label className="field">
             <span>Retorno por win (%)</span>
@@ -239,7 +254,26 @@ function Result({ result, note, last, currency, onOpen }: { result: CheckInResul
           </label>
           {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>Usar os da última sessão: {last.balance} {currency} e {last.payout}%</button>}
           {error && <p className="error" role="alert">{error}</p>}
-          <button type="button" className="primary-button" disabled={!(Number(value) > 0 && Number(payout) > 0)} onClick={() => setError(onOpen(Number(value), Number(payout)))}>Abrir a sessão</button>
+          {asking && changed && (
+            <div className="companion">
+              <p className="bot">Mano, a banca que tenho guardada é {last?.balance} {currency} e tu escreveste {value}. O que aconteceu?</p>
+              <div className="chips">
+                {options.map((o) => <button type="button" key={o.value} aria-pressed={reason === o.value} onClick={() => setReason(o.value)}>{o.label}</button>)}
+              </div>
+              {reason && <p className="bot">{mentor(reason, reason === "reload_after_loss" ? reloads + 1 : 0)}</p>}
+            </div>
+          )}
+          <button
+            type="button"
+            className="primary-button"
+            disabled={!(Number(value) > 0 && Number(payout) > 0) || (asking && changed && !reason)}
+            onClick={() => {
+              if (changed && !reason) return setAsking(true);
+              setError(onOpen(Number(value), Number(payout), changed ? reason ?? undefined : undefined));
+            }}
+          >
+            {asking && reason && CAUTION_REASONS.includes(reason) ? "Assumo o controlo e sigo o plano" : "Abrir a sessão"}
+          </button>
         </>
       )}
     </section>

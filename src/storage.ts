@@ -1,3 +1,4 @@
+import type { BankEvent } from "../shared/bank";
 import type { Session } from "../shared/management";
 import type { CheckLog } from "../shared/report";
 import type { CheckInResult, Feeling, Profile } from "../shared/types";
@@ -35,9 +36,11 @@ export interface Data {
   ai: boolean;
   letter: string;
   letterAt: number;
+  /** Acertos manuais da banca entre sessões (depósitos, recargas, perdas fora da app...). */
+  bank: BankEvent[];
 }
 
-export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0 };
+export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0, bank: [] };
 
 export const dayId = (d: Pick<Day, "date" | "n">) => `${d.date}#${d.n ?? 1}`;
 
@@ -47,7 +50,7 @@ export function dateKey(d = new Date()): string {
 
 export function prune(data: Data): Data {
   const oldest = dateKey(new Date(Date.now() - RETENTION_DAYS * 86_400_000));
-  return { ...data, days: data.days.filter((d) => d.date >= oldest), checks: data.checks.filter((c) => c.date >= oldest) };
+  return { ...data, days: data.days.filter((d) => d.date >= oldest), checks: data.checks.filter((c) => c.date >= oldest), bank: data.bank.filter((e) => e.at >= Date.now() - RETENTION_DAYS * 86_400_000) };
 }
 
 export function load(key: string): Data {

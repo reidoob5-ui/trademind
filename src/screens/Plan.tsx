@@ -5,7 +5,7 @@ import { summary } from "../flows/setup";
 
 const canNotify = typeof Notification !== "undefined";
 
-export default function Plan({ profile, onChange, onRedo }: { profile: Profile; onChange: (patch: Partial<Profile>) => void; onRedo: () => void }) {
+export default function Plan({ profile, locked, onChange, onRedo }: { profile: Profile; locked: boolean; onChange: (patch: Partial<Profile>) => void; onRedo: () => void }) {
   const windows = profile.windows ?? [];
   const [start, setStart] = useState("14:00");
   const [end, setEnd] = useState("16:00");
@@ -39,7 +39,8 @@ export default function Plan({ profile, onChange, onRedo }: { profile: Profile; 
       <h2>As regras que combinaste</h2>
       <p className="lead">{summary(profile)}</p>
       <ul className="rules">{profile.setupRules.map((r) => <li key={r}>{r}</li>)}</ul>
-      <button type="button" className="primary-button" onClick={onRedo}>Mudar a conversar</button>
+      <p className="small">Este é o plano com que vais operar sempre. Mudá-lo é para evoluir, não para fugir de um mau dia.</p>
+      {locked ? <p className="notice">Hoje bateste o stop, por isso não se mexe no plano: é a emoção do momento a falar. Amanhã, de cabeça fria, podes mudá-lo.</p> : <button type="button" className="primary-button" onClick={onRedo}>Mudar a conversar</button>}
 
       <h3>Horários e lembretes</h3>
       <p className="small">Mudanças aqui valem a partir da próxima sessão.</p>
