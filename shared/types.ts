@@ -5,7 +5,11 @@ export interface TimeWindow {
   end: string;
 }
 
+export type TradeMode = "binary" | "forex";
+
 export interface Profile {
+  /** Em falta = binárias (comportamento das versões anteriores). */
+  mode?: TradeMode;
   strategy: "price_action" | "volume_profile" | "indicators";
   indicators: string;
   /** Regras do setup, uma por linha. O trader confirma-as antes de cada entrada. */

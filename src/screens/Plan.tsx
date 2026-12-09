@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MODES, maxRiskOf, modeOf } from "../../shared/modes";
 import { label, toIcs, windowsErrors } from "../../shared/schedule";
 import type { Profile, TimeWindow } from "../../shared/types";
 import { summary } from "../flows/setup";
@@ -41,6 +42,14 @@ export default function Plan({ profile, locked, onChange, onRedo }: { profile: P
       <ul className="rules">{profile.setupRules.map((r) => <li key={r}>{r}</li>)}</ul>
       <p className="small">Este é o plano com que vais operar sempre. Mudá-lo é para evoluir, não para fugir de um mau dia.</p>
       {locked ? <p className="notice">Hoje bateste o stop, por isso não se mexe no plano: é a emoção do momento a falar. Amanhã, de cabeça fria, podes mudá-lo.</p> : <button type="button" className="primary-button" onClick={onRedo}>Mudar a conversar</button>}
+
+      <h3>Modo</h3>
+      <p className="small">Muda os alertas e o limite de risco. Vale a partir da próxima sessão. Limite atual: {maxRiskOf(profile)}% da banca por entrada.</p>
+      <div className="chips">
+        {(Object.keys(MODES) as (keyof typeof MODES)[]).map((m) => (
+          <button type="button" key={m} aria-pressed={modeOf(profile) === m} onClick={() => profile.riskPct > MODES[m].maxRiskPct ? setError(`Para ${MODES[m].label} o risco máximo é ${MODES[m].maxRiskPct}%. Refaz o plano a conversar para ajustar a entrada.`) : (setError(""), onChange({ mode: m }))}>{MODES[m].label}</button>
+        ))}
+      </div>
 
       <h3>Horários e lembretes</h3>
       <p className="small">Mudanças aqui valem a partir da próxima sessão.</p>

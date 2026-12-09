@@ -13,7 +13,7 @@ npm run dev
 
 Para testar também as funções `/api`, executa `npm run dev:vercel`.
 
-Testes dos motores: `npm test`.
+Testes dos motores: `npm test`. Testes de interface: `npm run test:ui`. Typecheck (inclui `api/`): `npm run typecheck`.
 
 ## Supabase
 
@@ -32,6 +32,8 @@ O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam p
 - Gestões incluídas (`shared/management.ts`): mão fixa, % da banca, Soros 1 a 3, Soros Delta, Paroli, Oscar's Grind, Masaniello, Kelly (no máximo meio Kelly) e gestão própria por múltiplos. Todas só sobem depois de wins; martingale, Fibonacci, D'Alembert e Labouchere são recusados.
 - Horários, sessões por dia e lembretes ficam no plano (`windows`, `sessionsPerDay`, `remind`). Cada sessão exige novo check-in. Os avisos só funcionam com o site aberto; o botão .ics põe os horários no calendário do telemóvel.
 - Banca contínua (`shared/bank.ts`): a app guarda a banca de sessão para sessão. Se o trader escrever outro valor, pergunta porquê (recarga depois de perder, perda fora da app, depósito...) e responde como mentor; recarga depois de perder ou perda fora da app abrem a sessão seguinte em modo cautela. Deteta banca em risco ou quebrada e mostra a evolução. Depois de um stop, o plano fica bloqueado até ao dia seguinte.
+- Modo forex ou opções binárias (escolhido no plano), com alertas de sessão por modo, check-in rápido e revisão semanal.
+- Importar histórico por foto: precisa de conta, consentimento de IA e do Vercel AI Gateway. Sem integração com APIs de corretoras.
 - A escolha do plano é obrigatória para entrar, mas ainda não há cobrança.
 
 ## Vercel
@@ -49,7 +51,7 @@ As dimensões, pesos e limiares em `shared/checkin.ts` são hipóteses iniciais 
 3. Supabase → Authentication → URL Configuration → Redirect URLs: adicionar o endereço do site seguido de `/**`.
 4. Para enviar emails a utilizadores reais, configurar SMTP próprio em Supabase.
 
-5. Correr `supabase/migrations/20261208000000_user_state.sql` no SQL Editor (e `supabase/retention.sql` para a limpeza automática).
+5. Correr, por esta ordem, `supabase/migrations/20261208000000_user_state.sql`, `20261208030000_ai_quota.sql` e `20261209000000_history_quota.sql` (esta última **antes** de publicar `api/history.ts`) no SQL Editor (e `supabase/retention.sql` para a limpeza automática).
 
 Com a tabela criada, o plano e o diário sincronizam entre aparelhos. Sem ela, ficam só no aparelho.
 
@@ -63,6 +65,7 @@ A documentação oficial e o histórico de alterações vivem neste repositório
 - [Arquitetura](docs/ARCHITECTURE.md) — estrutura do frontend, backend, IA e fluxo de dados.
 - [Dados e segurança](docs/DATA_AND_SECURITY.md) — Supabase, RLS, retenção, quotas e verificações.
 - [Regras fundamentais do produto](docs/PRODUCT_GUARDRAILS.md) — limites que a IA e o produto nunca devem ultrapassar.
+- [Privacidade e termos (rascunho para revisão jurídica)](docs/PRIVACIDADE_E_TERMOS_RASCUNHO.md) — o que se recolhe, com quem se partilha e a retenção.
 - [Pesquisa de base](docs/PESQUISA.md) — evidência, mercado e hipóteses de diferenciação.
 - [Planos e preços](docs/PRICING.md) — proposta comercial e estado dos pagamentos.
 

@@ -1,7 +1,7 @@
 import type { BankEvent } from "../shared/bank";
 import type { Session } from "../shared/management";
 import type { CheckLog } from "../shared/report";
-import type { CheckInResult, Feeling, Profile } from "../shared/types";
+import type { CheckInAnswers, CheckInResult, Feeling, Profile } from "../shared/types";
 
 /** Dados só neste aparelho, com consentimento, guardados no máximo 90 dias. */
 /** Cada conta tem os seus dados no aparelho. */
@@ -21,11 +21,13 @@ export interface Day {
   followedPlan: boolean | null;
   startedAt: number;
   note: string;
+  /** Sessão trazida do histórico da corretora (foto). Não conta para os limites de hoje nem para a sequência. */
+  imported?: boolean;
 }
 
 export interface Data {
   profile: Profile | null;
-  check: { at: number; date: string; feeling: Feeling; result: CheckInResult; note?: string } | null;
+  check: { at: number; date: string; feeling: Feeling; result: CheckInResult; note?: string; answers?: CheckInAnswers } | null;
   days: Day[];
   checks: CheckLog[];
   /** O trader aceitou guardar também na conta. */
@@ -72,7 +74,7 @@ export function save(key: string, data: Data): void {
 /** Dias seguidos (com sessão) em que o trader disse que cumpriu o plano. Não depende de lucro. */
 export function streak(days: Day[]): number {
   const byDate = new Map<string, boolean | null>();
-  for (const d of days) {
+  for (const d of days.filter((x) => !x.imported)) {
     const prev = byDate.get(d.date);
     byDate.set(d.date, prev === false || d.followedPlan === false ? false : prev === null || d.followedPlan === null ? null : true);
   }

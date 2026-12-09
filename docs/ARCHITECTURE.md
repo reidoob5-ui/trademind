@@ -6,7 +6,8 @@
 - Backend: Vercel Functions na pasta `api/`.
 - Base de dados/autenticação: Supabase (PostgreSQL + Auth).
 - IA: Vercel AI Gateway, com integração Claude na API de coach.
-- Testes: Node test runner através de `tsx --test`.
+- Testes: Node test runner através de `tsx --test` (motores) e vitest + Testing Library (interface, `tests/ui/`).
+- PWA: `public/manifest.webmanifest` e `public/sw.js` (rede primeiro). `src/ErrorBoundary.tsx` protege a interface de erros.
 
 ## Caminho de uma avaliação
 
@@ -30,6 +31,14 @@
 | `tests/` | Testes automatizados |
 | `docs/` | Documentação funcional, técnica e operacional |
 
+## Modos e alertas (0.4.0)
+
+- `shared/modes.ts` define os parâmetros por modo (forex e binárias). O modo vive em `Profile.mode`; em falta conta como binárias.
+- `shared/alerts.ts` calcula alertas a partir das entradas da sessão (`Entry.stake`, `Entry.planned`, `Entry.at`). A IA não participa.
+- `shared/patterns.ts` agrega alertas e padrões para a revisão semanal.
+- `api/history.ts` lê um print com o AI Gateway e devolve uma proposta validada por `shared/history.ts`. O trader confirma no ecrã antes de qualquer gravação.
+- Não há integração com APIs de corretoras. Todas as operações entram por registo manual (WIN/LOSS) ou por print confirmado.
+
 ## Princípios obrigatórios
 
 - A IA pode conversar, resumir e apoiar reflexão; não pode substituir regras determinísticas de segurança.
@@ -45,7 +54,7 @@
 2. Implementar código e testes.
 3. Criar migration Supabase se necessário.
 4. Atualizar documentos afetados e changelog.
-5. Executar `npm test`, `npm run typecheck` e `npm run build`.
+5. Executar `npm test`, `npm run test:ui`, `npm run typecheck` (inclui `api/`) e `npm run build`.
 6. Abrir PR com resumo, caminhos afetados, migration, riscos e evidência dos testes.
 7. Validar Preview.
 8. Só fazer merge/deploy de produção com aprovação explícita do responsável pelo projeto.

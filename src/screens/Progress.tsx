@@ -1,5 +1,5 @@
 import { FEELINGS } from "../../shared/checkin";
-import { findPatterns } from "../../shared/patterns";
+import { findPatterns, processStats, weeklyFocus } from "../../shared/patterns";
 import { Composer } from "./Chat";
 import { evolution, type BankEvent } from "../../shared/bank";
 import { AREAS, VERDICTS, frequentAlerts, toCsv, weekly, type CheckLog } from "../../shared/report";
@@ -10,11 +10,15 @@ const shortDate = (d: string) => d.split("-").reverse().join("/");
 
 export default function Progress({ checks, days, letter, onLetter, bank }: { checks: CheckLog[]; days: Day[]; bank: BankEvent[]; letter: string; onLetter: (t: string) => void }) {
   const patterns = findPatterns(days);
-  const evo = evolution(days, bank);
+  const evo = evolution(days.filter((d) => !d.imported), bank);
   const lo = Math.min(...evo.points);
   const hi = Math.max(...evo.points);
   const xy = (v: number, i: number) => `${evo.points.length > 1 ? (i / (evo.points.length - 1)) * 300 : 150},${hi === lo ? 40 : 76 - ((v - lo) / (hi - lo)) * 72}`;
-  const week = weekly(checks, days, dateKey(new Date(Date.now() - 6 * 86_400_000)));
+  const since = dateKey(new Date(Date.now() - 6 * 86_400_000));
+  const weekDays = days.filter((d) => d.date >= since);
+  const week = weekly(checks, days.filter((d) => !d.imported), since);
+  const focus = weeklyFocus(weekDays);
+  const process = processStats(weekDays);
   const recent = checks.slice(-14);
   const alerts = frequentAlerts(checks);
 
@@ -57,6 +61,16 @@ export default function Progress({ checks, days, letter, onLetter, bank }: { che
             <div><span>Dinheiro posto</span><b>{evo.added}</b></div>
             <div><span>Dinheiro tirado</span><b>{evo.removed}</b></div>
           </div>
+        </>
+      )}
+
+      <h3>Revisão da semana</h3>
+      {week.sessions === 0 && weekDays.length === 0 ? <p className="helper">Sem sessões esta semana. Quando houver, digo-te em que te concentrar.</p> : (
+        <>
+          <p className="small">Medimos o processo, não o lucro: {process.entries - process.overstakes} de {process.entries} entradas com o valor do plano.</p>
+          {focus.length === 0
+            ? <p className="notice">Semana limpa no que consigo medir. Mantém o que estás a fazer.</p>
+            : focus.map((f) => <p key={f.title} className="notice"><b>{f.title}.</b> {f.action}</p>)}
         </>
       )}
 

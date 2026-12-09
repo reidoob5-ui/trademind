@@ -2,6 +2,51 @@
 
 Este ficheiro regista as alterações funcionais e técnicas publicadas no repositório. Cada atualização deve indicar o que mudou, onde encontrar o código, o efeito para o utilizador, as alterações de dados/infraestrutura e o estado de validação.
 
+## 0.4.0 — 9 de dezembro de 2026 (branch `feat/modo-forex-binarias-e-companheiro`, por rever)
+
+### Experiência e funcionalidades
+- **Modo forex ou opções binárias** no plano (`shared/modes.ts`). Cada modo tem teto de risco próprio (binárias 10 %, forex 5 %), rótulos próprios e parâmetros de alerta próprios. Planos sem modo continuam a funcionar como binárias.
+- **Valor real da entrada** na sessão: «Entrei com outro valor». No forex também se pode indicar o resultado real em valor. Sem preencher, usa-se o valor do plano.
+- **Alertas em tempo real** (`shared/alerts.ts`), calculados só a partir dos dados da sessão: valor acima do plano (perigo se foi logo depois de um loss), 2 e 3 losses seguidos, ritmo acelerado, entrada fora dos horários do plano e excesso de entradas.
+- **Pergunta de sentimento só quando faz sentido**: depois de um loss ou de 3 wins seguidos, com 3–4 opções e «Agora não».
+- **Check-in rápido** (`canReuse` em `shared/checkin.ts`, `src/flows/checkin.ts`): sentimento, sono e substâncias perguntam-se sempre; o resto confirma-se com um toque. Só se oferece com um check-in dos últimos 7 dias sem bloqueador, sem desespero e sem dinheiro urgente.
+- **Revisão da semana** em Evolução: 1 ou 2 focos concretos escolhidos por regras, e medida de processo (entradas dentro do valor do plano), nunca de lucro.
+- **Novos padrões pessoais**: desempenho depois de 2 losses seguidos e subidas de valor depois de loss (mínimo 3 casos).
+- **Importar histórico por foto** (`api/history.ts`, `src/screens/Importer.tsx`, `shared/history.ts`): a IA propõe as operações lidas do print e o trader corrige e confirma cada linha. Guardado como sessão fechada e marcada «importado», que não conta para os limites do dia nem para a sequência.
+
+### Segurança e lógica de produto
+- Nenhuma ligação a APIs não oficiais de corretoras. Decisão registada: o produto não pede nem guarda credenciais de corretoras.
+- Os alertas e os focos são código determinístico; a IA só lê o print e conversa.
+- `profileErrors` recusa um `mode` desconhecido; `modeOf` trata qualquer valor inválido como binárias, sem rebentar.
+
+### Backend e dados
+- Novo endpoint `POST /api/history` (autenticado, com quota própria: 10 prints por conta e 300 no total, por dia, migration `20261209000000_history_quota.sql`). Aceita só JPEG/PNG/WebP até cerca de 3 MB em base64 e confirma pelos primeiros bytes que o tipo declarado é o real (`imageKind`). A imagem não é guardada.
+- Sem migrations: o estado continua em `user_state` (JSON). `Day.imported` e `check.answers` são campos novos opcionais.
+
+### Limitações conhecidas
+- Os limiares dos alertas (ritmo, excesso de entradas, tetos de risco por modo) são hipóteses de produto, não validadas.
+- O ritmo mede o momento em que o resultado é registado, não a abertura da entrada. É um sinal aproximado.
+- O forex usa um alvo médio em % do risco; o resultado real só entra se o trader o indicar.
+- A leitura de prints **não foi testada com o Vercel AI Gateway real** nem com prints reais de corretoras. Precisa de teste manual antes de a anunciar.
+- **Ordem de deploy:** aplicar a migration `20261209000000_history_quota.sql` no Supabase **antes** de publicar `api/history.ts`; sem ela o endpoint responde 401.
+- Se o trader aumentar o valor, as progressões (Soros, Paroli) partem do valor realmente usado.
+
+### Qualidade, segurança e privacidade (mesma branch)
+- **Cabeçalhos HTTP** em `vercel.json`: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (só o microfone fica permitido, para a voz) e HSTS. **Não** foi adicionada Content-Security-Policy: precisa de ser desenhada e testada com o domínio real do Supabase e as fontes do Google.
+- **Consentimento de IA** alargado aos prints do histórico (texto no passo de consentimento do plano).
+- **Rascunho de privacidade e termos** em `docs/PRIVACIDADE_E_TERMOS_RASCUNHO.md`, com campos `[PREENCHER]` e `[CONFIRMAR]`. É um rascunho técnico: exige revisão jurídica antes de lançar.
+- **`ErrorBoundary`**: se um ecrã rebentar, aparece uma mensagem e um botão para recarregar, em vez de página em branco.
+- **Typecheck também de `api/`** (`tsconfig.api.json`, incluído em `npm run typecheck` e `npm run build`). Apanhou dois sítios onde a resposta do gateway não estava tipada, incluindo código já existente em `api/coach.ts`; corrigidos.
+- **CI** passa a usar `npm ci` (com `package-lock.json`), `npm test` e `npm run test:ui`.
+- **App instalável (PWA)**: manifest, ícones e service worker conservador (`public/sw.js`): a rede tem sempre prioridade, a cache só serve sem rede, e `/api` e outros domínios nunca passam pela cache. Em produção a app abre sem rede com a última versão carregada.
+
+### Testes
+- `npm test`: 39 testes (25 anteriores + 14 novos em `tests/companion.test.ts`), todos a passar.
+- `npm run test:ui`: 5 testes de interface do ecrã de sessão (vitest + Testing Library), todos a passar.
+- `npm run typecheck` e `npm run build` limpos. Verificado no navegador com o build de produção: sessão com alertas e modo sem rede.
+- Falta: teste manual do POST autenticado em `/api/coach` e `/api/history`, da leitura de prints reais, da sincronização entre dois aparelhos e de ecrãs em telemóvel físico.
+- Não coberto: notificações push com o site fechado (o service worker atual não as faz), Content-Security-Policy, monitorização de erros em produção (por exemplo Sentry) e operações numa tabela própria em vez do JSON único de `user_state`.
+
 ## 0.3.0 — 9 de dezembro de 2026
 
 ### Experiência e funcionalidades

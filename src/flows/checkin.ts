@@ -1,4 +1,4 @@
-import { FEELINGS, PROBES, PROBLEMS, evaluateCheckIn } from "../../shared/checkin";
+import { FEELINGS, PROBES, PROBLEMS, canReuse, evaluateCheckIn } from "../../shared/checkin";
 import { soundsHopeless } from "../../shared/mood";
 import type { CheckInAnswers, CheckInResult, Feeling, ProblemAnswer, ProblemKey } from "../../shared/types";
 import { askAI, type Message } from "../ai";
@@ -10,6 +10,7 @@ export interface CheckOutcome {
   feeling: Feeling;
   /** Observação livre do companheiro. Não entra no veredicto. */
   note?: string;
+  answers: CheckInAnswers;
 }
 
 const FEELING_WORDS: Record<Feeling, RegExp> = { calm: /calm|tranquil|bem|normal|fixe/, anxious: /ansios|nervos|preocup|stress/, angry: /irritad|raiva|chatead/, euphoric: /eufor|confiante demais|imparavel/, sad: /baixo|triste|mal/, tired: /cansad|sono|exaust/, hopeless: /sem saida|desesper/ };
@@ -78,10 +79,36 @@ async function withAI(io: Io, got: { note?: string }): Promise<CheckInAnswers> {
   throw new Error("sem conclusão");
 }
 
-export async function checkInFlow(io: Io, ai: boolean): Promise<CheckOutcome> {
+const SLEEP: Option[] = [{ label: "Menos de 4h", value: "under4", words: /menos|\b[0-3]\b|nada/ }, { label: "4 a 6h", value: "4to6", words: /\b[4-6]\b|quatro|cinco|seis/ }, { label: "Mais de 6h", value: "over6", words: /mais|\b([7-9]|1\d)\b|sete|oito/ }];
+
+const resumo = (a: CheckInAnswers) => {
+  const probs = a.problems.length ? a.problems.map((p) => PROBLEMS[p.key].toLowerCase()).join(", ") : "nenhum problema a pesar";
+  return `${probs}; dinheiro de hoje: ${PROBES.capital.options[a.capital].toLowerCase()}; valor a ganhar: ${PROBES.target.options[a.target].toLowerCase()}.`;
+};
+
+/** Menos de 30 segundos: o que muda todos os dias (estado, sono, substâncias) pergunta-se sempre; o resto confirma-se com um toque. */
+async function quick(io: Io, prev: CheckInAnswers): Promise<CheckInAnswers> {
+  let hopeless = false;
+  const watch: Io = { say: io.say, ask: async (q, o) => { const a = await io.ask(q, o); hopeless ||= soundsHopeless(a.text); return a; } };
+  const feeling = await choose<Feeling>(watch, "Como estás agora?", opts(FEELINGS, FEELING_WORDS));
+  const sleep = await choose<CheckInAnswers["sleep"]>(watch, "Quanto dormiste?", SLEEP);
+  const substance = await choose(watch, "Bebeste ou usaste alguma coisa que mexa contigo?", [{ label: "Não", value: "no", words: /nao/ }, { label: "Sim", value: "yes", words: /sim|bebi/ }]);
+  const same = await choose(watch, `O resto está igual ao último check-in? ${resumo(prev)}`, [{ label: "Igual", value: "yes", words: /igual|sim|mesmo/ }, { label: "Mudou algo", value: "no", words: /mud|nao|diferent/ }]);
+  if (same === "yes" && !hopeless) return { ...prev, feeling, sleep, substance: substance === "yes" };
+  const full = await guided(watch);
+  return { ...full, feeling: hopeless ? "hopeless" : full.feeling };
+}
+
+export async function checkInFlow(io: Io, ai: boolean, prev?: { answers?: CheckInAnswers; at: number } | null): Promise<CheckOutcome> {
   let answers: CheckInAnswers | null = null;
   const got: { note?: string } = {};
-  if (ai) {
+  const reuse = prev && canReuse(prev.answers, prev.at) ? prev.answers : null;
+  let fast = false;
+  if (reuse) {
+    fast = (await choose(io, "Já me contaste como és nos últimos dias. Queres o check-in rápido (cerca de 30 segundos) ou a conversa completa?", [{ label: "Rápido", value: "fast", words: /rapid|curto|30/ }, { label: "Conversa completa", value: "full", words: /complet|conversa|longo/ }])) === "fast";
+  }
+  if (fast && reuse) answers = await quick(io, reuse);
+  else if (ai) {
     try {
       answers = await withAI(io, got);
     } catch {
@@ -89,5 +116,5 @@ export async function checkInFlow(io: Io, ai: boolean): Promise<CheckOutcome> {
     }
   }
   answers ??= await guided(io);
-  return { result: evaluateCheckIn(answers), feeling: answers.feeling, note: got.note };
+  return { result: evaluateCheckIn(answers), feeling: answers.feeling, note: got.note, answers };
 }

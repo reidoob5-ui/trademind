@@ -2,12 +2,14 @@ import { useEffect, useState } from "react";
 import { Brain } from "lucide-react";
 import { CAUTION_REASONS, REASONS_DOWN, REASONS_UP, expectedBank, health, mentor, recentReloads, type BankReason } from "../shared/bank";
 import { balanceOf, createSession, normalize, profileErrors } from "../shared/management";
+import { MODES, modeOf } from "../shared/modes";
 import type { CheckInResult } from "../shared/types";
 import { checkInFlow } from "./flows/checkin";
 import { setupFlow } from "./flows/setup";
 import { choose } from "./flows/io";
 import Chat from "./screens/Chat";
 import Diary from "./screens/Diary";
+import Importer from "./screens/Importer";
 import Progress from "./screens/Progress";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
@@ -18,7 +20,7 @@ import { current as windowNow, due, label } from "../shared/schedule";
 import Plan from "./screens/Plan";
 import "./app.css";
 
-const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", plan: "Meu plano", pricing: "Planos" } as const;
+const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
 
 export default function App({ userId, onSignOut }: { userId?: string; onSignOut: () => Promise<void> }) {
   const key = storageKey(userId);
@@ -50,7 +52,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     return () => clearInterval(timer);
   }, []);
 
-  const todays = data.days.filter((d) => d.date === dateKey());
+  const todays = data.days.filter((d) => d.date === dateKey() && !d.imported);
   const current = todays[todays.length - 1];
   const sessionOpen = !!current && !current.session.ended;
   const limit = data.profile?.sessionsPerDay ?? 1;
@@ -105,9 +107,10 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     return "";
   }
 
-  const last = data.days[data.days.length - 1];
-  const expected = expectedBank(data.days, data.bank);
-  const bankHealth = health(data.days, data.bank);
+  const real = data.days.filter((d) => !d.imported);
+  const last = real[real.length - 1];
+  const expected = expectedBank(real, data.bank);
+  const bankHealth = health(real, data.bank);
   const days = streak(data.days);
 
   if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
@@ -125,7 +128,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       title="VAMOS MONTAR O TEU PLANO"
       run={async (io) => {
         const consent = await choose(io, userId
-          ? "Antes de começar: aceitas que eu guarde o teu plano, check-ins e diário neste aparelho e na tua conta (até 90 dias)? Para conversares livremente, as mensagens passam por um serviço de IA (Vercel e Anthropic). Se usares o microfone, é o teu navegador que passa a voz a texto."
+          ? "Antes de começar: aceitas que eu guarde o teu plano, check-ins e diário neste aparelho e na tua conta (até 90 dias)? Para conversares livremente, as mensagens passam por um serviço de IA (Vercel e Anthropic). O mesmo vale para os prints do histórico que decidires importar: a imagem é lida pela IA e não fica guardada. Se usares o microfone, é o teu navegador que passa a voz a texto."
           : "Antes de começar: aceitas que eu guarde o teu plano e diário neste aparelho (até 90 dias)?",
           [{ label: "Aceito tudo", value: "all", words: /tudo|aceito|sim/ }, ...(userId ? [{ label: "Aceito, sem IA", value: "noai", words: /sem ia/ }] : []), { label: "Não aceito", value: "no", words: /nao/ }]);
         if (consent === "no") {
@@ -164,6 +167,8 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
         <Progress checks={data.checks} days={data.days} bank={data.bank} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
+      ) : tab === "import" ? (
+        <Importer profile={data.profile} canUse={useAI} onSave={(day) => { setData((c) => ({ ...c, days: [...c.days, { ...day, n: 100 + c.days.filter((x) => x.imported && x.date === day.date).length }] })); setTab("diary"); }} />
       ) : tab === "pricing" ? (
         <Pricing />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
@@ -173,17 +178,17 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. A próxima sessão abre amanhã." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : fresh ? (
-        <Result key={fresh.at} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} />
+        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
           title="CHECK-IN · SÓ UMA CONVERSA"
-          run={(io) => checkInFlow(io, useAI)}
-          onDone={({ result, feeling, note }) =>
+          run={(io) => checkInFlow(io, useAI, data.check)}
+          onDone={({ result, feeling, note, answers }) =>
             setData((c) => {
               const at = Date.now();
               const date = dateKey();
-              return { ...c, check: { at, date, feeling, result, note }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
+              return { ...c, check: { at, date, feeling, result, note, answers }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
             })
           }
         />
@@ -214,7 +219,7 @@ function NextSession({ done, limit, next, onStart }: { done: number; limit: numb
   );
 }
 
-function Result({ result, note, last, bank, reloads, onRedo, currency, onOpen }: { result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string }) {
+function Result({ mode, result, note, last, bank, reloads, onRedo, currency, onOpen }: { mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string }) {
   const [value, setValue] = useState("");
   const [payout, setPayout] = useState("");
   const [error, setError] = useState("");
@@ -249,7 +254,7 @@ function Result({ result, note, last, bank, reloads, onRedo, currency, onOpen }:
             <input type="number" inputMode="decimal" min={0} value={value} onChange={(e) => { setValue(e.target.value); setAsking(false); setReason(null); }} />
           </label>
           <label className="field">
-            <span>Retorno por win (%)</span>
+            <span>{MODES[mode].payoutLabel}</span>
             <input type="number" inputMode="decimal" min={0} value={payout} onChange={(e) => setPayout(e.target.value)} />
           </label>
           {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>Usar os da última sessão: {last.balance} {currency} e {last.payout}%</button>}
