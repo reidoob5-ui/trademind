@@ -115,6 +115,7 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
   function confirmMany() {
     if (!manyAnswer.current || !selected.length) return;
     const values = [...selected];
+    const resolve = manyAnswer.current;
     const labels = values.map((v) => options.find((o) => o.value === v)?.label ?? v);
     manyAnswer.current = null;
     setBubbles((b) => [...b, { from: "me", text: labels.join(", ") }]);
@@ -123,14 +124,8 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     setMultiple(false);
     setWaiting(true);
     // "none" is a valid explicit answer meaning no selected items.
-    const result = values.includes("none") ? [] : values;
-    // Empty list is represented by the explicit "none" option selected above.
-    pendingResolve.current?.(result);
-    pendingResolve.current = null;
+    resolve?.(values.includes("none") ? [] : values);
   }
-
-  const pendingResolve = useRef<((values: string[]) => void) | null>(null);
-  useEffect(() => { pendingResolve.current = manyAnswer.current; }, [options, multiple]);
 
   return (
     <section className="panel chat">
@@ -165,7 +160,7 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
         if (multiple) {
           const found = matchMany(t, options).map((o) => o.value);
           if (found.length) setSelected((current) => Array.from(new Set([...current.filter((v) => v !== "none"), ...found])));
-          else setBubbles((b) => [...b, { from: "me", text: t }]);
+          else setBubbles((b) => [...b, { from: "me", text: t }, { from: "bot", text: "Não consegui identificar uma opção nessa resposta. Podes repetir ou marcar diretamente as opções." }]);
         } else reply(t);
       }} placeholder={multiple ? "Também podes dizer as opções..." : "Responde por voz ou escreve..."} />
       <div ref={end} />
