@@ -1,5 +1,13 @@
 # Histórico de alterações do TradeMind
 
+## 9 de dezembro de 2026 — diagnóstico IA e scroll do chat (em revisão)
+
+- A conversa mantém o scroll no interior da lista de mensagens, sem deslocar a página inteira ao chegar uma nova resposta; o painel e o campo de escrita ficam organizados em coluna no telemóvel.
+- O endpoint do companheiro regista falhas de autenticação da quota, ausência de credencial do AI Gateway, timeouts e respostas inválidas sem expor tokens.
+- A ausência de credencial do AI Gateway passa a devolver um erro explícito no servidor em vez de enviar um cabeçalho Bearer inválido.
+- A causa concreta da indisponibilidade mostrada na captura ainda não foi confirmada: a consulta às configurações e aos logs do projeto Vercel foi recusada com 403. É necessário validar as variáveis e a configuração OIDC no projeto.
+- Build e testes desta revisão ainda aguardam CI; Preview e inspeção visual após a correção continuam pendentes.
+
 ## 9 de dezembro de 2026 — diálogo guiado por toque e voz (em revisão)
 
 - O check-in permite marcar vários contextos de vida numa única pergunta, confirmar a seleção e continuar com perguntas específicas apenas para os contextos escolhidos.
