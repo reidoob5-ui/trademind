@@ -5,7 +5,7 @@ Este catálogo descreve o que existe no código da branch `main` 0.3.0 e disting
 | Área | O que faz | Código principal | Estado conhecido |
 |---|---|---|---|
 | Conta | Registo, login e recuperação de palavra-passe | `src/screens/Auth.tsx`, `src/lib/supabase.ts` | Implementado; fluxo real deve ser testado |
-| Check-in | Conversa guiada para recolher contexto antes da sessão | `src/flows/checkin.ts`, `shared/checkin.ts` | Implementado |
+| Check-in | Conversa guiada para recolher contexto antes da sessão, com escolhas por toque, seleção múltipla de contextos e resposta por voz | `src/flows/checkin.ts`, `src/screens/Chat.tsx`, `shared/checkin.ts` | Implementado; reconhecimento de voz e vozes disponíveis dependem do navegador/dispositivo |
 | Companheiro | Conversa livre com IA, texto e voz do navegador | `src/screens/Chat.tsx`, `api/coach.ts`, `src/voice.ts` | Implementado no código; POST real depende da configuração Vercel |
 | Veredicto | Calcula prontidão, limites e bloqueadores sem delegar decisão à IA | `shared/checkin.ts` | Lógica determinística; testar casos de fronteira |
 | Plano | Capital, gestão e parâmetros da sessão | `src/screens/Plan.tsx`, `shared/management.ts` | Implementado localmente e sincronizado quando cloud configurada |
