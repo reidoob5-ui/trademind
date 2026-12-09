@@ -116,7 +116,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (!withinQuota) return res.status(429).json({ error: "quota" });
 
-  const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined);
+  const token = process.env.AI_GATEWAY_API_KEY ?? process.env.VERCEL_OIDC_TOKEN;
   if (!token) {
     console.error("ai-gateway-token-missing", { requestId: req.headers["x-vercel-id"] });
     return res.status(503).json({ error: "ai_unconfigured" });
@@ -140,8 +140,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({ error: "ai_unavailable" });
   }
   if (!response.ok) {
-    console.error("ai-gateway", response.status, (await response.text()).slice(0, 300));
-    return res.status(503).json({ error: "ai_unavailable" });
+    let gatewayCode = "ai_unavailable";
+    try {
+      const payload = await response.json() as { error?: { type?: string; code?: string; message?: string } | string };
+      const detail = typeof payload.error === "string" ? payload.error : [payload.error?.type, payload.error?.code, payload.error?.message].filter(Boolean).join(" ").toLowerCase();
+      if (response.status === 402 || detail.includes("insufficient_funds")) gatewayCode = "insufficient_funds";
+      else if (response.status === 403 || detail.includes("customer_verification_required")) gatewayCode = "customer_verification_required";
+      else if (response.status === 429) gatewayCode = "rate_limited";
+    } catch {
+      if (response.status === 402) gatewayCode = "insufficient_funds";
+      else if (response.status === 403) gatewayCode = "customer_verification_required";
+      else if (response.status === 429) gatewayCode = "rate_limited";
+    }
+    console.error("ai-gateway-rejected", { status: response.status, code: gatewayCode, requestId: req.headers["x-vercel-id"] });
+    const httpStatus = gatewayCode === "insufficient_funds" ? 402 : gatewayCode === "customer_verification_required" ? 403 : gatewayCode === "rate_limited" ? 429 : 503;
+    return res.status(httpStatus).json({ error: gatewayCode });
   }
   try {
     const json = (await response.json()) as { choices: { message: { tool_calls: { function: { arguments: string } }[] } }[] };
