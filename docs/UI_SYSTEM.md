@@ -13,6 +13,7 @@ Definir uma linguagem visual única para a experiência pública e autenticada: 
 - Geometria com cantos arredondados consistentes, superfícies em camadas e espaçamento generoso.
 - Controlos de voz com ícones vetoriais Lucide, estados legíveis e alvos de toque adequados; sem emojis como ícones funcionais.
 - Respostas de escolha única por toque; perguntas de contexto que aceitam várias respostas apresentam seleção múltipla com confirmação explícita.
+- O reconhecimento de várias opções numa frase falada seleciona as opções correspondentes sem enviar uma resposta incompleta; o trader confirma antes de avançar.
 - O trader pode falar a resposta; em seleção múltipla, a voz pode indicar várias opções antes de confirmar.
 - A voz do navegador prefere uma voz portuguesa instalada e usa cadência ligeiramente mais pausada; a qualidade final continua dependente do dispositivo.
 - Animações curtas e discretas, respeitando `prefers-reduced-motion`.
