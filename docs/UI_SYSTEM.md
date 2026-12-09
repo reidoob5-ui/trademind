@@ -6,21 +6,24 @@ Definir uma linguagem visual única para a experiência pública e autenticada: 
 
 ## Direção visual
 
-- Base escura azul-marinho com profundidade e gradientes discretos.
+- Base escura azul-marinho com profundidade e gradientes discretos, sem depender de brilho excessivo.
 - Acentos menta/ciano para ações e estados positivos; violeta em detalhes de identidade; âmbar e vermelho reservados a cautela e risco.
 - Tipografia DM Sans para leitura e Manrope para títulos e valores.
 - Superfícies com contornos subtis, sombras controladas, transparência e hierarquia clara.
+- Geometria com cantos arredondados consistentes, superfícies em camadas e espaçamento generoso.
+- Controlos de voz com ícones vetoriais Lucide, estados legíveis e alvos de toque adequados; sem emojis como ícones funcionais.
 - Animações curtas e discretas, respeitando `prefers-reduced-motion`.
 
 ## Âmbito
 
-O sistema partilhado em `src/app.css` estiliza a estrutura comum e componentes utilizados em Landing, autenticação, chat/check-in, plano, sessão ao vivo, diário, evolução, importação, SOS, estados de carregamento e navegação. `src/pricing.css` define os cartões e a secção de planos.
+O sistema partilhado em `src/app.css` estiliza a estrutura comum e componentes utilizados em Landing, autenticação, chat/check-in, plano, sessão ao vivo, diário, evolução, importação, SOS, estados de carregamento e navegação. `src/pricing.css` define os cartões e a secção de planos. O chat utiliza ícones Lucide para microfone, envio e reprodução individual de respostas, além do controlo de voz automática.
 
 ## Responsividade e acessibilidade
 
 - Layout fluido com breakpoints para desktop, tablet e telemóveis estreitos.
 - Navegação com scroll horizontal em ecrãs pequenos.
 - Controlos com foco visível, contraste e estados disabled.
+- Botões de microfone, áudio e envio com rótulos acessíveis e estados anunciados.
 - Tabelas, formulários e cartões adaptam-se à largura disponível.
 - Movimento reduzido respeitado pelo CSS.
 
@@ -34,6 +37,6 @@ O sistema partilhado em `src/app.css` estiliza a estrutura comum e componentes u
 
 ## Validação desta entrega
 
-- Alterações concentradas em CSS; nenhum fluxo, regra de trading, API, persistência ou esquema foi alterado.
+- Alterações de apresentação em `src/app.css` e controlos de voz em `src/screens/Chat.tsx`; nenhuma regra de trading, prontidão, cálculo, API, persistência ou esquema de dados é alterada.
 - A branch deve passar `npm ci`, `npm test`, `npm run test:ui`, `npm run typecheck` e `npm run build` no CI.
 - Inspeção manual em dispositivos reais/viewport mobile e desktop ainda necessária no Preview.
