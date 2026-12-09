@@ -60,7 +60,8 @@ Com a tabela criada, o plano e o diário sincronizam entre aparelhos. Sem ela, f
 
 A documentação oficial e o histórico de alterações vivem neste repositório:
 
-- [Sistema visual](docs/UI_SYSTEM.md) — identidade, componentes, responsividade e regras de interface.\n- [Catálogo de funcionalidades](docs/FEATURES.md) — o que cada módulo faz, onde está o código e o que ainda falta.
+- [Sistema visual](docs/UI_SYSTEM.md) — identidade, componentes, responsividade e regras de interface.
+- [Catálogo de funcionalidades](docs/FEATURES.md) — o que cada módulo faz, onde está o código e o que ainda falta.
 - [Histórico de alterações](docs/CHANGELOG.md) — versões, alterações, limitações e testes.
 - [Arquitetura](docs/ARCHITECTURE.md) — estrutura do frontend, backend, IA e fluxo de dados.
 - [Dados e segurança](docs/DATA_AND_SECURITY.md) — Supabase, RLS, retenção, quotas e verificações.
