@@ -25,3 +25,7 @@ test("number parsing remains available for voice replies", () => {
   assert.equal(parseNumber("duas"), 2);
   assert.equal(parseNumber("1.500,50"), 1500.5);
 });
+
+test("an explicit no-context answer stays exclusive when other words overlap", () => {
+  assert.deepEqual(matchMany("Nada em particular, também estou em casa", options).map((o) => o.value), ["none"]);
+});
