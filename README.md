@@ -52,3 +52,18 @@ As dimensões, pesos e limiares em `shared/checkin.ts` são hipóteses iniciais 
 5. Correr `supabase/migrations/20261208000000_user_state.sql` no SQL Editor (e `supabase/retention.sql` para a limpeza automática).
 
 Com a tabela criada, o plano e o diário sincronizam entre aparelhos. Sem ela, ficam só no aparelho.
+
+
+## Documentação do projeto
+
+A documentação oficial e o histórico de alterações vivem neste repositório:
+
+- [Catálogo de funcionalidades](docs/FEATURES.md) — o que cada módulo faz, onde está o código e o que ainda falta.
+- [Histórico de alterações](docs/CHANGELOG.md) — versões, alterações, limitações e testes.
+- [Arquitetura](docs/ARCHITECTURE.md) — estrutura do frontend, backend, IA e fluxo de dados.
+- [Dados e segurança](docs/DATA_AND_SECURITY.md) — Supabase, RLS, retenção, quotas e verificações.
+- [Regras fundamentais do produto](docs/PRODUCT_GUARDRAILS.md) — limites que a IA e o produto nunca devem ultrapassar.
+- [Pesquisa de base](docs/PESQUISA.md) — evidência, mercado e hipóteses de diferenciação.
+- [Planos e preços](docs/PRICING.md) — proposta comercial e estado dos pagamentos.
+
+**Regra de manutenção:** toda a funcionalidade nova, correção ou alteração de infraestrutura deve atualizar a documentação correspondente e o `docs/CHANGELOG.md` no mesmo PR/commit. O README é o ponto de entrada; não é o único registo.
