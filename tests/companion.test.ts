@@ -155,3 +155,20 @@ test("padrões e revisão semanal medem processo e só falam com dados", () => {
   assert.ok(findPatterns(days).some((p) => /Aumentaste o valor logo depois de um loss em 3/.test(p.text)));
   assert.equal(findPatterns([{ session: record(createSession(bin, false), "loss", { stake: 50 }), followedPlan: null }]).some((p) => p.kind === "risk"), false);
 });
+
+import { imageKind } from "../shared/history.js";
+const b64 = (bytes: number[]) => Buffer.from([...bytes, ...new Array(20).fill(0)]).toString("base64");
+test("imagem: o tipo declarado tem de bater com os bytes reais", () => {
+  const jpg = [0xff, 0xd8, 0xff, 0xe0];
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a];
+  const webp = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
+  assert.equal(imageKind(`data:image/jpeg;base64,${b64(jpg)}`), "jpeg");
+  assert.equal(imageKind(`data:image/png;base64,${b64(png)}`), "png");
+  assert.equal(imageKind(`data:image/webp;base64,${b64(webp)}`), "webp");
+  assert.equal(imageKind(`data:image/png;base64,${b64(jpg)}`), null);
+  assert.equal(imageKind(`data:image/jpeg;base64,${Buffer.from("<script>alert(1)</script>").toString("base64")}`), null);
+  assert.equal(imageKind(`data:image/gif;base64,${b64(jpg)}`), null);
+  assert.equal(imageKind("data:image/jpeg;base64,@@@"), null);
+  assert.equal(imageKind(123), null);
+  assert.equal(imageKind(`data:image/jpeg;base64,${b64(jpg)}`, 10), null);
+});

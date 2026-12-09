@@ -6,7 +6,8 @@
 - Backend: Vercel Functions na pasta `api/`.
 - Base de dados/autenticação: Supabase (PostgreSQL + Auth).
 - IA: Vercel AI Gateway, com integração Claude na API de coach.
-- Testes: Node test runner através de `tsx --test`.
+- Testes: Node test runner através de `tsx --test` (motores) e vitest + Testing Library (interface, `tests/ui/`).
+- PWA: `public/manifest.webmanifest` e `public/sw.js` (rede primeiro). `src/ErrorBoundary.tsx` protege a interface de erros.
 
 ## Caminho de uma avaliação
 
@@ -53,7 +54,7 @@
 2. Implementar código e testes.
 3. Criar migration Supabase se necessário.
 4. Atualizar documentos afetados e changelog.
-5. Executar `npm test`, `npm run typecheck` e `npm run build`.
+5. Executar `npm test`, `npm run test:ui`, `npm run typecheck` (inclui `api/`) e `npm run build`.
 6. Abrir PR com resumo, caminhos afetados, migration, riscos e evidência dos testes.
 7. Validar Preview.
 8. Só fazer merge/deploy de produção com aprovação explícita do responsável pelo projeto.

@@ -42,3 +42,20 @@ export function buildImportedSession(profile: Profile, trades: Trade[], starting
   });
   return { rules: { ...profile, startingBalance }, entries, ended: "stopped_by_trader" };
 }
+
+export type ImageKind = "jpeg" | "png" | "webp";
+
+/**
+ * Confirma que um data URL é mesmo uma imagem JPEG, PNG ou WebP: o tipo declarado tem de bater
+ * com os primeiros bytes. Evita enviar ao serviço de IA, e gastar quota, com outro tipo de ficheiro.
+ */
+export function imageKind(dataUrl: unknown, maxChars = 3_000_000): ImageKind | null {
+  if (typeof dataUrl !== "string" || dataUrl.length > maxChars) return null;
+  const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!m) return null;
+  const head = Uint8Array.from(atob(m[2].slice(0, 24)), (c) => c.charCodeAt(0));
+  const text = (a: number, b: number) => String.fromCharCode(...head.slice(a, b));
+  const kind = m[1] as ImageKind;
+  const ok = kind === "jpeg" ? head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff : kind === "png" ? head[0] === 0x89 && text(1, 4) === "PNG" : text(0, 4) === "RIFF" && text(8, 12) === "WEBP";
+  return ok ? kind : null;
+}

@@ -17,3 +17,8 @@ insert into public.methodology_versions(version,weights,thresholds,notes) values
  '{"caution":3,"notToday":6}'::jsonb,
  'Check-in adaptativo. Hipóteses de produto, por validar. Detalhe em shared/checkin.ts.'
 ) on conflict(version) do nothing;
+
+-- Estado desejado das quotas de IA (migrations 20261208030000_ai_quota e 20261209000000_history_quota).
+-- ai_usage / consume_ai_quota(): 80 mensagens por conta e 1500 no total, por dia.
+-- history_usage / consume_history_quota(): 10 prints por conta e 300 no total, por dia.
+-- Ambas: RLS ativo, sem acesso direto de anon/authenticated à tabela; só a função (security definer) escreve.

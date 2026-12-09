@@ -113,7 +113,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({ error: "ai_unavailable" });
   }
   try {
-    const json = await response.json();
+    const json = (await response.json()) as { choices: { message: { tool_calls: { function: { arguments: string } }[] } }[] };
     return res.status(200).json(JSON.parse(json.choices[0].message.tool_calls[0].function.arguments));
   } catch (error) {
     console.error("ai-reply", error);

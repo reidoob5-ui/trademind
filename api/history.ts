@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { sanitizeTrades } from "../shared/history.js";
+import { imageKind, sanitizeTrades } from "../shared/history.js";
 
 /**
  * Lê um print do histórico da corretora e devolve as operações visíveis.
@@ -23,10 +23,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!url || !key || !auth) return res.status(401).json({ error: "auth" });
 
   const image = (req.body as { image?: unknown })?.image;
-  if (typeof image !== "string" || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > MAX_IMAGE_CHARS) return res.status(400).json({ error: "image" });
+  if (!imageKind(image, MAX_IMAGE_CHARS)) return res.status(400).json({ error: "image" });
 
-  // Mesmo limite diário do coach. Um print gasta uma mensagem da quota.
-  const quota = await fetch(`${url}/rest/v1/rpc/consume_ai_quota`, { method: "POST", headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
+  // Quota própria dos prints (10 por conta e 300 no total, por dia): uma chamada com imagem custa mais do que texto.
+  const quota = await fetch(`${url}/rest/v1/rpc/consume_history_quota`, { method: "POST", headers: { apikey: key, Authorization: auth, "Content-Type": "application/json" }, body: "{}" });
   if (!quota.ok) return res.status(401).json({ error: "auth" });
   if ((await quota.json()) !== true) return res.status(429).json({ error: "quota" });
 
@@ -47,7 +47,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({ error: "ai_unavailable" });
   }
   try {
-    const json = await response.json();
+    const json = (await response.json()) as { choices: { message: { tool_calls: { function: { arguments: string } }[] } }[] };
     const out = JSON.parse(json.choices[0].message.tool_calls[0].function.arguments) as { trades?: unknown; unreadable?: boolean };
     const trades = sanitizeTrades(out.trades);
     return res.status(200).json({ trades, unreadable: !!out.unreadable || trades.length === 0 });

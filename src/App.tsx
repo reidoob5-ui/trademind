@@ -123,7 +123,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       title="VAMOS MONTAR O TEU PLANO"
       run={async (io) => {
         const consent = await choose(io, userId
-          ? "Antes de começar: aceitas que eu guarde o teu plano, check-ins e diário neste aparelho e na tua conta (até 90 dias)? Para conversares livremente, as mensagens passam por um serviço de IA (Vercel e Anthropic). Se usares o microfone, é o teu navegador que passa a voz a texto."
+          ? "Antes de começar: aceitas que eu guarde o teu plano, check-ins e diário neste aparelho e na tua conta (até 90 dias)? Para conversares livremente, as mensagens passam por um serviço de IA (Vercel e Anthropic). O mesmo vale para os prints do histórico que decidires importar: a imagem é lida pela IA e não fica guardada. Se usares o microfone, é o teu navegador que passa a voz a texto."
           : "Antes de começar: aceitas que eu guarde o teu plano e diário neste aparelho (até 90 dias)?",
           [{ label: "Aceito tudo", value: "all", words: /tudo|aceito|sim/ }, ...(userId ? [{ label: "Aceito, sem IA", value: "noai", words: /sem ia/ }] : []), { label: "Não aceito", value: "no", words: /nao/ }]);
         if (consent === "no") {

@@ -22,11 +22,14 @@ A migration `20261208020411_user_state_retention_90_days` e o agendamento `trade
 - Não registar tokens, segredos ou conteúdo pessoal desnecessário nos logs.
 
 ## Prints do histórico (0.4.0)
-- Endpoint: `api/history.ts`. Exige sessão Supabase e consome a quota de IA.
+- Endpoint: `api/history.ts`. Exige sessão Supabase e consome a quota própria de prints (`consume_history_quota`: 10 por conta e 300 no total, por dia). Valida pelos primeiros bytes que a imagem é mesmo JPEG, PNG ou WebP.
 - A imagem é reduzida no navegador (máx. 1600 px, JPEG) e enviada ao AI Gateway. Não é guardada no servidor nem em `user_state`; só ficam as operações que o trader confirmou.
 - O ecrã avisa para cortar nome, e-mail e números de conta antes de enviar.
-- O texto do serviço de consentimento deve mencionar que os prints passam pela IA. Hoje o consentimento de IA do plano cobre mensagens; confirmar se o texto deve ser alargado antes de lançar.
+- O texto de consentimento do plano já menciona que os prints passam pela IA.
 - O produto não pede nem guarda credenciais de corretoras.
+
+## Cabeçalhos e navegador
+`vercel.json` define `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e HSTS. Falta uma Content-Security-Policy. O service worker (`public/sw.js`) nunca guarda em cache `/api` nem pedidos a outros domínios.
 
 ## Lista de verificação para cada alteração de dados
 - [ ] Migration SQL criada em `supabase/migrations/`.

@@ -13,7 +13,7 @@ npm run dev
 
 Para testar também as funções `/api`, executa `npm run dev:vercel`.
 
-Testes dos motores: `npm test`.
+Testes dos motores: `npm test`. Testes de interface: `npm run test:ui`. Typecheck (inclui `api/`): `npm run typecheck`.
 
 ## Supabase
 
@@ -50,7 +50,7 @@ As dimensões, pesos e limiares em `shared/checkin.ts` são hipóteses iniciais 
 3. Supabase → Authentication → URL Configuration → Redirect URLs: adicionar o endereço do site seguido de `/**`.
 4. Para enviar emails a utilizadores reais, configurar SMTP próprio em Supabase.
 
-5. Correr `supabase/migrations/20261208000000_user_state.sql` no SQL Editor (e `supabase/retention.sql` para a limpeza automática).
+5. Correr, por esta ordem, `supabase/migrations/20261208000000_user_state.sql`, `20261208030000_ai_quota.sql` e `20261209000000_history_quota.sql` (esta última **antes** de publicar `api/history.ts`) no SQL Editor (e `supabase/retention.sql` para a limpeza automática).
 
 Com a tabela criada, o plano e o diário sincronizam entre aparelhos. Sem ela, ficam só no aparelho.
 
@@ -64,6 +64,7 @@ A documentação oficial e o histórico de alterações vivem neste repositório
 - [Arquitetura](docs/ARCHITECTURE.md) — estrutura do frontend, backend, IA e fluxo de dados.
 - [Dados e segurança](docs/DATA_AND_SECURITY.md) — Supabase, RLS, retenção, quotas e verificações.
 - [Regras fundamentais do produto](docs/PRODUCT_GUARDRAILS.md) — limites que a IA e o produto nunca devem ultrapassar.
+- [Privacidade e termos (rascunho para revisão jurídica)](docs/PRIVACIDADE_E_TERMOS_RASCUNHO.md) — o que se recolhe, com quem se partilha e a retenção.
 - [Pesquisa de base](docs/PESQUISA.md) — evidência, mercado e hipóteses de diferenciação.
 - [Planos e preços](docs/PRICING.md) — proposta comercial e estado dos pagamentos.
 
