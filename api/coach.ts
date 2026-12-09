@@ -125,12 +125,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
-      headers: { Authorization: `Bearer ${dollar}{token}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(25_000),
       body: JSON.stringify({
         model: MODEL,
         max_tokens: 900,
-        messages: [{ role: "system", content: `${BASE}\\n\\n${dollar}{task.prompt}` }, ...messages],
+        messages: [{ role: "system", content: `${BASE}\n\n${task.prompt}` }, ...messages],
         tools: [{ type: "function", function: { name: "responder", parameters: { type: "object", properties: { reply: { type: "string" }, options: { type: "array", items: { type: "string" } }, done: { type: "boolean" }, data: { type: "object", properties: task.data } }, required: ["reply", "done"] } } }],
         tool_choice: { type: "function", function: { name: "responder" } },
       }),
