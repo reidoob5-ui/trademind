@@ -1,5 +1,13 @@
 # Histórico de alterações do TradeMind
 
+## 9 de dezembro de 2026 — diálogo guiado por toque e voz (em revisão)
+
+- O check-in permite marcar vários contextos de vida numa única pergunta, confirmar a seleção e continuar com perguntas específicas apenas para os contextos escolhidos.
+- Respostas de escolha múltipla aceitam seleção por toque ou várias opções ditas ao microfone; respostas únicas continuam com um toque.
+- A voz do navegador passa a preferir uma voz portuguesa instalada e uma cadência ligeiramente mais pausada. A naturalidade continua limitada pelas vozes do dispositivo.
+- O prompt do companheiro IA foi afinado para português natural de Angola, acolhimento sem frases repetidas, perguntas curtas e opções contextuais.
+- A IA mantém autenticação, quota e acesso existentes; não foi criado um caminho gratuito nem alterada a cobrança.
+
 ## 9 de dezembro de 2026 — refinamento profissional da interface (em revisão)
 
 - Substituídos os emojis funcionais do chat por ícones vetoriais Lucide para microfone, parar gravação, envio e áudio.
