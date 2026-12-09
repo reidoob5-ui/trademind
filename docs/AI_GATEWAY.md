@@ -31,6 +31,7 @@ Documentação oficial: https://vercel.com/docs/ai-gateway/pricing
 | Resposta do Gateway | Código interno | Comportamento |
 |---|---|---|
 | HTTP 402 / `insufficient_funds` | `insufficient_funds` | Orienta o administrador a adicionar créditos |
+| HTTP 402 / `quota_for_entity_exceeded` | `budget_exceeded` | Orienta o administrador a rever o budget |
 | HTTP 403 / `customer_verification_required` | `customer_verification_required` | Orienta o administrador a validar o método de pagamento na Vercel |
 | HTTP 429 | `rate_limited` | Informa que o limite foi atingido e mantém o modo guiado |
 | HTTP 401 | `auth` | Orienta a renovar sessão/configuração de autenticação |
