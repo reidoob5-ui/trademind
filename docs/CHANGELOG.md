@@ -1,3 +1,14 @@
+## 9 de dezembro de 2026 — autenticação e faturação AI Gateway (em revisão)
+
+- A função `api/coach.ts` usa `AI_GATEWAY_API_KEY` quando configurada e, em Vercel, passa a usar a variável de ambiente `VERCEL_OIDC_TOKEN` como fallback correto; deixa de procurar um cabeçalho de pedido não garantido.
+- Os erros do AI Gateway são classificados: saldo insuficiente (402), verificação de pagamento necessária (403), limite (429), autenticação (401) e indisponibilidade genérica.
+- A interface orienta o trader para a ação correta sem expor detalhes internos; a conversa mantém o modo guiado como fallback.
+- Adicionados testes unitários para as mensagens de erro e runbook `docs/AI_GATEWAY.md`.
+- O cartão e os créditos são geridos pela equipa Vercel. Não guardar dados de cartão no TradeMind nem no Supabase.
+- Supabase permanece sem alterações de schema: a quota diária existente continua independente dos créditos AI Gateway. A tabela `subscriptions` existente não implica que pagamentos Pro/Premium estejam integrados.
+- A leitura das configurações de projeto e dos budgets Vercel está bloqueada por 403 nesta sessão; OIDC, cartão, saldo, budgets e logs ainda precisam de validação no dashboard.
+- CI e Preview dos novos commits ainda aguardam execução; produção não foi alterada.
+
 # Histórico de alterações do TradeMind
 
 ## 9 de dezembro de 2026 — diagnóstico IA e scroll do chat (em revisão)
