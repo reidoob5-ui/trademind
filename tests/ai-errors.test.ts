@@ -6,6 +6,10 @@ test("explains that AI Gateway credits must be topped up", () => {
   assert.match(aiFailureMessage(new Error("gateway:402:insufficient_funds")), /créditos.*esgotados/i);
 });
 
+test("explains an exhausted project or team budget", () => {
+  assert.match(aiFailureMessage(new Error("gateway:402:budget_exceeded")), /limite de gastos/i);
+});
+
 test("explains payment verification without asking for card details in chat", () => {
   assert.match(aiFailureMessage(new Error("gateway:403:customer_verification_required")), /validar um método de pagamento/i);
 });
