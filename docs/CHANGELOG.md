@@ -1,6 +1,7 @@
 ## 9 de dezembro de 2026 — autenticação e faturação AI Gateway (em revisão)
 
 - A função `api/coach.ts` usa `AI_GATEWAY_API_KEY` quando configurada e, em Vercel, passa a usar a variável de ambiente `VERCEL_OIDC_TOKEN` como fallback correto; deixa de procurar um cabeçalho de pedido não garantido.
+- Os budgets AI Gateway esgotados são distinguidos de saldo sem créditos e de verificação de pagamento.
 - Os erros do AI Gateway são classificados: saldo insuficiente (402), verificação de pagamento necessária (403), limite (429), autenticação (401) e indisponibilidade genérica.
 - A interface orienta o trader para a ação correta sem expor detalhes internos; a conversa mantém o modo guiado como fallback.
 - Adicionados testes unitários para as mensagens de erro e runbook `docs/AI_GATEWAY.md`.
