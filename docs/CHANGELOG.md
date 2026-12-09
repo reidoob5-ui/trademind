@@ -1,5 +1,13 @@
 # Histórico de alterações do TradeMind
 
+## 9 de dezembro de 2026 — renovação visual (PR #2)
+
+- Camada visual premium aplicada por CSS sobre os ecrãs e componentes existentes: landing, autenticação, navegação, check-in/chat, plano, sessão, diário, evolução, importação, SOS e planos.
+- Complementados estilos de componentes usados nos fluxos atuais (`chat`, `question`, `breathe`, `helper` e estados associados) sem editar componentes React, funções, motores, APIs, persistência, autenticação ou dados.
+- Mantidos os estilos anteriores em `src/styles.css`; a nova camada está em `src/app.css` e `src/pricing.css`.
+- Responsividade, foco visível, estados de risco e `prefers-reduced-motion` preservados.
+- Validação: CI reportou Vercel deployment success; inspeção visual manual do Preview em desktop/mobile ainda pendente. Nenhuma publicação em produção feita por esta alteração.
+
 Este ficheiro regista as alterações funcionais e técnicas publicadas no repositório. Cada atualização deve indicar o que mudou, onde encontrar o código, o efeito para o utilizador, as alterações de dados/infraestrutura e o estado de validação.
 
 ## 0.4.0 — 9 de dezembro de 2026 (branch `feat/modo-forex-binarias-e-companheiro`, por rever)
