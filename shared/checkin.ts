@@ -141,3 +141,16 @@ export function evaluateCheckIn(a: CheckInAnswers): CheckInResult {
     methodologyVersion: METHODOLOGY_VERSION,
   };
 }
+
+/** Um check-in recente pode servir de base ao rápido: só os itens que mudam de dia para dia são sempre perguntados. */
+export const REUSE_DAYS = 7;
+export function canReuse(prev: CheckInAnswers | undefined | null, prevAt: number, now = Date.now()): prev is CheckInAnswers {
+  if (!prev || !(prevAt > 0) || now - prevAt > REUSE_DAYS * 86_400_000) return false;
+  try {
+    const r = evaluateCheckIn(prev);
+    // Nunca se herda de um dia com bloqueador, de desespero nem de dinheiro urgente.
+    return !r.blocked && !r.needsSupport && prev.problems.every((p) => p.money !== "urgent");
+  } catch {
+    return false;
+  }
+}

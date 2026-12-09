@@ -21,6 +21,13 @@ A migration `20261208020411_user_state_retention_90_days` e o agendamento `trade
 - A IA deve exigir autenticação e consentimento.
 - Não registar tokens, segredos ou conteúdo pessoal desnecessário nos logs.
 
+## Prints do histórico (0.4.0)
+- Endpoint: `api/history.ts`. Exige sessão Supabase e consome a quota de IA.
+- A imagem é reduzida no navegador (máx. 1600 px, JPEG) e enviada ao AI Gateway. Não é guardada no servidor nem em `user_state`; só ficam as operações que o trader confirmou.
+- O ecrã avisa para cortar nome, e-mail e números de conta antes de enviar.
+- O texto do serviço de consentimento deve mencionar que os prints passam pela IA. Hoje o consentimento de IA do plano cobre mensagens; confirmar se o texto deve ser alargado antes de lançar.
+- O produto não pede nem guarda credenciais de corretoras.
+
 ## Lista de verificação para cada alteração de dados
 - [ ] Migration SQL criada em `supabase/migrations/`.
 - [ ] Migration aplicada no projeto correto.

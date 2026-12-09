@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { entryAlerts, quickMoods, shouldAskMood } from "../../shared/alerts";
 import { balanceOf, countOf, nextStake, record, type Session } from "../../shared/management";
+import { modeOf } from "../../shared/modes";
 import { CLOSING } from "../../shared/messages";
 import { MOODS, react, readMood, soundsHopeless } from "../../shared/mood";
 import type { MoodTag, Outcome } from "../../shared/types";
@@ -18,6 +20,8 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
   const [undo, setUndo] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [sos, setSos] = useState(false);
+  const [stakeText, setStakeText] = useState("");
+  const [pnlText, setPnlText] = useState("");
   const wait = Math.max(0, Math.ceil((day.cooldownUntil - now) / 1000));
 
   useEffect(() => {
@@ -31,10 +35,19 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
   const result = balanceOf(session) - session.rules.startingBalance;
   const last = session.entries[session.entries.length - 1];
 
+  const forex = modeOf(session.rules) === "forex";
+  const alerts = session.entries.length ? entryAlerts(session, session.entries.length - 1) : [];
+
   function tap(outcome: Outcome) {
+    const stake = Number(stakeText.replace(",", "."));
+    const pnl = Number(pnlText.replace(",", "."));
+    const next = record(session, outcome, { stake: stakeText && stake > 0 ? stake : undefined, pnl: forex && pnlText && pnl >= 0 ? pnl : undefined });
     setUndo(session);
     setReply("");
-    onChange({ ...day, session: record(session, outcome), askMood: true, cooldownUntil: 0 });
+    setStakeText("");
+    setPnlText("");
+    // Uma pergunta só, e só quando faz sentido: depois de um loss ou de uma sequência de wins.
+    onChange({ ...day, session: next, askMood: shouldAskMood(next), cooldownUntil: 0 });
   }
 
   function feel(tag: MoodTag, note: string, aiReply?: string) {
@@ -78,13 +91,15 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
           <p className="bot">{NAMES[last.outcome]} registado. Como te sentes agora?</p>
           {reply && <p className="bot">{reply}</p>}
           <div className="chips">
-            {(Object.entries(MOODS) as [MoodTag, string][]).map(([tag, label]) => <button type="button" key={tag} disabled={busy} onClick={() => feel(tag, "")}>{label}</button>)}
+            {quickMoods(last.outcome).map((tag) => <button type="button" key={tag} disabled={busy} onClick={() => feel(tag, "")}>{MOODS[tag]}</button>)}
           </div>
           <Composer onSend={say} placeholder="Ou conta-me (fala ou escreve)" />
+          <button type="button" className="link-button" onClick={() => { setReply(""); onChange({ ...day, askMood: false }); }}>Agora não</button>
           {undo && <button type="button" className="link-button" onClick={() => { onChange({ ...day, session: undo, askMood: false }); setUndo(null); }}>Toquei por engano</button>}
         </div>
       )}
       {!day.askMood && reply && <p className="bubble bot" role="status">{reply}</p>}
+      {alerts.map((a) => <p key={a.code} className={a.level === "danger" ? "notice risk" : "notice"} role="alert">{a.level === "danger" ? "⚠️ " : ""}{a.text}</p>)}
     </>
   );
 
@@ -165,6 +180,14 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
           <button type="button" onClick={() => tap("draw")}>Empate</button>
         </div>
       ))}
+      {!day.askMood && wait <= 0 && (
+        <details className="deeper">
+          <summary>Entrei com outro valor{forex ? " ou o resultado foi diferente" : ""}</summary>
+          <label className="field"><span>Valor que usei ({session.rules.currency})</span><input type="number" inputMode="decimal" min={0} value={stakeText} onChange={(e) => setStakeText(e.target.value)} placeholder={String(nextStake(session))} /></label>
+          {forex && <label className="field"><span>Resultado em valor, sem sinal ({session.rules.currency})</span><input type="number" inputMode="decimal" min={0} value={pnlText} onChange={(e) => setPnlText(e.target.value)} /></label>}
+          <p className="small">Preenche antes de tocar em WIN ou LOSS. Se não preencheres, uso o valor do plano. Dizer a verdade aqui é o que te protege.</p>
+        </details>
+      )}
       {sheet}
       <button type="button" className="stop-button" onClick={() => setSos(true)}>SOS · estou a perder o controlo</button>
       <button type="button" className="link-button" onClick={stop}>Vou parar por hoje</button>

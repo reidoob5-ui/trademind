@@ -30,6 +30,14 @@
 | `tests/` | Testes automatizados |
 | `docs/` | Documentação funcional, técnica e operacional |
 
+## Modos e alertas (0.4.0)
+
+- `shared/modes.ts` define os parâmetros por modo (forex e binárias). O modo vive em `Profile.mode`; em falta conta como binárias.
+- `shared/alerts.ts` calcula alertas a partir das entradas da sessão (`Entry.stake`, `Entry.planned`, `Entry.at`). A IA não participa.
+- `shared/patterns.ts` agrega alertas e padrões para a revisão semanal.
+- `api/history.ts` lê um print com o AI Gateway e devolve uma proposta validada por `shared/history.ts`. O trader confirma no ecrã antes de qualquer gravação.
+- Não há integração com APIs de corretoras. Todas as operações entram por registo manual (WIN/LOSS) ou por print confirmado.
+
 ## Princípios obrigatórios
 
 - A IA pode conversar, resumir e apoiar reflexão; não pode substituir regras determinísticas de segurança.

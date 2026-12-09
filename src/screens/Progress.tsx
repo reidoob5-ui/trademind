@@ -1,5 +1,5 @@
 import { FEELINGS } from "../../shared/checkin";
-import { findPatterns } from "../../shared/patterns";
+import { findPatterns, processStats, weeklyFocus } from "../../shared/patterns";
 import { Composer } from "./Chat";
 import { AREAS, VERDICTS, frequentAlerts, toCsv, weekly, type CheckLog } from "../../shared/report";
 import type { Area } from "../../shared/types";
@@ -9,7 +9,11 @@ const shortDate = (d: string) => d.split("-").reverse().join("/");
 
 export default function Progress({ checks, days, letter, onLetter }: { checks: CheckLog[]; days: Day[]; letter: string; onLetter: (t: string) => void }) {
   const patterns = findPatterns(days);
-  const week = weekly(checks, days, dateKey(new Date(Date.now() - 6 * 86_400_000)));
+  const since = dateKey(new Date(Date.now() - 6 * 86_400_000));
+  const weekDays = days.filter((d) => d.date >= since);
+  const week = weekly(checks, days.filter((d) => !d.imported), since);
+  const focus = weeklyFocus(weekDays);
+  const process = processStats(weekDays);
   const recent = checks.slice(-14);
   const alerts = frequentAlerts(checks);
 
@@ -41,6 +45,16 @@ export default function Progress({ checks, days, letter, onLetter }: { checks: C
               ? `O que mais te pressionou: ${AREAS[week.top].toLowerCase()}. Cuida disso fora do gráfico.`
               : "Semana tranquila nas tuas respostas. Mantém a rotina."}
       </p>
+
+      <h3>Revisão da semana</h3>
+      {week.sessions === 0 && weekDays.length === 0 ? <p className="helper">Sem sessões esta semana. Quando houver, digo-te em que te concentrar.</p> : (
+        <>
+          <p className="small">Medimos o processo, não o lucro: {process.entries - process.overstakes} de {process.entries} entradas com o valor do plano.</p>
+          {focus.length === 0
+            ? <p className="notice">Semana limpa no que consigo medir. Mantém o que estás a fazer.</p>
+            : focus.map((f) => <p key={f.title} className="notice"><b>{f.title}.</b> {f.action}</p>)}
+        </>
+      )}
 
       <h3>Radar de autossabotagem</h3>
       {patterns.length === 0 ? <p className="helper">Ainda estou a conhecer-te. Regista como te sentes em cada entrada; com 3 casos iguais já começo a mostrar padrões.</p> : (

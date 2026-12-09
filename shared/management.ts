@@ -1,9 +1,15 @@
+import { maxRiskOf } from "./modes.js";
 import type { EndReason, Method, MoodTag, Outcome, Profile } from "./types.js";
 
 export const MAX_RISK_PCT = 10;
 
 export interface Entry {
+  /** Valor realmente usado. Pode diferir do plano se o trader o disser. */
   stake: number;
+  /** Valor que o plano mandava para esta entrada. */
+  planned?: number;
+  /** Como a entrada chegou à app. Em falta = registada na sessão. */
+  source?: "manual" | "screenshot";
   outcome: Outcome;
   /** Resultado em dinheiro (negativo no loss). */
   pnl: number;
@@ -83,10 +89,10 @@ export function normalize(p: Profile): Profile {
 }
 
 export function firstStakePct(p: Profile): number {
-  if (p.method === "kelly") return Math.min(MAX_RISK_PCT, kellyFraction(p) * 100);
+  if (p.method === "kelly") return Math.min(maxRiskOf(p), kellyFraction(p) * 100);
   if (p.method === "masaniello" && p.masaniello && p.maxEntries) {
     const m = masanielloModel(p.maxEntries, p.masaniello.wins, p.payoutPct, p.masaniello.maxLossPct);
-    return Math.min(MAX_RISK_PCT, m.fraction(p.maxEntries, p.masaniello.wins) * 100);
+    return Math.min(maxRiskOf(p), m.fraction(p.maxEntries, p.masaniello.wins) * 100);
   }
   return p.riskPct;
 }
@@ -109,7 +115,8 @@ export function profileErrors(p: Profile): string[] {
   }
   if (p.method === "custom" && !(Array.isArray(p.customSteps) && p.customSteps.length >= 1 && p.customSteps.length <= 6 && p.customSteps.every((x) => x >= 0.1 && x <= 10))) errors.push("A tua gestão: de 1 a 6 passos, cada um entre 0,1 e 10 vezes a entrada inicial.");
   if (!(p.startingBalance > 0)) errors.push("Indica o valor inicial.");
-  if (!(p.riskPct > 0 && p.riskPct <= MAX_RISK_PCT)) errors.push(`A entrada tem de estar entre 0 e ${MAX_RISK_PCT}% da banca.`);
+  if (p.mode !== undefined && p.mode !== "binary" && p.mode !== "forex") errors.push("Modo desconhecido.");
+  if (!(p.riskPct > 0 && p.riskPct <= maxRiskOf(p))) errors.push(`${p.mode === "forex" ? "O risco por operação" : "A entrada"} tem de estar entre 0 e ${maxRiskOf(p)}% da banca.`);
   if (!(p.payoutPct > 0 && p.payoutPct <= 1000)) errors.push("O retorno por win tem de estar entre 1 e 1000%.");
   if (!(Number.isInteger(p.stopWins) && p.stopWins >= 0 && p.stopWins <= 50)) errors.push("Stop win: de 0 (sem limite) a 50.");
   if (!(Number.isInteger(p.stopLosses) && p.stopLosses >= 1 && p.stopLosses <= 10)) errors.push("Tens de parar nalgum número de losses, de 1 a 10.");
@@ -150,7 +157,7 @@ export function nextStake(s: Session): number {
 function plannedStake(s: Session): number {
   const { rules } = s;
   const balance = balanceOf(s);
-  const cap = floor((balance * MAX_RISK_PCT) / 100);
+  const cap = floor((balance * maxRiskOf(rules)) / 100);
   const scale = rules.scale ?? 1;
   const base = floor((rules.startingBalance * rules.riskPct) / 100);
   const r = rules.payoutPct / 100;
@@ -216,12 +223,21 @@ function plannedStake(s: Session): number {
   return Math.min(stake, balance);
 }
 
-export function record(s: Session, outcome: Outcome): Session {
+/** O que o trader diz que aconteceu de facto, quando difere do plano. */
+export interface Actual {
+  stake?: number;
+  /** Valor absoluto do resultado; o sinal vem do win/loss. Útil no forex, onde o alvo varia. */
+  pnl?: number;
+}
+
+export function record(s: Session, outcome: Outcome, actual: Actual = {}): Session {
   if (s.ended) throw new Error("A sessão já está fechada.");
-  const stake = nextStake(s);
-  const pnl = outcome === "win" ? round((stake * s.rules.payoutPct) / 100) : outcome === "loss" ? -stake : 0;
+  const planned = nextStake(s);
+  const stake = actual.stake !== undefined && actual.stake > 0 ? Math.min(round(actual.stake), balanceOf(s)) : planned;
+  const typed = actual.pnl !== undefined && Number.isFinite(actual.pnl) && actual.pnl >= 0 ? round(actual.pnl) : null;
+  const pnl = outcome === "draw" ? 0 : typed !== null ? (outcome === "win" ? typed : -typed) : outcome === "win" ? round((stake * s.rules.payoutPct) / 100) : -stake;
   const balance = round(balanceOf(s) + pnl);
-  const next: Session = { ...s, entries: [...s.entries, { stake, outcome, pnl, balance, at: Date.now() }] };
+  const next: Session = { ...s, entries: [...s.entries, { stake, planned, outcome, pnl, balance, at: Date.now() }] };
   const { maxEntries = 0, profitTargetPct = 0, lossLimitPct = 0, startingBalance } = s.rules;
   const change = ((balance - startingBalance) / startingBalance) * 100;
   if (countOf(next, "loss") >= s.rules.stopLosses || (lossLimitPct && change <= -lossLimitPct + 1e-9)) next.ended = "stop_loss";

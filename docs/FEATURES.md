@@ -16,6 +16,11 @@ Este catálogo descreve o que existe no código da branch `main` 0.3.0 e disting
 | Estratégias | Cálculo de valores por método de gestão | `shared/management.ts` | Implementado; não implica garantia de resultado |
 | Agenda | Horários, sessões por dia e lembretes | `shared/schedule.ts` | Implementado; notificações dependem do site aberto |
 | Exportação | Exportar dados do utilizador | `src/flows/io.ts` | Implementado |
+| Modo | Forex ou opções binárias, com tetos de risco e alertas próprios | `shared/modes.ts`, `src/screens/Plan.tsx`, `src/flows/setup.ts` | Implementado; limiares são hipóteses |
+| Alertas de sessão | Valor acima do plano, losses seguidos, ritmo, fora de horário, excesso de entradas | `shared/alerts.ts`, `src/screens/Session.tsx` | Implementado; testado por unidade |
+| Check-in rápido | ~30 s reaproveitando o último check-in seguro | `shared/checkin.ts` (`canReuse`), `src/flows/checkin.ts` | Implementado |
+| Revisão semanal | Focos da semana e medida de processo | `shared/patterns.ts`, `src/screens/Progress.tsx` | Implementado |
+| Importar histórico | Print da corretora lido por IA e confirmado pelo trader | `api/history.ts`, `src/screens/Importer.tsx`, `shared/history.ts` | Implementado; não testado com IA real nem prints reais |
 | Planos comerciais | Apresentar níveis e funcionalidades | `shared/plans.ts`, `src/Pricing.tsx` | Apresentação; pagamentos não implementados |
 
 ## Funcionalidades planeadas, mas não confirmadas no fluxo atual

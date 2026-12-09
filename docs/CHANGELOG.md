@@ -2,6 +2,39 @@
 
 Este ficheiro regista as alterações funcionais e técnicas publicadas no repositório. Cada atualização deve indicar o que mudou, onde encontrar o código, o efeito para o utilizador, as alterações de dados/infraestrutura e o estado de validação.
 
+## 0.4.0 — 9 de dezembro de 2026 (branch `feat/modo-forex-binarias-e-companheiro`, por rever)
+
+### Experiência e funcionalidades
+- **Modo forex ou opções binárias** no plano (`shared/modes.ts`). Cada modo tem teto de risco próprio (binárias 10 %, forex 5 %), rótulos próprios e parâmetros de alerta próprios. Planos sem modo continuam a funcionar como binárias.
+- **Valor real da entrada** na sessão: «Entrei com outro valor». No forex também se pode indicar o resultado real em valor. Sem preencher, usa-se o valor do plano.
+- **Alertas em tempo real** (`shared/alerts.ts`), calculados só a partir dos dados da sessão: valor acima do plano (perigo se foi logo depois de um loss), 2 e 3 losses seguidos, ritmo acelerado, entrada fora dos horários do plano e excesso de entradas.
+- **Pergunta de sentimento só quando faz sentido**: depois de um loss ou de 3 wins seguidos, com 3–4 opções e «Agora não».
+- **Check-in rápido** (`canReuse` em `shared/checkin.ts`, `src/flows/checkin.ts`): sentimento, sono e substâncias perguntam-se sempre; o resto confirma-se com um toque. Só se oferece com um check-in dos últimos 7 dias sem bloqueador, sem desespero e sem dinheiro urgente.
+- **Revisão da semana** em Evolução: 1 ou 2 focos concretos escolhidos por regras, e medida de processo (entradas dentro do valor do plano), nunca de lucro.
+- **Novos padrões pessoais**: desempenho depois de 2 losses seguidos e subidas de valor depois de loss (mínimo 3 casos).
+- **Importar histórico por foto** (`api/history.ts`, `src/screens/Importer.tsx`, `shared/history.ts`): a IA propõe as operações lidas do print e o trader corrige e confirma cada linha. Guardado como sessão fechada e marcada «importado», que não conta para os limites do dia nem para a sequência.
+
+### Segurança e lógica de produto
+- Nenhuma ligação a APIs não oficiais de corretoras. Decisão registada: o produto não pede nem guarda credenciais de corretoras.
+- Os alertas e os focos são código determinístico; a IA só lê o print e conversa.
+- `profileErrors` recusa um `mode` desconhecido; `modeOf` trata qualquer valor inválido como binárias, sem rebentar.
+
+### Backend e dados
+- Novo endpoint `POST /api/history` (autenticado, mesma quota diária que o coach: um print gasta uma mensagem). Aceita só JPEG/PNG/WebP até cerca de 3 MB em base64. A imagem não é guardada.
+- Sem migrations: o estado continua em `user_state` (JSON). `Day.imported` e `check.answers` são campos novos opcionais.
+
+### Limitações conhecidas
+- Os limiares dos alertas (ritmo, excesso de entradas, tetos de risco por modo) são hipóteses de produto, não validadas.
+- O ritmo mede o momento em que o resultado é registado, não a abertura da entrada. É um sinal aproximado.
+- O forex usa um alvo médio em % do risco; o resultado real só entra se o trader o indicar.
+- A leitura de prints **não foi testada com o Vercel AI Gateway real** nem com prints reais de corretoras. Precisa de teste manual antes de a anunciar.
+- Um print consome uma mensagem da quota, embora a chamada com imagem seja mais cara que uma mensagem de texto.
+- Se o trader aumentar o valor, as progressões (Soros, Paroli) partem do valor realmente usado.
+
+### Testes
+- `npm test`: 38 testes (25 anteriores + 13 novos em `tests/companion.test.ts`), todos a passar. `npm run typecheck` e `npm run build` limpos.
+- Falta: teste manual do fluxo completo no navegador, do POST autenticado em `/api/history` e de ecrãs em telemóvel.
+
 ## 0.3.0 — 9 de dezembro de 2026
 
 ### Experiência e funcionalidades

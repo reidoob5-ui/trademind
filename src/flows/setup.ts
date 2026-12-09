@@ -1,11 +1,12 @@
 import { METHODS, breakEvenRate, kellyFraction, masanielloModel, normalize, profileErrors } from "../../shared/management";
+import { MODES, maxRiskOf, modeOf } from "../../shared/modes";
 import { label, parseWindow, windowsErrors } from "../../shared/schedule";
-import type { Method, Profile, TimeWindow } from "../../shared/types";
+import type { Method, Profile, TimeWindow, TradeMode } from "../../shared/types";
 import { askAI, type Message } from "../ai";
 import { choose, match, number, parseNumber, type Io, type Option } from "./io";
 
 export const AI_DOWN = "A IA ficou indisponível no momento. Continuo eu, passo a passo.";
-const DEFAULTS: Profile = { strategy: "price_action", indicators: "", setupRules: [], method: "fixed", currency: "USD", startingBalance: 0, riskPct: 0, payoutPct: 0, stopWins: 0, stopLosses: 0, sorosLevels: 2, maxEntries: 0, profitTargetPct: 0, lossLimitPct: 0 };
+const DEFAULTS: Profile = { mode: "binary", strategy: "price_action", indicators: "", setupRules: [], method: "fixed", currency: "USD", startingBalance: 0, riskPct: 0, payoutPct: 0, stopWins: 0, stopLosses: 0, sorosLevels: 2, maxEntries: 0, profitTargetPct: 0, lossLimitPct: 0 };
 const nums = (list: number[], suffix = ""): Option[] => list.map((n) => ({ label: `${n}${suffix}`, value: String(n) }));
 const LOSS_CHASING = /martingale|martingal|dobrar (depois|apos|no) (do )?loss|fibonacci|alembert|labouchere|recuper/;
 
@@ -22,7 +23,7 @@ export function summary(p: Profile): string {
   const stops = [`${p.stopLosses} loss`, p.stopWins ? `${p.stopWins} wins` : "", p.profitTargetPct ? `meta de ${p.profitTargetPct}%` : "", p.lossLimitPct ? `perda máxima de ${p.lossLimitPct}%` : "", p.maxEntries ? `${p.maxEntries} entradas` : ""].filter(Boolean);
   const stake = Math.floor(p.startingBalance * p.riskPct + 1e-6) / 100;
   const when = p.windows?.length ? ` Horários: ${p.windows.map(label).join(" e ")}, até ${p.sessionsPerDay ?? 1} ${(p.sessionsPerDay ?? 1) === 1 ? "sessão" : "sessões"} por dia${p.remind ? ", com lembrete" : ""}.` : ` Até ${p.sessionsPerDay ?? 1} ${(p.sessionsPerDay ?? 1) === 1 ? "sessão" : "sessões"} por dia.`;
-  return `Banca ${p.startingBalance} ${p.currency}, ${methodText(p)}, primeira entrada de ${stake} ${p.currency} (${Math.round(p.riskPct * 100) / 100}%), retorno ${p.payoutPct}%. Paras com: ${stops.join(" ou ")}.${when}`;
+  return `${MODES[modeOf(p)].label}. Banca ${p.startingBalance} ${p.currency}, ${methodText(p)}, primeira entrada de ${stake} ${p.currency} (${Math.round(p.riskPct * 100) / 100}%), retorno ${p.payoutPct}%. Paras com: ${stops.join(" ou ")}.${when}`;
 }
 
 async function confirm(io: Io, p: Profile): Promise<boolean> {
@@ -37,8 +38,8 @@ async function entry(io: Io, p: Profile): Promise<void> {
     const a = await io.ask(q, nums([1, 2, 3, 5], "%"));
     const n = a.value !== undefined ? Number(a.value) : parseNumber(a.text);
     const pct = n === null ? 0 : a.value !== undefined || /%|por ?cento/i.test(a.text) ? n : (n / p.startingBalance) * 100;
-    if (pct > 0 && pct <= 10) p.riskPct = pct;
-    else q = "Para te proteger, a entrada não passa de 10% da banca. Quanto então?";
+    if (pct > 0 && pct <= maxRiskOf(p)) p.riskPct = pct;
+    else q = `Para te proteger, a entrada não passa de ${maxRiskOf(p)}% da banca. Quanto então?`;
   }
 }
 
@@ -142,6 +143,7 @@ async function schedule(io: Io, p: Profile): Promise<void> {
 async function guided(io: Io): Promise<Profile> {
   for (;;) {
     const p: Profile = { ...DEFAULTS };
+    p.mode = await choose<TradeMode>(io, "O que operas? Isto muda os alertas e o limite de risco.", [{ label: "Opções binárias", value: "binary", words: /binari|opco|opcoes/ }, { label: "Forex", value: "forex", words: /forex|fx|moedas|pares/ }]);
     p.strategy = await choose(io, "Como é que lês o mercado?", [
       { label: "Price action", value: "price_action", words: /price|acao do preco|velas/ },
       { label: "Volume profile", value: "volume_profile", words: /volume/ },
@@ -153,7 +155,7 @@ async function guided(io: Io): Promise<Profile> {
     if (!p.setupRules.length) p.setupRules = [rules.trim()];
     p.currency = await choose(io, "Em que moeda está a tua banca?", [{ label: "USD", value: "USD", words: /usd|dolar/ }, { label: "AOA", value: "AOA", words: /aoa|kwanza/ }, { label: "EUR", value: "EUR", words: /euro/ }, { label: "BRL", value: "BRL", words: /real|reais/ }]);
     p.startingBalance = await number(io, "Com quanto vais começar?", 1, 1e9);
-    p.payoutPct = await number(io, "Quando ganhas, quanto recebes sobre o valor arriscado, em %?", 1, 1000, nums([80, 85, 90, 200], "%"));
+    p.payoutPct = await number(io, p.mode === "forex" ? "Quando o alvo é atingido, quanto ganhas sobre o que arriscas, em %? (200 = risco:retorno 1:2)" : "Quando ganhas, quanto recebes sobre o valor arriscado, em %?", 1, 1000, p.mode === "forex" ? nums([100, 150, 200, 300], "%") : nums([80, 85, 90, 200], "%"));
     await management(io, p);
     if (p.method !== "masaniello") {
       p.stopLosses = await number(io, "Agora o mais importante: com quantos losses paras o dia?", 1, 10, nums([1, 2, 3]));

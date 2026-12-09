@@ -23,7 +23,7 @@ export default function Diary({ days, onErase }: { days: Day[]; onErase: () => v
         const diff = balanceOf(d.session) - d.session.rules.startingBalance;
         return (
           <article className="deeper" key={dayId(d)}>
-            <h3>{d.date.split("-").reverse().join("/")}{(d.n ?? 1) > 1 ? ` · sessão ${d.n}` : ""} · {FEELINGS[d.feeling]}</h3>
+            <h3>{d.date.split("-").reverse().join("/")}{d.imported ? " · importado do histórico" : (d.n ?? 1) > 1 ? ` · sessão ${d.n}` : ""} · {FEELINGS[d.feeling]}</h3>
             <p className="small">
               {d.session.entries.length} entradas · <span className={diff < 0 ? "neg" : "pos"}>{diff >= 0 ? "+" : ""}{diff.toFixed(2)} {d.session.rules.currency}</span> ·{" "}
               {d.followedPlan === null ? "sem revisão" : d.followedPlan ? "cumpriu o plano" : "saiu do plano"}

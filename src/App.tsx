@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Brain } from "lucide-react";
 import { balanceOf, createSession, normalize, profileErrors } from "../shared/management";
+import { MODES, modeOf } from "../shared/modes";
 import type { CheckInResult } from "../shared/types";
 import { checkInFlow } from "./flows/checkin";
 import { setupFlow } from "./flows/setup";
 import { choose } from "./flows/io";
 import Chat from "./screens/Chat";
 import Diary from "./screens/Diary";
+import Importer from "./screens/Importer";
 import Progress from "./screens/Progress";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
@@ -17,7 +19,7 @@ import { current as windowNow, due, label } from "../shared/schedule";
 import Plan from "./screens/Plan";
 import "./app.css";
 
-const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", plan: "Meu plano", pricing: "Planos" } as const;
+const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
 
 export default function App({ userId, onSignOut }: { userId?: string; onSignOut: () => Promise<void> }) {
   const key = storageKey(userId);
@@ -49,7 +51,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     return () => clearInterval(timer);
   }, []);
 
-  const todays = data.days.filter((d) => d.date === dateKey());
+  const todays = data.days.filter((d) => d.date === dateKey() && !d.imported);
   const current = todays[todays.length - 1];
   const sessionOpen = !!current && !current.session.ended;
   const limit = data.profile?.sessionsPerDay ?? 1;
@@ -103,7 +105,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     return "";
   }
 
-  const last = data.days[data.days.length - 1];
+  const last = [...data.days].reverse().find((d) => !d.imported);
   const days = streak(data.days);
 
   if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
@@ -160,6 +162,8 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
         <Progress checks={data.checks} days={data.days} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
+      ) : tab === "import" ? (
+        <Importer profile={data.profile} canUse={useAI} onSave={(day) => { setData((c) => ({ ...c, days: [...c.days, { ...day, n: 100 + c.days.filter((x) => x.imported && x.date === day.date).length }] })); setTab("diary"); }} />
       ) : tab === "pricing" ? (
         <Pricing />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
@@ -169,17 +173,17 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. A próxima sessão abre amanhã." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : fresh ? (
-        <Result key={fresh.at} result={fresh.result} note={fresh.note} last={last ? { balance: balanceOf(last.session), payout: last.session.rules.payoutPct } : null} currency={data.profile.currency} onOpen={openSession} />
+        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: balanceOf(last.session), payout: last.session.rules.payoutPct } : null} currency={data.profile.currency} onOpen={openSession} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
           title="CHECK-IN · SÓ UMA CONVERSA"
-          run={(io) => checkInFlow(io, useAI)}
-          onDone={({ result, feeling, note }) =>
+          run={(io) => checkInFlow(io, useAI, data.check)}
+          onDone={({ result, feeling, note, answers }) =>
             setData((c) => {
               const at = Date.now();
               const date = dateKey();
-              return { ...c, check: { at, date, feeling, result, note }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
+              return { ...c, check: { at, date, feeling, result, note, answers }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
             })
           }
         />
@@ -210,7 +214,7 @@ function NextSession({ done, limit, next, onStart }: { done: number; limit: numb
   );
 }
 
-function Result({ result, note, last, currency, onOpen }: { result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; currency: string; onOpen: (balance: number, payout: number) => string }) {
+function Result({ mode, result, note, last, currency, onOpen }: { mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; currency: string; onOpen: (balance: number, payout: number) => string }) {
   const [value, setValue] = useState("");
   const [payout, setPayout] = useState("");
   const [error, setError] = useState("");
@@ -234,7 +238,7 @@ function Result({ result, note, last, currency, onOpen }: { result: CheckInResul
             <input type="number" inputMode="decimal" min={0} value={value} onChange={(e) => setValue(e.target.value)} />
           </label>
           <label className="field">
-            <span>Retorno por win (%)</span>
+            <span>{MODES[mode].payoutLabel}</span>
             <input type="number" inputMode="decimal" min={0} value={payout} onChange={(e) => setPayout(e.target.value)} />
           </label>
           {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>Usar os da última sessão: {last.balance} {currency} e {last.payout}%</button>}

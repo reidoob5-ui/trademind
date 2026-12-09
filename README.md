@@ -31,6 +31,8 @@ O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam p
 - Limite de uso: `supabase/migrations/20261208030000_ai_quota.sql` (80 mensagens por pessoa e 1500 no total, por dia).
 - Gestões incluídas (`shared/management.ts`): mão fixa, % da banca, Soros 1 a 3, Soros Delta, Paroli, Oscar's Grind, Masaniello, Kelly (no máximo meio Kelly) e gestão própria por múltiplos. Todas só sobem depois de wins; martingale, Fibonacci, D'Alembert e Labouchere são recusados.
 - Horários, sessões por dia e lembretes ficam no plano (`windows`, `sessionsPerDay`, `remind`). Cada sessão exige novo check-in. Os avisos só funcionam com o site aberto; o botão .ics põe os horários no calendário do telemóvel.
+- Modo forex ou opções binárias (escolhido no plano), com alertas de sessão por modo, check-in rápido e revisão semanal.
+- Importar histórico por foto: precisa de conta, consentimento de IA e do Vercel AI Gateway. Sem integração com APIs de corretoras.
 - A escolha do plano é obrigatória para entrar, mas ainda não há cobrança.
 
 ## Vercel
