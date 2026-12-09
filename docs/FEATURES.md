@@ -1,0 +1,29 @@
+# Catálogo de funcionalidades
+
+Este catálogo descreve o que existe no código da branch `main` 0.3.0 e distingue implementação de validação operacional.
+
+| Área | O que faz | Código principal | Estado conhecido |
+|---|---|---|---|
+| Conta | Registo, login e recuperação de palavra-passe | `src/screens/Auth.tsx`, `src/lib/supabase.ts` | Implementado; fluxo real deve ser testado |
+| Check-in | Conversa guiada para recolher contexto antes da sessão | `src/flows/checkin.ts`, `shared/checkin.ts` | Implementado |
+| Companheiro | Conversa livre com IA, texto e voz do navegador | `src/screens/Chat.tsx`, `api/coach.ts`, `src/voice.ts` | Implementado no código; POST real depende da configuração Vercel |
+| Veredicto | Calcula prontidão, limites e bloqueadores sem delegar decisão à IA | `shared/checkin.ts` | Lógica determinística; testar casos de fronteira |
+| Plano | Capital, gestão e parâmetros da sessão | `src/screens/Plan.tsx`, `shared/management.ts` | Implementado localmente e sincronizado quando cloud configurada |
+| Sessão | Acompanhar sessão e registar operações/resultado | `src/screens/Session.tsx`, `src/flows/io.ts` | Implementado; validar reconciliação de dados |
+| Diário | Registo histórico de sessões e sentimentos | `src/screens/Diary.tsx`, `src/storage.ts` | Implementado |
+| Evolução | Consultar padrões e evolução | `src/screens/Progress.tsx` | Implementado; verificar dados de amostra e cálculos |
+| SOS | Fluxo de apoio quando o utilizador perde controlo | `src/screens/Sos.tsx` | Implementado |
+| Estratégias | Cálculo de valores por método de gestão | `shared/management.ts` | Implementado; não implica garantia de resultado |
+| Agenda | Horários, sessões por dia e lembretes | `shared/schedule.ts` | Implementado; notificações dependem do site aberto |
+| Exportação | Exportar dados do utilizador | `src/flows/io.ts` | Implementado |
+| Planos comerciais | Apresentar níveis e funcionalidades | `shared/plans.ts`, `src/Pricing.tsx` | Apresentação; pagamentos não implementados |
+
+## Funcionalidades planeadas, mas não confirmadas no fluxo atual
+
+- Teste de concentração separado, com tarefas objetivas.
+- Teste de ansiedade/estado emocional separado.
+- Bloqueio do gerenciamento até aprovação nos dois testes.
+- Diário completo de cada operação com reconciliação automática do saldo.
+- Pagamentos e gestão real de subscrições.
+
+Não apresentar itens desta secção como funcionalidades já disponíveis. A sua implementação deve ser registada no changelog e movida para a tabela principal depois de ligada à interface e testada.
