@@ -20,7 +20,9 @@ export function match(text: string, options: Option[]): Option | undefined {
 /** Reconhece várias opções numa frase falada, sem obrigar o trader a responder uma de cada vez. */
 export function matchMany(text: string, options: Option[]): Option[] {
   const t = clean(text);
-  return options.filter((o) => t.includes(clean(o.label)) || !!o.words?.test(t));
+  const matches = options.filter((o) => t.includes(clean(o.label)) || !!o.words?.test(t));
+  const explicitNone = matches.find((o) => o.value === "none");
+  return explicitNone ? [explicitNone] : matches;
 }
 
 export async function choose<T extends string>(io: Io, question: string, options: Option[]): Promise<T> {
