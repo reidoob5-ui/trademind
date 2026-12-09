@@ -24,7 +24,7 @@ Este catálogo descreve o que existe no código da branch `main` 0.3.0 e disting
 | App instalável | Manifest, ícones e modo sem rede | `public/manifest.webmanifest`, `public/sw.js`, `src/main.tsx` | Implementado; testado com build de produção. Sem notificações push |
 | Planos comerciais | Apresentar níveis e funcionalidades | `shared/plans.ts`, `src/Pricing.tsx` | Apresentação; pagamentos não implementados |
 
-## Funcionalidades planeadas, mas não confirmadas no fluxo atual
+## Experiência visual\n\nA camada visual transversal está documentada em [UI_SYSTEM.md](UI_SYSTEM.md). Os estilos partilhados cobrem a landing page, autenticação, navegação, check-in/chat, plano, sessão, diário, evolução, importação, SOS e planos. A renovação visual não altera o comportamento funcional destes módulos.\n\n## Funcionalidades planeadas, mas não confirmadas no fluxo atual
 
 - Teste de concentração separado, com tarefas objetivas.
 - Teste de ansiedade/estado emocional separado.
