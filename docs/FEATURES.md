@@ -37,3 +37,8 @@ A camada visual transversal está documentada em [UI_SYSTEM.md](UI_SYSTEM.md). O
 - Pagamentos e gestão real de subscrições.
 
 Não apresentar itens desta secção como funcionalidades já disponíveis. A sua implementação deve ser registada no changelog e movida para a tabela principal depois de ligada à interface e testada.
+
+
+## Operação e faturação da IA
+
+A configuração do AI Gateway, a autenticação OIDC, os créditos, os budgets e o diagnóstico dos erros estão documentados em `docs/AI_GATEWAY.md`. O saldo AI Gateway não é a subscrição comercial do TradeMind.
