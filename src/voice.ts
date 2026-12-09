@@ -1,4 +1,4 @@
-/* Voz do próprio navegador: sem custos. Nem todos os navegadores suportam o microfone. */
+/* Voz do navegador: sem custos adicionais. A qualidade e as vozes disponíveis dependem do dispositivo. */
 const Recognition: any = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 export const canListen = !!Recognition;
 
@@ -6,6 +6,7 @@ export function listen(onText: (t: string) => void, onEnd: () => void): () => vo
   const r = new Recognition();
   r.lang = "pt-PT";
   r.interimResults = false;
+  r.continuous = false;
   r.onresult = (e: any) => onText(Array.from(e.results as ArrayLike<any>).map((x: any) => x[0].transcript).join(" "));
   r.onend = onEnd;
   r.onerror = onEnd;
@@ -13,10 +14,21 @@ export function listen(onText: (t: string) => void, onEnd: () => void): () => vo
   return () => r.stop();
 }
 
+/** Prefere uma voz portuguesa instalada no aparelho e evita a cadência excessivamente rápida do padrão. */
 export function speak(text: string): void {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = "pt-PT";
-  window.speechSynthesis.speak(u);
+  const utterance = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+  const portuguese = voices.filter((voice) => /^pt(-|_)/i.test(voice.lang));
+  const selected = portuguese.find((voice) => /pt[-_]AO/i.test(voice.lang))
+    ?? portuguese.find((voice) => /pt[-_]PT/i.test(voice.lang))
+    ?? portuguese.find((voice) => /pt[-_]BR/i.test(voice.lang))
+    ?? portuguese[0];
+  if (selected) utterance.voice = selected;
+  utterance.lang = selected?.lang ?? "pt-PT";
+  utterance.rate = 0.94;
+  utterance.pitch = 1.02;
+  utterance.volume = 1;
+  window.speechSynthesis.speak(utterance);
 }
