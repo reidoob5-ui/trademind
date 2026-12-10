@@ -1,3 +1,7 @@
+## 10 de dezembro de 2026 — modo conversa por voz (em revisão)
+
+- Botão "Falar" no chat guiado e na aba Conversar: a app lê cada pergunta, abre o microfone sozinha e ouve a resposta. Neste modo só aparecem as mensagens e um microfone grande, sem caixa de escrita nem opções (as opções são ditas em voz). "Terminar" volta ao modo normal. Usa as vozes do navegador. Se o microfone for negado, sai do modo sozinho.
+
 ## 10 de dezembro de 2026 — leitor da conversa (em revisão)
 
 - O chat volta a ter áudio, mas só por toque: um botão em cada mensagem do companheiro e um leitor "Ouvir a conversa" (pausar, continuar, parar) que lê as mensagens dele por ordem. Não há leitura automática. Voz do navegador, sem custos.

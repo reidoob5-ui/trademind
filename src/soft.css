@@ -138,3 +138,13 @@ footer{border-top-color:var(--line);color:var(--muted)}
 .message-audio:hover,.message-audio.active{background:var(--accent-soft);color:var(--accent);opacity:1}
 .message-row.speaking p.bot{color:#fff}
 .message-row.speaking p.bot:before{box-shadow:0 0 0 4px var(--accent-soft)}
+
+/* Modo conversa por voz: só as mensagens e um microfone grande, sem caixa de escrita nem opções */
+.voice-start{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:600;cursor:pointer;flex:none}
+.chat-head{flex-wrap:wrap}
+.voice-stage{display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 0 6px}
+.voice-orb{display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:var(--surface-3);color:var(--accent);transition:box-shadow .3s,background .3s}
+.voice-orb.listening{background:var(--accent-soft);box-shadow:0 0 0 10px #a8c7fa14,0 0 0 22px #a8c7fa0a;animation:orb-breathe 1.8s ease-in-out infinite}
+@keyframes orb-breathe{50%{box-shadow:0 0 0 14px #a8c7fa18,0 0 0 30px #a8c7fa08}}
+.voice-status{margin:6px 0 0;color:var(--muted);font-size:13px}
+.voice-exit{display:inline-flex;align-items:center;gap:7px;margin-top:6px;height:40px;padding:0 20px;border-radius:999px;border:0;background:var(--text);color:var(--bg);font-weight:600;font-size:14px;cursor:pointer}

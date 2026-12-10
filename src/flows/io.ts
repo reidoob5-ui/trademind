@@ -31,7 +31,7 @@ export async function choose<T extends string>(io: Io, question: string, options
     const answer = await io.ask(q, options);
     const found = answer.value ?? match(answer.text, options)?.value;
     if (found !== undefined) return found as T;
-    q = "Não apanhei bem. Toca na que está mais perto.";
+    q = "Não apanhei bem. Diz ou toca na opção que está mais perto.";
   }
 }
 

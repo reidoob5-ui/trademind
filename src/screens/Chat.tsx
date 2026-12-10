@@ -3,7 +3,7 @@ import { Mic, MicOff, Send, Check } from "lucide-react";
 import type { Io, Option } from "../flows/io";
 import { matchMany } from "../flows/io";
 import { canListen, listen, whenSilent } from "../voice";
-import { MessageAudio, PlayerBar, usePlayer } from "../player";
+import { MessageAudio, PlayerBar, VoiceStage, VoiceStart, useVoiceMode, usePlayer } from "../player";
 
 interface Bubble {
   from: "bot" | "me";
@@ -83,6 +83,16 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
   const log = useRef<HTMLDivElement>(null);
   const botTexts = bubbles.filter((b) => b.from === "bot").map((b) => b.text);
   const player = usePlayer(botTexts);
+  const [talking, setTalking] = useState(false);
+  const hint = options.length && options.length <= 5 ? `${multiple ? "Podes dizer várias, por exemplo" : "Podes dizer"}: ${options.map((o) => o.label).join(", ")}.` : "";
+  const voice = useVoiceMode({
+    active: talking,
+    texts: botTexts.map((t, i) => (i === botTexts.length - 1 && hint ? `${t} ${hint}` : t)),
+    ready: !waiting,
+    onHeard: (t) => heardRef.current(t),
+    onExit: () => setTalking(false),
+  });
+  const heardRef = useRef<(t: string) => void>(() => {});
 
   useEffect(() => {
     if (started.current) return;
@@ -142,9 +152,9 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     });
   }
 
-  function confirmMany() {
-    if (!manyAnswer.current || !selected.length) return;
-    const values = [...selected];
+  function confirmMany(chosen: string[] = selected) {
+    if (!manyAnswer.current || !chosen.length) return;
+    const values = [...chosen];
     const resolve = manyAnswer.current;
     const labels = values.map((v) => options.find((o) => o.value === v)?.label ?? v);
     manyAnswer.current = null;
@@ -157,11 +167,21 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     resolve?.(values.includes("none") ? [] : values);
   }
 
+  heardRef.current = (t: string) => {
+    if (multiple) {
+      const found = matchMany(t, options).map((o) => o.value);
+      if (found.length) return confirmMany(found);
+      return setBubbles((b) => [...b, { from: "me", text: t }, { from: "bot", text: "Não percebi qual das opções. Diz outra vez." }]);
+    }
+    reply(t);
+  };
+
   return (
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">{title}</div>
-        <PlayerBar player={player} empty={!botTexts.length} />
+        {!talking && <PlayerBar player={player} empty={!botTexts.length} />}
+        {!talking && <VoiceStart onStart={() => { player.stop(); setTalking(true); }} />}
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
         {bubbles.map((b, i) => {
@@ -170,13 +190,13 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
           return (
             <div key={i} className={`message-row ${b.from}${playing ? " speaking" : ""}`}>
               <p className={b.from}>{b.text}</p>
-              {n >= 0 && <MessageAudio active={playing && player.mode === "one"} onClick={() => player.playOne(n)} />}
+              {n >= 0 && !talking && <MessageAudio active={playing && player.mode === "one"} onClick={() => player.playOne(n)} />}
             </div>
           );
         })}
         {waiting && <p className="bot typing">A preparar a próxima pergunta...</p>}
       </div>
-      {options.length > 0 && (
+      {options.length > 0 && !talking && (
         <div className={multiple ? "chips choice-list multiple" : "chips choice-list"} role={multiple ? "group" : undefined} aria-label={multiple ? "Seleciona todas as opções que se aplicam" : "Opções de resposta"}>
           {options.map((o) => (
             <button type="button" key={o.value} aria-pressed={multiple ? selected.includes(o.value) : undefined} className={multiple && selected.includes(o.value) ? "selected" : ""} onClick={() => multiple ? toggle(o.value) : reply(o.label, o.value)}>
@@ -184,16 +204,16 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
               <span>{o.label}</span>
             </button>
           ))}
-          {multiple && <button type="button" className="choice-confirm" onClick={confirmMany} disabled={!selected.length}>Confirmar seleção</button>}
+          {multiple && <button type="button" className="choice-confirm" onClick={() => confirmMany()} disabled={!selected.length}>Confirmar seleção</button>}
         </div>
       )}
-      <Composer ready={!waiting} onSend={(t) => {
+      {talking ? <VoiceStage status={voice.status} listening={voice.listening} onExit={() => setTalking(false)} /> : <Composer ready={!waiting} onSend={(t) => {
         if (multiple) {
           const found = matchMany(t, options).map((o) => o.value);
           if (found.length) setSelected((current) => Array.from(new Set([...current.filter((v) => v !== "none"), ...found])));
           else setBubbles((b) => [...b, { from: "me", text: t }, { from: "bot", text: "Não consegui identificar uma opção nessa resposta. Podes repetir ou marcar diretamente as opções." }]);
         } else reply(t);
-      }} placeholder={multiple ? "Diz as opções..." : "Responde ou fala..."} />
+      }} placeholder={multiple ? "Diz as opções..." : "Responde ou fala..."} />}
     </section>
   );
 }

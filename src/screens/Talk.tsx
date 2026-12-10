@@ -3,7 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { soundsHopeless } from "../../shared/mood";
 import { TALK_STARTERS, TALK_SUPPORT } from "../../shared/talk";
 import { aiFailureMessage, askAI, type Message } from "../ai";
-import { MessageAudio, PlayerBar, usePlayer } from "../player";
+import { MessageAudio, PlayerBar, VoiceStage, VoiceStart, useVoiceMode, usePlayer } from "../player";
 import { Composer } from "./Chat";
 
 const OPENING = "Aqui não há sessão nem gráfico. Podes falar do que quiseres: uma perda que ficou, vontade de recuperar, nervosismo, ou só pensar alto antes de operar. Eu ouço.";
@@ -16,6 +16,9 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
   const log = useRef<HTMLDivElement>(null);
   const botTexts = [OPENING, ...history.filter((m) => m.role === "assistant").map((m) => m.content)];
   const player = usePlayer(botTexts);
+  const [talking, setTalking] = useState(false);
+  const heardRef = useRef<(t: string) => void>(() => {});
+  const voice = useVoiceMode({ active: talking, texts: botTexts, ready: !busy, onHeard: (t) => heardRef.current(t), onExit: () => setTalking(false) });
 
   useLayoutEffect(() => {
     const el = log.current;
@@ -29,6 +32,8 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
         <p className="notice">A conversa livre precisa da IA e de uma conta com a opção de IA aceite. Podes ativá-la ao refazer o plano, ou continuar pelo check-in guiado.</p>
       </section>
     );
+
+  heardRef.current = (t) => { void send(t); };
 
   async function send(text: string) {
     if (busy) return;
@@ -54,29 +59,30 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">CONVERSAR · LIVRE</div>
-        <PlayerBar player={player} empty={false} />
+        {!talking && <PlayerBar player={player} empty={false} />}
+        {!talking && <VoiceStart onStart={() => { player.stop(); setTalking(true); }} />}
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
-        <div className={`message-row bot${player.index === 0 && player.mode !== "idle" ? " speaking" : ""}`}><p className="bot">{OPENING}</p><MessageAudio active={player.index === 0 && player.mode === "one"} onClick={() => player.playOne(0)} /></div>
+        <div className={`message-row bot${player.index === 0 && player.mode !== "idle" ? " speaking" : ""}`}><p className="bot">{OPENING}</p>{!talking && <MessageAudio active={player.index === 0 && player.mode === "one"} onClick={() => player.playOne(0)} />}</div>
         {history.map((m, i) => {
           const n = m.role === "assistant" ? 1 + history.slice(0, i).filter((x) => x.role === "assistant").length : -1;
           const playing = n >= 0 && player.index === n && player.mode !== "idle";
           return (
             <div key={i} className={`message-row ${m.role === "user" ? "me" : "bot"}${playing ? " speaking" : ""}`}>
               <p className={m.role === "user" ? "me" : "bot"}>{m.content}</p>
-              {n >= 0 && <MessageAudio active={playing && player.mode === "one"} onClick={() => player.playOne(n)} />}
+              {n >= 0 && !talking && <MessageAudio active={playing && player.mode === "one"} onClick={() => player.playOne(n)} />}
             </div>
           );
         })}
         {busy && <p className="bot typing">A pensar...</p>}
         {error && <p className="bot">{error}</p>}
       </div>
-      {!history.length && (
+      {!history.length && !talking && (
         <div className="chips choice-list" aria-label="Sugestões para começar">
           {TALK_STARTERS.map((s) => <button type="button" key={s} onClick={() => send(s)}><MessageCircle size={15} /><span>{s}</span></button>)}
         </div>
       )}
-      <Composer ready={!busy} onSend={send} placeholder="Escreve ou fala à vontade..." />
+      {talking ? <VoiceStage status={voice.status} listening={voice.listening} onExit={() => setTalking(false)} /> : <Composer ready={!busy} onSend={send} placeholder="Escreve ou fala à vontade..." />}
       <p className="fineprint">Conversa com IA: o texto é enviado ao serviço de IA para responder e não fica guardado depois de saíres. Não dou sinais nem promessas de lucro, e as contas da banca são feitas pela app.</p>
     </section>
   );
