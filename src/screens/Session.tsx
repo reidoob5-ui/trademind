@@ -93,7 +93,7 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
           <div className="chips">
             {quickMoods(last.outcome).map((tag) => <button type="button" key={tag} disabled={busy} onClick={() => feel(tag, "")}>{MOODS[tag]}</button>)}
           </div>
-          <Composer onSend={say} placeholder="Ou conta-me (fala ou escreve)" />
+          <Composer ready={!busy} onSend={say} placeholder="Ou conta-me (fala ou escreve)" />
           <button type="button" className="link-button" onClick={() => { setReply(""); onChange({ ...day, askMood: false }); }}>Agora não</button>
           {undo && <button type="button" className="link-button" onClick={() => { onChange({ ...day, session: undo, askMood: false }); setUndo(null); }}>Toquei por engano</button>}
         </div>

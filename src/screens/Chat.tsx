@@ -2,35 +2,66 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX, Send, Check } from "lucide-react";
 import type { Io, Option } from "../flows/io";
 import { matchMany } from "../flows/io";
-import { canListen, listen, speak } from "../voice";
+import { canListen, listen, speak, whenSilent } from "../voice";
 
 interface Bubble {
   from: "bot" | "me";
   text: string;
 }
 
-export function Composer({ onSend, placeholder }: { onSend: (text: string) => void; placeholder: string }) {
+/** Microfone automático: depois de ligado, mantém-se ligado em todas as respostas até o trader o desligar. */
+let handsFree = false;
+const FATAL = ["not-allowed", "service-not-allowed", "audio-capture"];
+
+/** `ready` indica que é a vez do trader responder; com ele, o microfone abre sozinho a cada pergunta. */
+export function Composer({ onSend, placeholder, ready }: { onSend: (text: string) => void; placeholder: string; ready?: boolean }) {
   const [text, setText] = useState("");
   const [hearing, setHearing] = useState(false);
+  const [auto, setAuto] = useState(handsFree && ready !== undefined);
   const stop = useRef<(() => void) | null>(null);
+  const sender = useRef(onSend);
+  sender.current = onSend;
   const send = (value: string) => {
     if (!value.trim()) return;
     setText("");
-    onSend(value.trim());
+    sender.current(value.trim());
+  };
+  const start = () => {
+    if (stop.current) return;
+    setHearing(true);
+    stop.current = listen(send, (error) => {
+      stop.current = null;
+      setHearing(false);
+      if (error && FATAL.includes(error)) { handsFree = false; setAuto(false); }
+    });
   };
   const mic = () => {
-    if (hearing) return stop.current?.();
-    setHearing(true);
-    stop.current = listen(send, () => setHearing(false));
+    if (ready === undefined) return hearing ? stop.current?.() : start();
+    if (auto) {
+      handsFree = false;
+      setAuto(false);
+      stop.current?.();
+    } else {
+      handsFree = true;
+      setAuto(true);
+    }
   };
+  useEffect(() => {
+    if (!auto || !ready || hearing) return;
+    let cancel = () => {};
+    const timer = setTimeout(() => { cancel = whenSilent(start); }, 350);
+    return () => { clearTimeout(timer); cancel(); };
+  }, [auto, ready, hearing]);
+  useEffect(() => () => stop.current?.(), []);
+  const on = hearing || auto;
   return (
     <form className="composer" onSubmit={(e) => { e.preventDefault(); send(text); }}>
       {canListen && (
-        <button type="button" className={hearing ? "mic on" : "mic"} onClick={mic} aria-label={hearing ? "Parar gravação" : "Responder por voz"} aria-pressed={hearing}>
-          {hearing ? <MicOff size={19} strokeWidth={1.9} /> : <Mic size={19} strokeWidth={1.9} />}
+        <button type="button" className={on ? "mic on" : "mic"} onClick={mic} aria-label={auto ? "Desligar o microfone automático" : hearing ? "Parar gravação" : ready === undefined ? "Responder por voz" : "Ligar o microfone automático"} aria-pressed={on} title={auto ? "Microfone automático ligado: toca para desligar" : "Toca uma vez e o microfone abre em todas as respostas"}>
+          {on ? <MicOff size={19} strokeWidth={1.9} /> : <Mic size={19} strokeWidth={1.9} />}
         </button>
       )}
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={hearing ? "Estou a ouvir..." : placeholder} aria-label="A tua resposta" />
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={hearing ? "Estou a ouvir..." : auto ? "Microfone automático ligado" : placeholder} aria-label="A tua resposta" />
       <button type="submit" className="send" aria-label="Enviar" disabled={!text.trim()}>
         <Send size={18} strokeWidth={2} />
       </button>
@@ -156,7 +187,7 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
           {multiple && <button type="button" className="choice-confirm" onClick={confirmMany} disabled={!selected.length}>Confirmar seleção</button>}
         </div>
       )}
-      <Composer onSend={(t) => {
+      <Composer ready={!waiting} onSend={(t) => {
         if (multiple) {
           const found = matchMany(t, options).map((o) => o.value);
           if (found.length) setSelected((current) => Array.from(new Set([...current.filter((v) => v !== "none"), ...found])));

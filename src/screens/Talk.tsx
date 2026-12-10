@@ -76,7 +76,7 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
           {TALK_STARTERS.map((s) => <button type="button" key={s} onClick={() => send(s)}><MessageCircle size={15} /><span>{s}</span></button>)}
         </div>
       )}
-      <Composer onSend={send} placeholder="Escreve ou fala à vontade..." />
+      <Composer ready={!busy} onSend={send} placeholder="Escreve ou fala à vontade..." />
       <p className="fineprint">Conversa com IA: o texto é enviado ao serviço de IA para responder e não fica guardado depois de saíres. Não dou sinais nem promessas de lucro, e as contas da banca são feitas pela app.</p>
     </section>
   );

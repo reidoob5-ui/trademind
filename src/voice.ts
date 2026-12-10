@@ -2,14 +2,15 @@
 const Recognition: any = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 export const canListen = !!Recognition;
 
-export function listen(onText: (t: string) => void, onEnd: () => void): () => void {
+export function listen(onText: (t: string) => void, onEnd: (error?: string) => void): () => void {
   const r = new Recognition();
   r.lang = "pt-PT";
   r.interimResults = false;
   r.continuous = false;
   r.onresult = (e: any) => onText(Array.from(e.results as ArrayLike<any>).map((x: any) => x[0].transcript).join(" "));
-  r.onend = onEnd;
-  r.onerror = onEnd;
+  let failure: string | undefined;
+  r.onend = () => onEnd(failure);
+  r.onerror = (e: any) => { failure = e?.error; };
   r.start();
   return () => r.stop();
 }
@@ -31,4 +32,15 @@ export function speak(text: string): void {
   utterance.pitch = 1.02;
   utterance.volume = 1;
   window.speechSynthesis.speak(utterance);
+}
+
+/** Espera que a app acabe de falar, para o microfone não ouvir a própria voz. Devolve o cancelamento. */
+export function whenSilent(callback: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout>;
+  const check = () => {
+    if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) timer = setTimeout(check, 250);
+    else callback();
+  };
+  timer = setTimeout(check, 0);
+  return () => clearTimeout(timer);
 }
