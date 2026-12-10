@@ -1,5 +1,6 @@
 ## 10 de dezembro de 2026 — microfone automático (em revisão)
 
+- As respostas do chat deixam de ser lidas em voz alta e os botões de áudio foram retirados; o microfone mantém-se.
 - Ao tocar uma vez no microfone, este passa a abrir sozinho em todas as perguntas seguintes (conversas guiadas, Conversar e sentimento depois de cada WIN/LOSS), até o trader tocar de novo para desligar. Espera que a app acabe de falar antes de ouvir e desliga-se sozinho se o navegador negar o microfone. Sem alterações de dados nem de IA. Produção não alterada.
 
 ## 10 de dezembro de 2026 — sono por texto e aba Conversar (em revisão)

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Mic, MicOff, Volume2, VolumeX, Send, Check } from "lucide-react";
+import { Mic, MicOff, Send, Check } from "lucide-react";
 import type { Io, Option } from "../flows/io";
 import { matchMany } from "../flows/io";
-import { canListen, listen, speak, whenSilent } from "../voice";
+import { canListen, listen, whenSilent } from "../voice";
 
 interface Bubble {
   from: "bot" | "me";
@@ -74,22 +74,18 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [options, setOptions] = useState<Option[]>([]);
   const [waiting, setWaiting] = useState(true);
-  const [voice, setVoice] = useState(false);
   const [multiple, setMultiple] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
-  const voiceRef = useRef(false);
   const answer = useRef<((a: { text: string; value?: string }) => void) | null>(null);
   const manyAnswer = useRef<((values: string[]) => void) | null>(null);
   const started = useRef(false);
   const log = useRef<HTMLDivElement>(null);
-  voiceRef.current = voice;
 
   useEffect(() => {
     if (started.current) return;
     started.current = true;
     const say = (text: string) => {
       setBubbles((b) => [...b, { from: "bot", text }]);
-      if (voiceRef.current) speak(text);
     };
     run({
       say,
@@ -162,16 +158,11 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">{title}</div>
-        <button type="button" className={voice ? "voice-toggle active" : "voice-toggle"} aria-pressed={voice} onClick={() => setVoice(!voice)}>
-          {voice ? <Volume2 size={17} strokeWidth={1.9} /> : <VolumeX size={17} strokeWidth={1.9} />}
-          <span>{voice ? "Voz ativa" : "Ouvir respostas"}</span>
-        </button>
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
         {bubbles.map((b, i) => (
           <div key={i} className={`message-row ${b.from}`}>
             <p className={b.from}>{b.text}</p>
-            {b.from === "bot" && <button type="button" className="message-audio" onClick={() => speak(b.text)} aria-label="Ouvir esta resposta" title="Ouvir resposta"><Volume2 size={16} strokeWidth={1.8} /></button>}
           </div>
         ))}
         {waiting && <p className="bot typing">A preparar a próxima pergunta...</p>}

@@ -1,9 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { MessageCircle, Volume2, VolumeX } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { soundsHopeless } from "../../shared/mood";
 import { TALK_STARTERS, TALK_SUPPORT } from "../../shared/talk";
 import { aiFailureMessage, askAI, type Message } from "../ai";
-import { speak } from "../voice";
 import { Composer } from "./Chat";
 
 const OPENING = "Aqui não há sessão nem gráfico. Podes falar do que quiseres: uma perda que ficou, vontade de recuperar, nervosismo, ou só pensar alto antes de operar. Eu ouço.";
@@ -12,7 +11,6 @@ const OPENING = "Aqui não há sessão nem gráfico. Podes falar do que quiseres
 export default function Talk({ enabled, context }: { enabled: boolean; context: string }) {
   const [history, setHistory] = useState<Message[]>([]);
   const [busy, setBusy] = useState(false);
-  const [voice, setVoice] = useState(false);
   const [error, setError] = useState("");
   const log = useRef<HTMLDivElement>(null);
 
@@ -35,7 +33,6 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
     const next: Message[] = [...history, { role: "user", content: text }];
     if (soundsHopeless(text)) {
       setHistory([...next, { role: "assistant", content: TALK_SUPPORT }]);
-      if (voice) speak(TALK_SUPPORT);
       return;
     }
     setHistory(next);
@@ -43,7 +40,6 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
     try {
       const reply = await askAI("talk", next.slice(-20), context);
       setHistory([...next, { role: "assistant", content: reply.reply }]);
-      if (voice) speak(reply.reply);
     } catch (e) {
       setError(aiFailureMessage(e));
     } finally {
@@ -55,17 +51,12 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">CONVERSAR · LIVRE</div>
-        <button type="button" className={voice ? "voice-toggle active" : "voice-toggle"} aria-pressed={voice} onClick={() => setVoice(!voice)}>
-          {voice ? <Volume2 size={17} strokeWidth={1.9} /> : <VolumeX size={17} strokeWidth={1.9} />}
-          <span>{voice ? "Voz ativa" : "Ouvir respostas"}</span>
-        </button>
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
         <div className="message-row bot"><p className="bot">{OPENING}</p></div>
         {history.map((m, i) => (
           <div key={i} className={`message-row ${m.role === "user" ? "me" : "bot"}`}>
             <p className={m.role === "user" ? "me" : "bot"}>{m.content}</p>
-            {m.role === "assistant" && <button type="button" className="message-audio" onClick={() => speak(m.content)} aria-label="Ouvir esta resposta" title="Ouvir resposta"><Volume2 size={16} strokeWidth={1.8} /></button>}
           </div>
         ))}
         {busy && <p className="bot typing">A pensar...</p>}
