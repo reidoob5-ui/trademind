@@ -184,7 +184,7 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
           if (found.length) setSelected((current) => Array.from(new Set([...current.filter((v) => v !== "none"), ...found])));
           else setBubbles((b) => [...b, { from: "me", text: t }, { from: "bot", text: "Não consegui identificar uma opção nessa resposta. Podes repetir ou marcar diretamente as opções." }]);
         } else reply(t);
-      }} placeholder={multiple ? "Também podes dizer as opções..." : "Responde por voz ou escreve..."} />
+      }} placeholder={multiple ? "Diz as opções..." : "Responde ou fala..."} />
     </section>
   );
 }

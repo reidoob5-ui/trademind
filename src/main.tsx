@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import ErrorBoundary from "./ErrorBoundary";
 import Root from "./Root";
 import "./styles.css";
+import "./soft.css";
 ReactDOM.createRoot(document.getElementById("root")!).render(<React.StrictMode><ErrorBoundary><Root /></ErrorBoundary></React.StrictMode>);
 
 // Só em produção: a app abre mesmo sem rede com a última versão carregada.

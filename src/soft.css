@@ -1,0 +1,129 @@
+/* Visual suave: tons neutros, superfícies calmas, cantos redondos e conversa ao estilo dos assistentes modernos.
+   Só apresentação. Carrega depois de tudo para substituir o aspeto de "terminal" anterior. */
+:root{
+  color-scheme:dark;
+  --bg:#171719;--surface:#1f1f22;--surface-2:#27272b;--surface-3:#2e2e33;
+  --line:#ffffff14;--text:#ececf1;--muted:#a1a1ad;
+  --accent:#a8c7fa;--accent-ink:#0d1b33;--accent-soft:#a8c7fa1f;
+  --mint:#8fd9b6;--cyan:#a8c7fa;--violet:#c4b5fd;--danger:#f4a3a8;--amber:#ecc98b;
+  --ok-bg:#1f3a30;--bad-bg:#3b2427;
+  font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;color:var(--text);background:var(--bg);
+}
+body{background:var(--bg);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+body:before{display:none}
+button:not(:disabled):hover{transform:none}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hero h1,.panel h2,.panel h3,.verdict h2,h1,h2,h3,.brand,.stake,.stats b,.footer-brand,.question h3,legend{font-family:'DM Sans',system-ui,sans-serif}
+
+/* Estrutura */
+.shell{width:min(1040px,calc(100% - 40px));padding-top:18px}
+.topbar{padding:10px 0 18px;border-bottom:0}
+.brand{font-size:19px;font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.brand>span:last-child{color:var(--accent)}
+.brand-mark{width:34px;height:34px;border-radius:50%;border:0;background:var(--surface-3);color:var(--accent);box-shadow:none}
+.top-status{color:var(--muted);letter-spacing:.02em;font-size:12px}
+.nav-button{background:transparent;border:1px solid var(--line);border-radius:999px;color:var(--text);padding:8px 16px;font-size:13px}
+.nav-button:hover{background:#ffffff0d;border-color:#ffffff2a}
+.tabs{margin:6px 0 0;padding:0;gap:4px;border:0;background:transparent;box-shadow:none;backdrop-filter:none;border-radius:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;padding:9px 15px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);border:0;background:transparent}
+.tabs button:hover{background:#ffffff0a;color:var(--text)}
+.tabs button[aria-current=true]{background:var(--surface-3);color:var(--text);border:0;box-shadow:none}
+
+.panel{max-width:860px;margin:18px auto 44px;padding:clamp(20px,3vw,34px);background:var(--surface);border:1px solid var(--line);border-radius:26px;box-shadow:none}
+.panel:before{display:none}
+.panel h2{font-weight:600;letter-spacing:-.025em;font-size:clamp(23px,3.4vw,30px)}
+.panel h3{font-weight:600}
+.section-kicker{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em}
+.lead,.hero-copy{color:#c4c4ce}
+.helper,.small,.options span,.question small,.fineprint{color:var(--muted)}
+
+/* Início */
+.hero{padding:clamp(48px,9vw,96px) 12px 56px}
+.hero:before{display:none}
+.hero h1{font-weight:600;letter-spacing:-.035em;line-height:1.12;font-size:clamp(34px,7vw,64px)}
+.hero-copy{margin-top:24px}
+.hero h1 em{background:none;-webkit-background-clip:initial;background-clip:initial;color:var(--accent)}
+.steps .deeper,.deeper,.stats div,.companion,.breathe,.curve{background:var(--surface-2);border:1px solid var(--line);border-radius:20px;box-shadow:none}
+.steps .deeper:hover{transform:none;border-color:#ffffff26}
+.stats div{padding:16px}
+.stats span,th{color:var(--muted);letter-spacing:.04em}
+.stats b{font-weight:600}
+.companion{border-color:var(--line);background:var(--surface-2)}
+
+/* Botões e campos */
+.primary-button,.plan-button{background:var(--accent);border:0;color:var(--accent-ink);border-radius:999px;font-weight:600;min-height:48px;box-shadow:none}
+.primary-button:hover:not(:disabled){background:#bcd3fb;box-shadow:none}
+.field{color:var(--muted)}
+.field input,.field textarea,.field select,.time-row input,td input{background:var(--bg);border:1px solid var(--line);border-radius:14px;color:var(--text)}
+.field input:hover,.field textarea:hover,.field select:hover{border-color:#ffffff2e}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.chips button,.options button,.outcomes button,.choice-list button{background:transparent;border:1px solid #ffffff1f;border-radius:999px;color:var(--text);box-shadow:none}
+.options button{border-radius:18px}
+.chips button:hover,.options button:hover,.outcomes button:hover,.choice-list button:hover{background:#ffffff0d;border-color:#ffffff33;box-shadow:none;color:var(--text)}
+.chips button[aria-pressed=true],.options button[aria-pressed=true],.choice-list.multiple button[aria-pressed=true],.choice-list button.selected{background:var(--accent-soft);border-color:var(--accent);color:#dbe7fd;box-shadow:none}
+.choice-list .choice-confirm{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.choice-list .choice-confirm:hover{background:#bcd3fb;color:var(--accent-ink)}
+.link-button,.inline-link{color:var(--muted)}
+.inline-link{color:var(--accent)}
+.stop-button{background:var(--bad-bg);border:1px solid #f4a3a833;border-radius:999px;color:#f7c4c7}
+.outcomes .win{background:var(--ok-bg);border-color:#8fd9b633;color:#b6ecd1}
+.outcomes .loss{background:var(--bad-bg);border-color:#f4a3a833;color:#f7c4c7}
+.outcomes button{border-radius:20px}
+.stake{color:var(--text);text-shadow:none;font-weight:600;letter-spacing:-.03em}
+.pos{color:#8fd9b6}.neg{color:#f4a3a8}
+.verdict.ready h2{color:#8fd9b6}.verdict.caution h2{color:var(--amber)}.verdict.not_today h2{color:var(--danger)}
+
+/* Avisos e tabelas */
+.notice{background:var(--surface-2);border:1px solid var(--line);border-left:1px solid var(--line);border-radius:16px;color:#d4d4dc}
+.notice.risk,.notice.bank-danger,.notice.bank-broke{background:#2d2224;border-color:#f4a3a826}
+.notice.bank-watch{background:#2c271f;border-color:#ecc98b26}
+.letter{background:#2c271f;border:1px solid #ecc98b26;border-radius:18px;color:#f1e4c8}
+table{border-color:var(--line);border-radius:16px}
+th{background:var(--surface-2)}
+th,td{border-bottom-color:var(--line)}
+td{color:#d4d4dc}
+tr.next td{background:var(--accent-soft)}
+.bars i{background:#8fd9b6aa}.bars i.high{background:#f4a3a8aa}
+.curve{background:var(--surface-2)}
+
+/* Conversa: assistente em texto corrido, trader em balão suave */
+.panel.chat{max-width:780px;padding:clamp(18px,3vw,28px)}
+.chat-head{border-bottom:0;padding-bottom:0}
+.bubbles{gap:22px;margin:16px 0 14px;padding:4px 2px 10px}
+.message-row{gap:0}
+.bubbles .message-row p{max-width:100%;padding:0;border:0;background:none;border-radius:0;font-size:15.5px;line-height:1.7;letter-spacing:0}
+.bubbles .message-row p.bot{background:none;border:0;color:var(--text);position:relative;padding-left:38px;min-height:28px}
+.bubbles .message-row p.bot:before{content:"";position:absolute;left:0;top:2px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#d3e3fd,#7aa7ee 60%,#5b86d4)}
+.bubbles .message-row p.me{max-width:none;background:var(--surface-3);border:0;color:var(--text);padding:11px 17px;border-radius:22px;border-bottom-right-radius:22px}
+.bubbles .message-row.me{align-self:flex-end;max-width:84%}
+.typing,.bubbles p.typing{background:none!important;border:0!important;color:var(--muted)!important;font-size:13px!important;padding:0 0 0 38px!important;animation:soft-pulse 1.6s ease-in-out infinite}
+@keyframes soft-pulse{50%{opacity:.4}}
+.composer{margin-top:10px;padding:6px 6px 6px 8px;border:1px solid #ffffff1f;border-radius:999px;background:var(--surface-2);box-shadow:none}
+.composer:focus-within{border-color:#ffffff3d}
+.composer input{height:44px;background:transparent;border:0;border-radius:999px;font-size:15px;padding:0 8px}
+.composer input::placeholder{color:#8a8a96}
+.composer button{width:42px;height:42px;border-radius:50%}
+.composer .mic{background:transparent;border:0;color:var(--muted)}
+.composer .mic:hover{background:#ffffff0f;color:var(--text);border:0}
+.composer .mic.on{background:var(--accent-soft);color:var(--accent);border:0;box-shadow:0 0 0 4px #a8c7fa14}
+.composer .send{background:var(--text);color:var(--bg);border:0;box-shadow:none}
+.composer .send:disabled{background:var(--surface-3);color:#6b6b76;opacity:1}
+.fineprint{text-align:center}
+
+/* Respiração e SOS */
+.sos{background:#171719f7}
+.orb{background:radial-gradient(circle at 35% 30%,#d3e3fd,#7aa7ee 65%,#4d76c2)}
+.breathe{border-color:var(--line);background:var(--surface-2)}
+
+/* Planos e rodapé */
+.plan-card{background:var(--surface);border:1px solid var(--line);border-radius:26px;box-shadow:none}
+footer{border-top-color:var(--line);color:var(--muted)}
+.footer-brand{color:var(--muted);letter-spacing:.04em;font-weight:600}
+
+@media(max-width:760px){
+  .shell{width:calc(100% - 24px)}
+  .panel{border-radius:22px;margin-top:12px}
+  .bubbles .message-row p{font-size:15px}
+}
+@media print{body{background:#fff}}

@@ -1,3 +1,7 @@
+## 10 de dezembro de 2026 — visual suave (em revisão)
+
+- Novo tema `src/soft.css`: tons neutros, superfícies calmas, botões e campos em pílula, separadores simples, sem brilhos nem grelha. No chat, a IA fala em texto corrido com um pequeno ícone, os teus textos aparecem em balão suave e a caixa de escrita é uma pílula. Só apresentação; nenhuma lógica alterada. Produção não alterada.
+
 ## 10 de dezembro de 2026 — microfone automático (em revisão)
 
 - As respostas do chat deixam de ser lidas em voz alta e os botões de áudio foram retirados; o microfone mantém-se.
