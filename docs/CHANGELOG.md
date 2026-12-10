@@ -1,3 +1,7 @@
+## 10 de dezembro de 2026 — leitor da conversa (em revisão)
+
+- O chat volta a ter áudio, mas só por toque: um botão em cada mensagem do companheiro e um leitor "Ouvir a conversa" (pausar, continuar, parar) que lê as mensagens dele por ordem. Não há leitura automática. Voz do navegador, sem custos.
+
 ## 10 de dezembro de 2026 — visual suave (em revisão)
 
 - Novo tema `src/soft.css`: tons neutros, superfícies calmas, botões e campos em pílula, separadores simples, sem brilhos nem grelha. No chat, a IA fala em texto corrido com um pequeno ícone, os teus textos aparecem em balão suave e a caixa de escrita é uma pílula. Só apresentação; nenhuma lógica alterada. Produção não alterada.

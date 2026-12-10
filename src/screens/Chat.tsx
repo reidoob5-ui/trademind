@@ -3,6 +3,7 @@ import { Mic, MicOff, Send, Check } from "lucide-react";
 import type { Io, Option } from "../flows/io";
 import { matchMany } from "../flows/io";
 import { canListen, listen, whenSilent } from "../voice";
+import { MessageAudio, PlayerBar, usePlayer } from "../player";
 
 interface Bubble {
   from: "bot" | "me";
@@ -80,6 +81,8 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
   const manyAnswer = useRef<((values: string[]) => void) | null>(null);
   const started = useRef(false);
   const log = useRef<HTMLDivElement>(null);
+  const botTexts = bubbles.filter((b) => b.from === "bot").map((b) => b.text);
+  const player = usePlayer(botTexts);
 
   useEffect(() => {
     if (started.current) return;
@@ -158,13 +161,19 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">{title}</div>
+        <PlayerBar player={player} empty={!botTexts.length} />
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
-        {bubbles.map((b, i) => (
-          <div key={i} className={`message-row ${b.from}`}>
-            <p className={b.from}>{b.text}</p>
-          </div>
-        ))}
+        {bubbles.map((b, i) => {
+          const n = b.from === "bot" ? bubbles.slice(0, i).filter((x) => x.from === "bot").length : -1;
+          const playing = n >= 0 && player.index === n && player.mode !== "idle";
+          return (
+            <div key={i} className={`message-row ${b.from}${playing ? " speaking" : ""}`}>
+              <p className={b.from}>{b.text}</p>
+              {n >= 0 && <MessageAudio active={playing && player.mode === "one"} onClick={() => player.playOne(n)} />}
+            </div>
+          );
+        })}
         {waiting && <p className="bot typing">A preparar a próxima pergunta...</p>}
       </div>
       {options.length > 0 && (

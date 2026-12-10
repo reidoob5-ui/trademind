@@ -127,3 +127,14 @@ footer{border-top-color:var(--line);color:var(--muted)}
   .bubbles .message-row p{font-size:15px}
 }
 @media print{body{background:#fff}}
+
+/* Leitor: por mensagem e para a conversa toda */
+.player{display:flex;gap:6px;align-items:center}
+.player{flex:none}.player button{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:13px;cursor:pointer}
+.player button:hover:not(:disabled){background:#ffffff0d;border-color:#ffffff2e}
+.player button:disabled{opacity:.4;cursor:not-allowed}
+.player button[aria-label]{padding:0;width:36px;justify-content:center}
+.message-audio{display:inline-grid;place-items:center;flex:none;align-self:flex-start;width:30px;height:30px;margin:0 0 0 6px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;opacity:.75}
+.message-audio:hover,.message-audio.active{background:var(--accent-soft);color:var(--accent);opacity:1}
+.message-row.speaking p.bot{color:#fff}
+.message-row.speaking p.bot:before{box-shadow:0 0 0 4px var(--accent-soft)}

@@ -16,8 +16,8 @@ export function listen(onText: (t: string) => void, onEnd: (error?: string) => v
 }
 
 /** Prefere uma voz portuguesa instalada no aparelho e evita a cadência excessivamente rápida do padrão. */
-export function speak(text: string): void {
-  if (!("speechSynthesis" in window)) return;
+export function speak(text: string, onEnd?: () => void): void {
+  if (!("speechSynthesis" in window)) { onEnd?.(); return; }
   window.speechSynthesis.cancel();
   const utterance = new SpeechSynthesisUtterance(text);
   const voices = window.speechSynthesis.getVoices();
@@ -31,6 +31,8 @@ export function speak(text: string): void {
   utterance.rate = 0.94;
   utterance.pitch = 1.02;
   utterance.volume = 1;
+  utterance.onend = () => onEnd?.();
+  utterance.onerror = () => onEnd?.();
   window.speechSynthesis.speak(utterance);
 }
 
@@ -43,4 +45,9 @@ export function whenSilent(callback: () => void): () => void {
   };
   timer = setTimeout(check, 0);
   return () => clearTimeout(timer);
+}
+
+export const canSpeak = "speechSynthesis" in window;
+export function stopSpeaking(): void {
+  if (canSpeak) window.speechSynthesis.cancel();
 }

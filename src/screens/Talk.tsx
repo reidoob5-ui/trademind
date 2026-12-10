@@ -3,6 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { soundsHopeless } from "../../shared/mood";
 import { TALK_STARTERS, TALK_SUPPORT } from "../../shared/talk";
 import { aiFailureMessage, askAI, type Message } from "../ai";
+import { MessageAudio, PlayerBar, usePlayer } from "../player";
 import { Composer } from "./Chat";
 
 const OPENING = "Aqui não há sessão nem gráfico. Podes falar do que quiseres: uma perda que ficou, vontade de recuperar, nervosismo, ou só pensar alto antes de operar. Eu ouço.";
@@ -13,6 +14,8 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const log = useRef<HTMLDivElement>(null);
+  const botTexts = [OPENING, ...history.filter((m) => m.role === "assistant").map((m) => m.content)];
+  const player = usePlayer(botTexts);
 
   useLayoutEffect(() => {
     const el = log.current;
@@ -51,14 +54,20 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">CONVERSAR · LIVRE</div>
+        <PlayerBar player={player} empty={false} />
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
-        <div className="message-row bot"><p className="bot">{OPENING}</p></div>
-        {history.map((m, i) => (
-          <div key={i} className={`message-row ${m.role === "user" ? "me" : "bot"}`}>
-            <p className={m.role === "user" ? "me" : "bot"}>{m.content}</p>
-          </div>
-        ))}
+        <div className={`message-row bot${player.index === 0 && player.mode !== "idle" ? " speaking" : ""}`}><p className="bot">{OPENING}</p><MessageAudio active={player.index === 0 && player.mode === "one"} onClick={() => player.playOne(0)} /></div>
+        {history.map((m, i) => {
+          const n = m.role === "assistant" ? 1 + history.slice(0, i).filter((x) => x.role === "assistant").length : -1;
+          const playing = n >= 0 && player.index === n && player.mode !== "idle";
+          return (
+            <div key={i} className={`message-row ${m.role === "user" ? "me" : "bot"}${playing ? " speaking" : ""}`}>
+              <p className={m.role === "user" ? "me" : "bot"}>{m.content}</p>
+              {n >= 0 && <MessageAudio active={playing && player.mode === "one"} onClick={() => player.playOne(n)} />}
+            </div>
+          );
+        })}
         {busy && <p className="bot typing">A pensar...</p>}
         {error && <p className="bot">{error}</p>}
       </div>
