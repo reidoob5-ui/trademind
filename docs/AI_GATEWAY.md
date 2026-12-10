@@ -7,9 +7,9 @@ Este documento descreve como o companheiro IA do TradeMind usa o Vercel AI Gatew
 A função `api/coach.ts` chama `https://ai-gateway.vercel.sh/v1/chat/completions` e usa, por ordem:
 
 1. `AI_GATEWAY_API_KEY`, se uma chave de gateway dedicada estiver configurada;
-2. `VERCEL_OIDC_TOKEN`, fornecido automaticamente a deployments Vercel quando OIDC está ativo para o projeto.
+2. Token OIDC do deployment, quando OIDC está ativo no projeto: nas funções em produção e Preview chega no cabeçalho `x-vercel-oidc-token`; em local usa-se `VERCEL_OIDC_TOKEN` (`vercel env pull`).
 
-Não usar cabeçalhos enviados pelo navegador como fonte de credenciais do Gateway. Não expor nenhuma destas credenciais ao frontend, ao GitHub ou aos logs.
+Não usar cabeçalhos enviados pelo navegador como fonte de credenciais do Gateway (a única exceção é `x-vercel-oidc-token`, que é a Vercel que acrescenta ao pedido). Não expor nenhuma destas credenciais ao frontend, ao GitHub ou aos logs.
 
 A função também valida a sessão Supabase do trader e consome a quota diária `consume_ai_quota()` antes de chamar o modelo. A quota da aplicação e o saldo/budget do Gateway são controlos independentes: ambos têm de permitir o pedido.
 

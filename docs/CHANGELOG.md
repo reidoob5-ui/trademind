@@ -1,3 +1,7 @@
+## 11 de dezembro de 2026 — token OIDC no companheiro IA (em revisão)
+
+- `api/coach.ts` passa a ler o token OIDC do cabeçalho `x-vercel-oidc-token`, onde a Vercel o entrega às funções. `AI_GATEWAY_API_KEY` continua com prioridade e `VERCEL_OIDC_TOKEN` fica para uso local. Corrige a entrada de 9 de dezembro sobre o cabeçalho. Ainda não testado num deployment real. Produção não alterada.
+
 ## 10 de dezembro de 2026 — microfone automático (em revisão)
 
 - As respostas do chat deixam de ser lidas em voz alta e os botões de áudio foram retirados; o microfone mantém-se.
