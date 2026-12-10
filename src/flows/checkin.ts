@@ -1,8 +1,9 @@
 import { FEELINGS, PROBES, PROBLEMS, canReuse, evaluateCheckIn } from "../../shared/checkin";
 import { soundsHopeless } from "../../shared/mood";
+import { parseSleep } from "../../shared/sleep";
 import type { CheckInAnswers, CheckInResult, Feeling, ProblemAnswer, ProblemKey } from "../../shared/types";
 import { askAI, aiFailureMessage, type Message } from "../ai";
-import { choose, type Io, type Option } from "./io";
+import { choose, match, type Io, type Option } from "./io";
 
 export interface CheckOutcome {
   result: CheckInResult;
@@ -41,7 +42,7 @@ async function guided(io: Io): Promise<CheckInAnswers> {
     const money = await choose<ProblemAnswer["money"]>(watch, "Para resolver, é preciso dinheiro?", [{ label: "Sim, com urgência", value: "urgent", words: /urgen|hoje|ja/ }, { label: "Sim, sem pressa", value: "later", words: /sem pressa|depois|sim/ }, { label: "Não", value: "none", words: /nao/ }]);
     problems.push({ key, presence: Number(presence) as 0 | 1 | 2, ownership: Number(ownership) as 0 | 1 | 2, money });
   }
-  const sleep = await choose<CheckInAnswers["sleep"]>(watch, "Quanto dormiste?", [{ label: "Menos de 4h", value: "under4", words: /menos|\b[0-3]\b|nada/ }, { label: "4 a 6h", value: "4to6", words: /\b[4-6]\b|quatro|cinco|seis/ }, { label: "Mais de 6h", value: "over6", words: /mais|\b([7-9]|1\d)\b|sete|oito/ }]);
+  const sleep = await askSleep(watch);
   const substance = await choose(watch, "Bebeste ou usaste alguma coisa que mexe contigo?", [{ label: "Não", value: "no", words: /nao/ }, { label: "Sim", value: "yes", words: /sim|bebi/ }]);
   const probe = async <K extends "noSetup" | "firstLoss" | "capital" | "target">(k: K) => choose<CheckInAnswers[K]>(watch, PROBES[k].question, opts<string>(PROBES[k].options));
   const noSetup = await probe("noSetup");
@@ -80,6 +81,16 @@ async function withAI(io: Io, got: { note?: string }): Promise<CheckInAnswers> {
   throw new Error("sem conclusão");
 }
 
+/** Aceita toque ou texto/voz livre ("dormi das 20h às 6h", "5 horas e meia"); as horas são calculadas pela app, sem IA. */
+async function askSleep(io: Io): Promise<CheckInAnswers["sleep"]> {
+  let q = "Quanto dormiste? Podes tocar ou dizer, por exemplo \"das 23h às 5h\".";
+  for (;;) {
+    const a = await io.ask(q, SLEEP);
+    const found = a.value ?? parseSleep(a.text) ?? match(a.text, SLEEP)?.value;
+    if (found !== undefined) return found as CheckInAnswers["sleep"];
+    q = "Não percebi as horas. Diz-me quanto dormiste, ou toca numa opção.";
+  }
+}
 const SLEEP: Option[] = [{ label: "Menos de 4h", value: "under4", words: /menos|\b[0-3]\b|nada/ }, { label: "4 a 6h", value: "4to6", words: /\b[4-6]\b|quatro|cinco|seis/ }, { label: "Mais de 6h", value: "over6", words: /mais|\b([7-9]|1\d)\b|sete|oito/ }];
 
 const resumo = (a: CheckInAnswers) => {
@@ -92,7 +103,7 @@ async function quick(io: Io, prev: CheckInAnswers): Promise<CheckInAnswers> {
   let hopeless = false;
   const watch: Io = { say: io.say, ask: async (q, o) => { const a = await io.ask(q, o); hopeless ||= soundsHopeless(a.text); return a; }, askMany: (q, o) => io.askMany(q, o) };
   const feeling = await choose<Feeling>(watch, "Como estás agora?", opts(FEELINGS, FEELING_WORDS));
-  const sleep = await choose<CheckInAnswers["sleep"]>(watch, "Quanto dormiste?", SLEEP);
+  const sleep = await askSleep(watch);
   const substance = await choose(watch, "Bebeste ou usaste alguma coisa que mexa contigo?", [{ label: "Não", value: "no", words: /nao/ }, { label: "Sim", value: "yes", words: /sim|bebi/ }]);
   const same = await choose(watch, `O resto está igual ao último check-in? ${resumo(prev)}`, [{ label: "Igual", value: "yes", words: /igual|sim|mesmo/ }, { label: "Mudou algo", value: "no", words: /mud|nao|diferent/ }]);
   if (same === "yes" && !hopeless) return { ...prev, feeling, sleep, substance: substance === "yes" };

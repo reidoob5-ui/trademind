@@ -18,9 +18,11 @@ import Brand from "./Brand";
 import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, type Data, type Day } from "./storage";
 import { current as windowNow, due, label } from "../shared/schedule";
 import Plan from "./screens/Plan";
+import Talk from "./screens/Talk";
+import { talkContext } from "../shared/talk";
 import "./app.css";
 
-const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
+const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
 
 export default function App({ userId, onSignOut }: { userId?: string; onSignOut: () => Promise<void> }) {
   const key = storageKey(userId);
@@ -167,6 +169,8 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
         <Progress checks={data.checks} days={data.days} bank={data.bank} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
+      ) : tab === "talk" ? (
+        <Talk enabled={useAI} context={talkContext(data.profile, real, data.bank)} />
       ) : tab === "import" ? (
         <Importer profile={data.profile} canUse={useAI} onSave={(day) => { setData((c) => ({ ...c, days: [...c.days, { ...day, n: 100 + c.days.filter((x) => x.imported && x.date === day.date).length }] })); setTab("diary"); }} />
       ) : tab === "pricing" ? (

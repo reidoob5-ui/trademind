@@ -13,13 +13,13 @@ export interface Message {
   content: string;
 }
 
-export async function askAI(task: "setup" | "checkin" | "mood", messages: Message[]): Promise<AiReply> {
+export async function askAI(task: "setup" | "checkin" | "mood" | "talk", messages: Message[], context?: string): Promise<AiReply> {
   const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
   if (!data.session) throw new Error("sem sessão");
   const response = await fetch("/api/coach", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
-    body: JSON.stringify({ task, messages }),
+    body: JSON.stringify({ task, messages, ...(context ? { context } : {}) }),
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) {

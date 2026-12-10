@@ -254,3 +254,4 @@ tr:last-child td{border-bottom:0}
 @media(max-width:760px){
   .panel.chat .bubbles{max-height:52vh;min-height:160px}
 }
+.fineprint{margin:12px 2px 0;font-size:11.5px;line-height:1.6;color:#8ea2b8}

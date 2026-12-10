@@ -1,3 +1,10 @@
+## 10 de dezembro de 2026 — sono por texto e aba Conversar (em revisão)
+
+- O check-in aceita o sono em texto ou voz livres ("dormi das 20h às 6h", "5 horas e meia", "mais de 6"). As horas são calculadas pela app (`shared/sleep.ts`), sem IA, e só depois classificadas em menos de 4h, 4 a 6h ou mais de 6h. Se não percebe, pede para tocar numa opção.
+- Nova aba **Conversar**: conversa livre com o companheiro (mentor e gestão emocional), só com IA ativa. O histórico fica apenas na memória do ecrã. Usa a mesma autenticação e quota diária de IA; envia um resumo curto do plano, horários, estado da banca e padrões (nunca saldos nem valores em dinheiro).
+- A IA na conversa livre não decide nada: contas da banca, entradas e veredictos continuam no código. Sinais de desespero mostram a mensagem fixa de apoio sem chamar a IA. Sem sinais, previsões ou promessas de lucro.
+- Testes novos em `tests/sleep.test.ts`. Não testado com um modelo real (AI Gateway ainda sem créditos). Produção não alterada.
+
 ## 9 de dezembro de 2026 — autenticação e faturação AI Gateway (em revisão)
 
 - A função `api/coach.ts` usa `AI_GATEWAY_API_KEY` quando configurada e, em Vercel, passa a usar a variável de ambiente `VERCEL_OIDC_TOKEN` como fallback correto; deixa de procurar um cabeçalho de pedido não garantido.
