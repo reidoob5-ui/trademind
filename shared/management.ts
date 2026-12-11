@@ -55,6 +55,19 @@ export function kellyFraction(p: Profile): number {
  * Se acertares exatamente os wins pedidos, acabas na meta pelo caminho que for; se falhares, perdes só o limite do ciclo.
  */
 export function masanielloModel(total: number, wins: number, payoutPct: number, maxLossPct: number) {
+  // A tabela só depende destes quatro valores. Guardá-la evita refazê-la a cada entrada simulada.
+  const key = `${total}|${wins}|${payoutPct}|${maxLossPct}`;
+  let model = masanielloCache.get(key);
+  if (!model) {
+    if (masanielloCache.size >= 50) masanielloCache.clear();
+    masanielloCache.set(key, (model = buildMasaniello(total, wins, payoutPct, maxLossPct)));
+  }
+  return model;
+}
+
+const masanielloCache = new Map<string, ReturnType<typeof buildMasaniello>>();
+
+function buildMasaniello(total: number, wins: number, payoutPct: number, maxLossPct: number) {
   const r = payoutPct / 100;
   const ell = maxLossPct / 100;
   const table: [number, number][][] = [];

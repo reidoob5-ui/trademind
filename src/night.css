@@ -1,0 +1,22 @@
+/* Noite 1001: o céu de mil luzes. */
+.sky{display:block;width:100%;max-width:640px;height:auto;margin:18px auto 8px;padding:10px;border-radius:19px;border:1px solid #ffffff0f;background:radial-gradient(ellipse at 50% 0%,#161f40,#05070f 72%)}
+.sky .star{transition:fill .4s ease,opacity .8s ease}
+.sky .star.none{fill:#ffffff14}
+.sky .star.up{fill:var(--mint)}
+.sky .star.down{fill:var(--danger)}
+.sky .star.even{fill:#8b9bb2}
+.sky .star.broke{fill:#000;stroke:#ff858f;stroke-opacity:.7;stroke-width:.9}
+.sky .star.gone{opacity:.09}
+.sky .star.own{filter:drop-shadow(0 0 5px #ffffffcc)}
+.sky .star.own.waiting{fill:#fff;animation:own-star 1.8s ease-in-out infinite}
+.sky .star.own.broke{stroke-width:1.8}
+.sky .own-label{fill:#c9d6ea;font-size:11px}
+@keyframes own-star{50%{opacity:.3}}
+.sky-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:0;color:var(--muted);font-size:11px}
+.sky-legend span{display:inline-flex;align-items:center;gap:6px}
+.sky-legend i{width:8px;height:8px;border-radius:50%;background:var(--mint)}
+.sky-legend i.down{background:var(--danger)}
+.sky-legend i.broke{background:#000;border:1px solid var(--danger)}
+.night .field input[type=range]{height:28px;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--mint)}
+.night-box{margin-top:18px}
+.night-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:12px 14px;border:1px solid #9b8cff55;border-radius:15px;background:linear-gradient(135deg,#1c1e3d,#101a2e);color:#ded9ff;font-size:13px;font-weight:600;cursor:pointer}

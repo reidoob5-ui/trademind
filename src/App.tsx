@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Brain } from "lucide-react";
 import { CAUTION_REASONS, REASONS_DOWN, REASONS_UP, expectedBank, health, mentor, recentReloads, type BankReason } from "../shared/bank";
 import { balanceOf, createSession, normalize, profileErrors } from "../shared/management";
@@ -10,6 +10,8 @@ import { choose } from "./flows/io";
 import Chat from "./screens/Chat";
 import Diary from "./screens/Diary";
 import Importer from "./screens/Importer";
+import Night, { NightPreview } from "./screens/Night";
+import { rateFor } from "../shared/night";
 import Progress from "./screens/Progress";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
@@ -22,7 +24,7 @@ import Talk from "./screens/Talk";
 import { talkContext } from "../shared/talk";
 import "./app.css";
 
-const TABS = { today: "Hoje", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
+const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
 
 export default function App({ userId, onSignOut }: { userId?: string; onSignOut: () => Promise<void> }) {
   const key = storageKey(userId);
@@ -165,6 +167,8 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         setupChat
       ) : tab === "plan" ? (
         <Plan locked={dayStopped} profile={data.profile} onRedo={() => setEditing(true)} onChange={(patch) => setData((c) => (c.profile ? { ...c, profile: { ...c.profile, ...patch }, profileAt: Date.now() } : c))} />
+      ) : tab === "night" ? (
+        <Night profile={data.profile} days={data.days} bank={data.bank} />
       ) : tab === "diary" ? (
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
@@ -177,12 +181,12 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         <Pricing />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
-          <SessionScreen key={dayId(current)} day={current} ai={useAI} letter={data.letter} onChange={updateDay} />
+          <SessionScreen key={dayId(current)} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
           {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} onStart={() => setStartNext(true)} />}
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. A próxima sessão abre amanhã." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : fresh ? (
-        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} />
+        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} />} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
@@ -223,7 +227,7 @@ function NextSession({ done, limit, next, onStart }: { done: number; limit: numb
   );
 }
 
-function Result({ mode, result, note, last, bank, reloads, onRedo, currency, onOpen }: { mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string }) {
+function Result({ mode, result, note, last, bank, reloads, onRedo, currency, onOpen, preview }: { mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string; preview: (balance: number, payout: number, cautious: boolean) => ReactNode }) {
   const [value, setValue] = useState("");
   const [payout, setPayout] = useState("");
   const [error, setError] = useState("");
@@ -262,6 +266,7 @@ function Result({ mode, result, note, last, bank, reloads, onRedo, currency, onO
             <input type="number" inputMode="decimal" min={0} value={payout} onChange={(e) => setPayout(e.target.value)} />
           </label>
           {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>Usar os da última sessão: {last.balance} {currency} e {last.payout}%</button>}
+          {preview(Number(value), Number(payout), result.verdict === "caution" || (!!reason && CAUTION_REASONS.includes(reason)))}
           {error && <p className="error" role="alert">{error}</p>}
           {asking && changed && (
             <div className="companion">

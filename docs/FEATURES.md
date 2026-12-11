@@ -21,6 +21,7 @@ Este catálogo descreve o que existe no código da branch `main` 0.3.0 e disting
 | Check-in rápido | ~30 s reaproveitando o último check-in seguro | `shared/checkin.ts` (`canReuse`), `src/flows/checkin.ts` | Implementado |
 | Revisão semanal | Focos da semana e medida de processo | `shared/patterns.ts`, `src/screens/Progress.tsx` | Implementado |
 | Importar histórico | Print da corretora lido por IA e confirmado pelo trader | `api/history.ts`, `src/screens/Importer.tsx`, `shared/history.ts` | Implementado; não testado com IA real nem prints reais |
+| Noite 1001 | Céu de mil luzes: simula a sessão ou o mês com a banca e a gestão do trader; antes de abrir e ao vivo | `shared/night.ts`, `src/screens/Night.tsx`, `src/screens/Sky.tsx` | Implementado; testado por unidade e interface. Depende do acerto simulado; não testado com traders reais |
 | App instalável | Manifest, ícones e modo sem rede | `public/manifest.webmanifest`, `public/sw.js`, `src/main.tsx` | Implementado; testado com build de produção. Sem notificações push |
 | Planos comerciais | Apresentar níveis e funcionalidades | `shared/plans.ts`, `src/Pricing.tsx` | Apresentação; pagamentos não implementados |
 

@@ -1,3 +1,12 @@
+## 11 de dezembro de 2026 — Noite 1001 (em revisão)
+
+- Nova aba **Noite 1001**: um céu de mil luzes com as formas possíveis de a sessão (ou um mês de 20 dias) acabar, com a banca, o modo, a gestão e os stops do trader.
+- Antes de abrir a sessão, o céu usa a banca escrita e o travão do dia. Durante a sessão, apaga as luzes que tiveram outros resultados e mostra o que fica se parar agora.
+- Nas binárias a simulação usa sempre payout de 85%. O registo das sessões reais não muda: o trader continua a escrever o retorno.
+- «O último véu» compara o acerto do diário com o necessário para empatar e só conclui com 100 entradas ou mais.
+- `masanielloModel` passa a guardar a tabela já calculada: mesmos resultados, simulação cerca de 20 vezes mais rápida.
+- Sem migrations, sem IA e sem dados novos guardados. Testes em `tests/night.test.ts` e `tests/ui/night.test.tsx`. Visto num ecrã de telemóvel emulado; não testado no Preview da Vercel nem com traders reais. Produção não alterada.
+
 ## 11 de dezembro de 2026 — token OIDC no companheiro IA (em revisão)
 
 - `api/coach.ts` passa a ler o token OIDC do cabeçalho `x-vercel-oidc-token`, onde a Vercel o entrega às funções. `AI_GATEWAY_API_KEY` continua com prioridade e `VERCEL_OIDC_TOKEN` fica para uso local. Corrige a entrada de 9 de dezembro sobre o cabeçalho. Ainda não testado num deployment real. Produção não alterada.

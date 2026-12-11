@@ -33,6 +33,7 @@ O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam p
 - Horários, sessões por dia e lembretes ficam no plano (`windows`, `sessionsPerDay`, `remind`). Cada sessão exige novo check-in. Os avisos só funcionam com o site aberto; o botão .ics põe os horários no calendário do telemóvel.
 - Banca contínua (`shared/bank.ts`): a app guarda a banca de sessão para sessão. Se o trader escrever outro valor, pergunta porquê (recarga depois de perder, perda fora da app, depósito...) e responde como mentor; recarga depois de perder ou perda fora da app abrem a sessão seguinte em modo cautela. Deteta banca em risco ou quebrada e mostra a evolução. Depois de um stop, o plano fica bloqueado até ao dia seguinte.
 - Modo forex ou opções binárias (escolhido no plano), com alertas de sessão por modo, check-in rápido e revisão semanal.
+- Noite 1001 (`shared/night.ts`): mil formas possíveis de a sessão ou o mês acabar, com a banca, o modo e a gestão do trader, simuladas pelo mesmo motor das sessões. Nas binárias o payout simulado é sempre 85%; no forex usa o alvo do trader. Está numa aba própria, antes de abrir a sessão e durante a sessão. Não prevê o mercado.
 - Importar histórico por foto: precisa de conta, consentimento de IA e do Vercel AI Gateway. Sem integração com APIs de corretoras.
 - A escolha do plano é obrigatória para entrar, mas ainda não há cobrança.
 
