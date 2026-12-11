@@ -34,3 +34,18 @@ test("contexto da conversa livre não inclui valores da banca", () => {
   const ctx = talkContext(null, [], []);
   assert.equal(ctx, "");
 });
+
+import { inside, opening } from "../shared/schedule";
+test("só se opera dentro dos horários de trader", () => {
+  const ws = [{ start: "14:00", end: "17:00" }, { start: "19:00", end: "21:00" }];
+  const at = (h: number, m = 0) => new Date(2026, 11, 11, h, m);
+  assert.equal(inside(ws, at(13, 59)), false);
+  assert.equal(inside(ws, at(14, 0)), true);
+  assert.equal(inside(ws, at(16, 59)), true);
+  assert.equal(inside(ws, at(17, 0)), false);
+  assert.equal(inside(ws, at(0, 59)), false);
+  assert.equal(inside([], at(3)), true);
+  assert.equal(inside(undefined, at(3)), true);
+  assert.deepEqual(opening(ws, at(8)), { window: ws[0], tomorrow: false });
+  assert.deepEqual(opening(ws, at(22)), { window: ws[0], tomorrow: true });
+});

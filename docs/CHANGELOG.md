@@ -1,3 +1,8 @@
+## 11 de dezembro de 2026 — só se opera no horário de trader (em revisão)
+
+- Com horários definidos no plano, fora deles não há check-in nem abertura de sessão: o ecrã mostra "O teu dia de trader ainda não começou" e o próximo horário (`inside`, `opening` em `shared/schedule.ts`). Sem horários definidos não há restrição. Uma sessão aberta que ultrapasse o horário mostra um aviso para fechar; o botão da próxima sessão fica desativado fora do horário. Diário, Evolução, Noite 1001 e Conversar continuam disponíveis.
+- Os horários podem ser editados em «Meu plano»; ainda não há regra a travar essa edição fora do horário.
+
 ## 11 de dezembro de 2026 — sessão fechada guardada e visível (em revisão)
 
 - O dia continua a virar à meia-noite (00:00) e o stop de uma sessão continua a fechar o dia. A sessão pertence ao dia em que começou (`tradingDay`, pela hora de início).

@@ -35,6 +35,22 @@ export function current(ws: TimeWindow[], now: Date): { window: TimeWindow; acti
   return next ? { window: next, active: false } : null;
 }
 
+/** Está dentro de um dos horários de trader? Sem horários definidos, não há restrição. */
+export function inside(ws: TimeWindow[] | undefined, now: Date): boolean {
+  if (!ws?.length) return true;
+  const m = minutesOf(now);
+  return ws.some((w) => toMin(w.start) <= m && m < toMin(w.end));
+}
+
+/** Próxima abertura: o próximo horário de hoje ou, se já não há, o primeiro de amanhã. */
+export function opening(ws: TimeWindow[], now: Date): { window: TimeWindow; tomorrow: boolean } | null {
+  if (!ws.length) return null;
+  const today = current(ws, now);
+  if (today && !today.active) return { window: today.window, tomorrow: false };
+  if (today?.active) return { window: today.window, tomorrow: false };
+  return { window: [...ws].sort((a, b) => toMin(a.start) - toMin(b.start))[0], tomorrow: true };
+}
+
 /** Horário cujo aviso já devia ter saído (começa daqui a `lead` minutos ou já começou e ainda não acabou). */
 export function due(ws: TimeWindow[], now: Date, lead: number, done: (w: TimeWindow) => boolean): TimeWindow | null {
   const m = minutesOf(now);

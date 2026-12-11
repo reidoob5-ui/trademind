@@ -18,7 +18,7 @@ import Pricing from "./Pricing";
 import { pull, push } from "./sync";
 import Brand from "./Brand";
 import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, tradingDay, type Data, type Day } from "./storage";
-import { current as windowNow, due, label } from "../shared/schedule";
+import { current as windowNow, due, inside, label, opening } from "../shared/schedule";
 import Plan from "./screens/Plan";
 import Talk from "./screens/Talk";
 import { talkContext } from "../shared/talk";
@@ -62,6 +62,9 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   const limit = data.profile?.sessionsPerDay ?? 1;
   const dayStopped = todays.some((d) => ["stop_loss", "protected", "stopped_by_trader"].includes(d.session.ended ?? ""));
   const canStart = todays.length < limit && !dayStopped;
+  // Fora dos horários de trader definidos no plano não se faz check-in nem se abre sessão.
+  const outside = !!data.profile?.windows?.length && !inside(data.profile.windows, new Date());
+  const blocked = outside && !sessionOpen;
   const check = data.check?.date === dateKey() ? data.check : null;
   const hours = check ? (Date.now() - check.at) / 3_600_000 : 0;
   const fresh = check && check.at > (current?.startedAt ?? 0) && hours < (check.result.verdict === "not_today" ? RECHECK_HOURS.notToday : RECHECK_HOURS.passed) ? check : null;
@@ -181,10 +184,13 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         <Pricing />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
+          {sessionOpen && outside && <p className="notice risk">Saíste do teu horário de trader ({data.profile.windows!.map(label).join(" e ")}). Fecha esta sessão e não abras outra até ao próximo horário.</p>}
           <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
-          {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} onStart={() => setStartNext(true)} />}
+          {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} outside={outside} onStart={() => setStartNext(true)} />}
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia começa à meia-noite (00:00)." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
+      ) : blocked ? (
+        <OutsideHours windows={data.profile.windows!} />
       ) : fresh ? (
         <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} />} />
       ) : (
@@ -218,11 +224,23 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
   );
 }
 
-function NextSession({ done, limit, next, onStart }: { done: number; limit: number; next: ReturnType<typeof windowNow>; onStart: () => void }) {
+function OutsideHours({ windows }: { windows: NonNullable<Data["profile"]>["windows"] & object }) {
+  const next = opening(windows, new Date());
+  return (
+    <section className="panel">
+      <div className="section-kicker">FORA DO TEU HORÁRIO</div>
+      <h2>O teu dia de trader ainda não começou</h2>
+      <p className="lead">Combinaste operar só {windows.map(label).join(" e ")}. Fora desses horários não faço check-in nem abro sessões: é assim que o plano te protege.{next ? ` ${next.tomorrow ? "O próximo horário é amanhã" : "O próximo horário é hoje"}, das ${label(next.window)}.` : ""}</p>
+      <p className="small">Enquanto esperas podes rever o Diário, a Evolução, a Noite 1001 ou conversar. Para mudar os horários, vai a «Meu plano».</p>
+    </section>
+  );
+}
+
+function NextSession({ done, limit, next, outside, onStart }: { done: number; limit: number; next: ReturnType<typeof windowNow>; outside: boolean; onStart: () => void }) {
   return (
     <section className="panel">
       <p className="lead">Sessão {done} de {limit} fechada.{next ? ` ${next.active ? "Estás dentro do horário" : "O próximo horário é"} das ${label(next.window)}.` : ""}</p>
-      <button type="button" className="primary-button" onClick={onStart}>Fazer o check-in da próxima sessão</button>
+      <button type="button" className="primary-button" disabled={outside} onClick={onStart}>{outside ? "Fora do teu horário" : "Fazer o check-in da próxima sessão"}</button>
     </section>
   );
 }
