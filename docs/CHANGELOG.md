@@ -1,7 +1,7 @@
-## 11 de dezembro de 2026 — dia de trading às 04:00 (em revisão)
+## 11 de dezembro de 2026 — sessão fechada guardada e visível (em revisão)
 
-- O dia de trading passa a virar às 04:00 (`dateKey`, `tradingDay`). Uma sessão aberta de madrugada pertence ao dia em que começou e o stop dela deixa de trancar a manhã seguinte; continua a valer "depois do stop não há nova sessão no mesmo dia de trading". Funciona também para sessões já guardadas (usa a hora de início).
-- A sessão fechada mostra que ficou guardada no Diário, quando o novo dia começa e um botão "Ver no Diário". Corrige o caso de ficar preso no ecrã da sessão fechada no dia seguinte.
+- O dia continua a virar à meia-noite (00:00) e o stop de uma sessão continua a fechar o dia. A sessão pertence ao dia em que começou (`tradingDay`, pela hora de início).
+- A sessão fechada mostra que ficou guardada no Diário, quando o novo dia começa e um botão "Ver no Diário". Corrige a sensação de ficar preso no ecrã da sessão fechada.
 
 ## 11 de dezembro de 2026 — microfone manual e leitor só por mensagem (em revisão)
 

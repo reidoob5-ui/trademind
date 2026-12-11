@@ -183,7 +183,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         <>
           <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
           {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} onStart={() => setStartNext(true)} />}
-          {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia de trading começa às 04:00." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
+          {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia começa à meia-noite (00:00)." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : fresh ? (
         <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} />} />

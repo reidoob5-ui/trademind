@@ -44,13 +44,13 @@ export interface Data {
 
 export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0, bank: [] };
 
-/** O dia de trading em que a sessão começou (funciona também para sessões guardadas antes desta regra). */
+/** O dia em que a sessão começou. */
 export const tradingDay = (d: Pick<Day, "startedAt" | "date">): string => (d.startedAt ? dateKey(new Date(d.startedAt)) : d.date);
 
 export const dayId = (d: Pick<Day, "date" | "n">) => `${d.date}#${d.n ?? 1}`;
 
-/** O dia de trading vira às 04:00: quem opera de madrugada continua no mesmo dia em que começou, e o stop desse dia não tranca a manhã seguinte. */
-export const DAY_STARTS_AT_HOUR = 4;
+/** O dia vira à meia-noite (00:00), na hora do aparelho. */
+export const DAY_STARTS_AT_HOUR = 0;
 
 export function dateKey(real = new Date()): string {
   const d = new Date(real.getTime() - DAY_STARTS_AT_HOUR * 3_600_000);

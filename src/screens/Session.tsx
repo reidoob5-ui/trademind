@@ -157,7 +157,7 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
         <p className="small">O que levas de hoje?</p>
         {day.note && <p className="bubble me">{day.note}</p>}
         <Composer onSend={(t) => onChange({ ...day, note: day.note ? `${day.note} ${t}` : t })} placeholder="Fala ou escreve" />
-        <p className="notice">Esta sessão já está guardada no Diário. O dia de trading muda às 04:00; a partir daí podes fazer um novo check-in.</p>
+        <p className="notice">Esta sessão já está guardada no Diário. O dia vira à meia-noite (00:00); a partir daí podes fazer um novo check-in.</p>
         {onDiary && <button type="button" className="primary-button" onClick={onDiary}>Ver no Diário</button>}
       </section>
     );
