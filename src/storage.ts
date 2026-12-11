@@ -27,6 +27,8 @@ export interface Day {
 export interface Data {
   profile: Profile | null;
   check: { at: number; date: string; feeling: Feeling; result: CheckInResult; note?: string; answers?: CheckInAnswers } | null;
+  /** Dia local em que o plano foi criado; após esse dia as regras ficam bloqueadas. */
+  planCreatedDate: string | null;
   days: Day[];
   checks: CheckLog[];
   /** O trader aceitou guardar também na conta. */
@@ -48,7 +50,7 @@ export interface Data {
   dailyCommitment: { date: string; rule: string; at: number } | null;
 }
 
-export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0, bank: [], historyDays: 90, historyRetentionAt: 0, trustedContact: null, trustedContactAt: 0, dailyCommitment: null };
+export const EMPTY: Data = { profile: null, check: null, planCreatedDate: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0, bank: [], historyDays: 90, historyRetentionAt: 0, trustedContact: null, trustedContactAt: 0, dailyCommitment: null };
 
 /** O dia em que a sessão começou. */
 export const tradingDay = (d: Pick<Day, "startedAt" | "date">): string => (d.startedAt ? dateKey(new Date(d.startedAt)) : d.date);

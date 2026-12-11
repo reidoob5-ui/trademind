@@ -13,7 +13,7 @@ const better = (a: Day, b: Day) => {
 export function merge(local: Data, remote: Data): Data {
   const erasedAt = Math.max(local.erasedAt, remote.erasedAt);
   const alive = (d: Data): Data =>
-    d.erasedAt >= erasedAt ? d : { ...d, cloud: false, profile: null, profileAt: 0, ai: false, letter: "", letterAt: 0, check: null, days: d.days.filter((x) => x.startedAt > erasedAt), checks: d.checks.filter((x) => x.at > erasedAt), bank: d.bank.filter((x) => x.at > erasedAt), historyDays: 90, historyRetentionAt: 0, trustedContact: null, trustedContactAt: 0, dailyCommitment: null };
+    d.erasedAt >= erasedAt ? d : { ...d, cloud: false, profile: null, profileAt: 0, planCreatedDate: null, ai: false, letter: "", letterAt: 0, check: null, days: d.days.filter((x) => x.startedAt > erasedAt), checks: d.checks.filter((x) => x.at > erasedAt), bank: d.bank.filter((x) => x.at > erasedAt), historyDays: 90, historyRetentionAt: 0, trustedContact: null, trustedContactAt: 0, dailyCommitment: null };
   const a = alive(local);
   const b = alive(remote);
 
@@ -24,12 +24,14 @@ export function merge(local: Data, remote: Data): Data {
   const newestRetention = b.historyRetentionAt > a.historyRetentionAt ? b : a;
   const newestContact = b.trustedContactAt > a.trustedContactAt ? b : a;
   const newestCommitment = (b.dailyCommitment?.at ?? 0) > (a.dailyCommitment?.at ?? 0) ? b : a;
+  const planCreatedDate = [a.planCreatedDate, b.planCreatedDate].filter((date): date is string => !!date).sort()[0] ?? null;
 
   return {
     erasedAt,
     cloud: a.cloud || b.cloud,
     profile: newestProfile.profile,
     profileAt: newestProfile.profileAt,
+    planCreatedDate,
     ai: newestProfile.ai,
     letter: b.letterAt > a.letterAt ? b.letter : a.letter,
     letterAt: Math.max(a.letterAt, b.letterAt),

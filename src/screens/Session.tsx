@@ -4,7 +4,8 @@ import { balanceOf, countOf, nextStake, record, type Session } from "../../share
 import { modeOf } from "../../shared/modes";
 import { CLOSING } from "../../shared/messages";
 import { MOODS, react, readMood, soundsHopeless } from "../../shared/mood";
-import type { MoodTag, Outcome } from "../../shared/types";
+import type { MoodTag, Outcome, TimeWindow } from "../../shared/types";
+import { scheduleAllowsTrading } from "../../shared/schedule";
 import { askAI } from "../ai";
 import type { Day } from "../storage";
 import { Composer } from "./Chat";
@@ -16,7 +17,7 @@ import type { SupportShareResult } from "../../shared/support";
 const NAMES: Record<Outcome, string> = { win: "Win", loss: "Loss", draw: "Empate" };
 const SUPPORT = "Mano, para tudo. Não carregues isso sozinho: liga agora a alguém de confiança. Se sentes que podes fazer mal a ti próprio, vai a um hospital ou pede a alguém que fique contigo.";
 
-export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary, history = [], today = "", supportName, onRequestSupport, dailyCommitment }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number; onDiary?: () => void; history?: Day[]; today?: string; supportName?: string; onRequestSupport?: () => Promise<SupportShareResult>; dailyCommitment?: string }) {
+export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary, history = [], today = "", supportName, onRequestSupport, dailyCommitment, windows }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number; onDiary?: () => void; history?: Day[]; today?: string; supportName?: string; onRequestSupport?: () => Promise<SupportShareResult>; dailyCommitment?: string; windows?: TimeWindow[] }) {
   const { session } = day;
   const [now, setNow] = useState(Date.now());
   const [reply, setReply] = useState("");
@@ -28,13 +29,13 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
   const [stakeText, setStakeText] = useState("");
   const [pnlText, setPnlText] = useState("");
   const wait = Math.max(0, Math.ceil((day.cooldownUntil - now) / 1000));
+  const tradingAllowed = windows === undefined || scheduleAllowsTrading(windows, new Date(now));
 
   useEffect(() => {
     setNow(Date.now());
-    if (day.cooldownUntil <= Date.now()) return;
     const timer = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(timer);
-  }, [day.cooldownUntil]);
+  }, []);
 
   const money = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: session.rules.currency }).format(n);
   const result = balanceOf(session) - session.rules.startingBalance;
@@ -44,6 +45,10 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
   const alerts = session.entries.length ? entryAlerts(session, session.entries.length - 1) : [];
 
   function tap(outcome: Outcome) {
+    if (windows !== undefined && !scheduleAllowsTrading(windows, new Date())) {
+      setReply("O horário terminou. Não registes nem inicies novas operações fora das janelas definidas.");
+      return;
+    }
     const stake = Number(stakeText.replace(",", "."));
     const pnl = Number(pnlText.replace(",", "."));
     const next = record(session, outcome, { stake: stakeText && stake > 0 ? stake : undefined, pnl: forex && pnlText && pnl >= 0 ? pnl : undefined });
@@ -133,7 +138,7 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
         <div><span>Banca</span><b>{money(balanceOf(session))}</b></div>
         <div><span>Resultado</span><b className={result < 0 ? "neg" : result > 0 ? "pos" : ""}>{result > 0 ? "+" : ""}{money(result)}</b></div>
         <div><span>Wins</span><b>{countOf(session, "win")}{session.rules.stopWins ? ` / ${session.rules.stopWins}` : ""}</b></div>
-        <div><span>Losses</span><b>{countOf(session, "loss")} / {session.rules.stopLosses}</b></div>
+        <div><span>Losses na sessão</span><b>{countOf(session, "loss")} / {session.rules.stopLosses}</b></div>
       </div>
       <table>
         <thead><tr><th>#</th><th>Entrada</th><th>Resultado</th><th>Banca</th></tr></thead>
@@ -201,8 +206,9 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
       {sos && <Sos letter={letter} onClose={() => setSos(false)} onStop={stop} />}
       <div className="section-kicker">SESSÃO AO VIVO</div>
       {dailyCommitment && <p className="commitment-reminder"><b>A regra que escolheste proteger:</b> {dailyCommitment}</p>}
-      <div className="stake">{money(nextStake(session))}</div>
-      <p className="small center">valor da próxima entrada</p>
+      {!tradingAllowed && <p className="notice risk" role="status">Janela de negociação encerrada. As ações de entrada estão bloqueadas até ao próximo horário definido.</p>}
+      <div className="stake">{tradingAllowed ? money(nextStake(session)) : "Bloqueado"}</div>
+      <p className="small center">{tradingAllowed ? "valor da próxima entrada" : "fora do horário do teu plano"}</p>
       <details className="deeper"><summary>O teu setup (confere antes de entrar)</summary><ul className="rules">{session.rules.setupRules.map((r) => <li key={r}>{r}</li>)}</ul></details>
       {companion}
       {!day.askMood && (wait > 0 ? (
@@ -212,16 +218,16 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
         </div>
       ) : (
         <div className="outcomes">
-          <button type="button" className="win" onClick={() => tap("win")}>WIN</button>
-          <button type="button" className="loss" onClick={() => tap("loss")}>LOSS</button>
-          <button type="button" onClick={() => tap("draw")}>Empate</button>
+          <button type="button" className="win" disabled={!tradingAllowed} onClick={() => tap("win")}>WIN</button>
+          <button type="button" className="loss" disabled={!tradingAllowed} onClick={() => tap("loss")}>LOSS</button>
+          <button type="button" disabled={!tradingAllowed} onClick={() => tap("draw")}>Empate</button>
         </div>
       ))}
       {!day.askMood && wait <= 0 && (
         <details className="deeper">
           <summary>Entrei com outro valor{forex ? " ou o resultado foi diferente" : ""}</summary>
-          <label className="field"><span>Valor que usei ({session.rules.currency})</span><input type="number" inputMode="decimal" min={0} value={stakeText} onChange={(e) => setStakeText(e.target.value)} placeholder={String(nextStake(session))} /></label>
-          {forex && <label className="field"><span>Resultado em valor, sem sinal ({session.rules.currency})</span><input type="number" inputMode="decimal" min={0} value={pnlText} onChange={(e) => setPnlText(e.target.value)} /></label>}
+          <label className="field"><span>Valor que usei ({session.rules.currency})</span><input type="number" inputMode="decimal" min={0} disabled={!tradingAllowed} value={stakeText} onChange={(e) => setStakeText(e.target.value)} placeholder={String(nextStake(session))} /></label>
+          {forex && <label className="field"><span>Resultado em valor, sem sinal ({session.rules.currency})</span><input type="number" inputMode="decimal" min={0} disabled={!tradingAllowed} value={pnlText} onChange={(e) => setPnlText(e.target.value)} /></label>}
           <p className="small">Preenche antes de tocar em WIN ou LOSS. Se não preencheres, uso o valor do plano. Dizer a verdade aqui é o que te protege.</p>
         </details>
       )}

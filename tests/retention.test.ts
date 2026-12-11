@@ -22,3 +22,9 @@ test("preferências mais recentes de retenção, apoio e compromisso sincronizam
   assert.equal(synced.trustedContact, null);
   assert.equal(synced.dailyCommitment?.rule, "Stop");
 });
+
+test("a sincronização conserva a data mais antiga de criação do plano", () => {
+  const local = { ...EMPTY, planCreatedDate: "2026-12-11" };
+  const remote = { ...EMPTY, planCreatedDate: "2026-12-12" };
+  assert.equal(merge(local, remote).planCreatedDate, "2026-12-11");
+});

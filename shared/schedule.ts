@@ -42,6 +42,11 @@ export function inside(ws: TimeWindow[] | undefined, now: Date): boolean {
   return ws.some((w) => toMin(w.start) <= m && m < toMin(w.end));
 }
 
+/** A trading session requires at least one configured window and an active window. */
+export function scheduleAllowsTrading(ws: TimeWindow[] | undefined, now: Date): boolean {
+  return !!ws?.length && inside(ws, now);
+}
+
 /** Próxima abertura: o próximo horário de hoje ou, se já não há, o primeiro de amanhã. */
 export function opening(ws: TimeWindow[], now: Date): { window: TimeWindow; tomorrow: boolean } | null {
   if (!ws.length) return null;

@@ -58,6 +58,15 @@ describe("ecrã de sessão", () => {
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
 
+  it("bloqueia entradas quando não existe uma janela de negociação ativa", () => {
+    const onChange = vi.fn();
+    render(<SessionScreen day={newDay()} ai={false} letter="" onChange={onChange} windows={[]} />);
+    expect(screen.getByText(/Janela de negociação encerrada/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "WIN" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "WIN" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("só abre o pedido de apoio depois do trader tocar no botão", async () => {
     const onRequestSupport = vi.fn(async () => "shared" as const);
     const day = newDay();

@@ -5,13 +5,13 @@ import { METHODS, balanceOf, breakEvenRate, kellyFraction, profileErrors, type S
 import { MODES, maxRiskOf, modeOf } from "../../shared/modes";
 import { BINARY_PAYOUT, MIN_ENTRIES, MONTH_DAYS, NIGHTS, entryCap, fromHere, hitRateInterval, lightOf, month, night, observed, simPayout, simRules, startingRate, stillMatches, summarize, truth, type Observed, type Truth } from "../../shared/night";
 import type { Profile } from "../../shared/types";
-import { methodText } from "../flows/setup";
+import { methodText } from "../../shared/setup";
 import { dateKey, type Day } from "../storage";
 import { Counts, Sky, money, pct, share, useLights } from "./Sky";
 import { DuploSky, SkySelector, type Sees } from "./Duplo";
 
 const stopsText = (p: Profile) =>
-  [`${p.stopLosses} ${p.stopLosses === 1 ? "loss" : "losses"}`, p.stopWins ? `${p.stopWins} wins` : "", p.profitTargetPct ? `meta de ${p.profitTargetPct}%` : "", p.lossLimitPct ? `perda de ${p.lossLimitPct}%` : "", p.maxEntries ? `${p.maxEntries} entradas` : ""].filter(Boolean).join(" ou ");
+  [`${p.stopLosses} ${p.stopLosses === 1 ? "loss" : "losses"} no total da sessão`, p.stopWins ? `${p.stopWins} wins` : "", p.profitTargetPct ? `meta de lucro de ${p.profitTargetPct}% da banca inicial` : "", p.lossLimitPct ? `perda acumulada de ${p.lossLimitPct}% da banca inicial desta sessão` : "", p.maxEntries ? `${p.maxEntries} entradas` : ""].filter(Boolean).join(" ou ");
 
 const TRUTH: Record<Truth, (diary: string) => string> = {
   few: (d) => (d ? `O teu diário mostra ${d}. Ainda é cedo para saber se é método ou sorte.` : "Ainda não tens entradas no diário. Cada sessão que registas aproxima-te desta resposta."),
