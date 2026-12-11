@@ -8,6 +8,7 @@ import type { Profile } from "../../shared/types";
 import { methodText } from "../flows/setup";
 import type { Day } from "../storage";
 import { Counts, Sky, money, pct, share, useLights } from "./Sky";
+import { DuploSky, SkySelector, type Sees } from "./Duplo";
 
 const stopsText = (p: Profile) =>
   [`${p.stopLosses} ${p.stopLosses === 1 ? "loss" : "losses"}`, p.stopWins ? `${p.stopWins} wins` : "", p.profitTargetPct ? `meta de ${p.profitTargetPct}%` : "", p.lossLimitPct ? `perda de ${p.lossLimitPct}%` : "", p.maxEntries ? `${p.maxEntries} entradas` : ""].filter(Boolean).join(" ou ");
@@ -32,6 +33,7 @@ export default function Night({ profile, days, bank }: { profile: Profile; days:
   const initial = startingRate(history, mode, payout);
 
   const [view, setView] = useState<"night" | "month">("night");
+  const [sees, setSees] = useState<Sees>("plan");
   const [bankText, setBankText] = useState(() => String(expectedBank(real, bank) ?? profile.startingBalance));
   const [risk, setRisk] = useState(profile.riskPct);
   const [guess, setGuess] = useState<number | null>(null);
@@ -92,10 +94,17 @@ export default function Night({ profile, days, bank }: { profile: Profile; days:
       {risk !== profile.riskPct && <p className="small">Estás só a experimentar: o teu plano continua com {pct(profile.riskPct)}.</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
-      <Sky lights={sky.lights} own="waiting" label={describe(view === "month" ? "meses" : "noites", summary)} />
-      <Counts summary={summary} currency={profile.currency} />
-      {summary && <p className="small">Em 8 de cada 10 casos acabas entre {money(summary.low, profile.currency)} e {money(summary.high, profile.currency)}.</p>}
-      {view === "month" && summary && recovering.ready && (
+      <SkySelector value={sees} onChange={setSees} />
+      {sees !== "duplo" && (
+        <>
+          {sees === "both" && <h3>O céu do plano</h3>}
+          <Sky lights={sky.lights} own="waiting" label={describe(view === "month" ? "meses" : "noites", summary)} />
+          <Counts summary={summary} currency={profile.currency} />
+        </>
+      )}
+      {sees !== "plan" && <DuploSky profile={profile} rules={usable} rate={rate} view={view} plan={summary} days={days} showPlanSummary />}
+      {sees !== "duplo" && summary && <p className="small">Em 8 de cada 10 casos acabas entre {money(summary.low, profile.currency)} e {money(summary.high, profile.currency)}.</p>}
+      {sees !== "duplo" && view === "month" && summary && recovering.ready && (
         <p className="notice risk">
           E se subisses o valor para recuperar cada loss? Com as mesmas mil sortes, a banca quebrava em <b>{share(summarize(recovering.lights).broke, NIGHTS)}</b> dos meses. Seguindo o teu plano, em <b>{share(summary.broke, summary.total)}</b>.
         </p>
@@ -133,6 +142,7 @@ export function NightPreview({ profile, days, balance, payout, cautious }: { pro
   const make = useMemo(() => (rules && !error ? (i: number) => night(rules, rate, cautious, i) : null), [rules, error, rate, cautious]);
   const sky = useLights(make);
   const summary = sky.ready ? summarize(sky.lights) : null;
+  const [sees, setSees] = useState<Sees>("plan");
 
   return (
     <div className="night-box">
@@ -144,8 +154,14 @@ export function NightPreview({ profile, days, balance, payout, cautious }: { pro
           <p className="error" role="alert">{error}</p>
         ) : (
           <>
-            <Sky lights={sky.lights} own="waiting" label={describe("noites", summary)} />
-            <Counts summary={summary} currency={profile.currency} />
+            <SkySelector value={sees} onChange={setSees} />
+            {sees !== "duplo" && (
+              <>
+                <Sky lights={sky.lights} own="waiting" label={describe("noites", summary)} />
+                <Counts summary={summary} currency={profile.currency} />
+              </>
+            )}
+            {sees !== "plan" && <DuploSky profile={profile} rules={rules} rate={rate} view="night" plan={summary} days={days} showPlanSummary />}
             <p className="small">
               Acerto simulado: {pct(rate)}.{mode === "binary" ? ` Payout de ${BINARY_PAYOUT}% na simulação${payout > 0 && payout !== BINARY_PAYOUT ? ` (a sessão usa os ${payout}% que escreveste)` : ""}.` : ""}{cautious ? " Com o travão de hoje: metade do valor e um só loss." : ""}
             </p>

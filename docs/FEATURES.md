@@ -22,6 +22,7 @@ Este catálogo descreve o que existe no código da branch `main` 0.3.0 e disting
 | Revisão semanal | Focos da semana e medida de processo | `shared/patterns.ts`, `src/screens/Progress.tsx` | Implementado |
 | Importar histórico | Print da corretora lido por IA e confirmado pelo trader | `api/history.ts`, `src/screens/Importer.tsx`, `shared/history.ts` | Implementado; não testado com IA real nem prints reais |
 | Noite 1001 | Céu de mil luzes: simula a sessão ou o mês com a banca e a gestão do trader; antes de abrir e ao vivo | `shared/night.ts`, `src/screens/Night.tsx`, `src/screens/Sky.tsx` | Implementado; testado por unidade e interface. Depende do acerto simulado; não testado com traders reais |
+| Céu Duplo | Segundo céu sobre as mesmas sortes com os hábitos do diário (subir depois de loss, passar o stop); aviso ao vivo e adesão do dia | `shared/duplo.ts`, `src/screens/Duplo.tsx` | Implementado; testado por unidade. Limiares são hipóteses, não testados com traders reais |
 | App instalável | Manifest, ícones e modo sem rede | `public/manifest.webmanifest`, `public/sw.js`, `src/main.tsx` | Implementado; testado com build de produção. Sem notificações push |
 | Planos comerciais | Apresentar níveis e funcionalidades | `shared/plans.ts`, `src/Pricing.tsx` | Apresentação; pagamentos não implementados |
 

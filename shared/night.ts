@@ -15,7 +15,7 @@ export const BINARY_PAYOUT = 85;
 export const MIN_ENTRIES = 100;
 const SEED = 1001;
 /** O mesmo critério de "banca quebrada" de `bank.ts`: sobra 20% ou menos do ponto mais alto. */
-const BROKE = 0.2;
+export const BROKE = 0.2;
 
 export type Light = "up" | "down" | "even" | "broke";
 export interface Ending {

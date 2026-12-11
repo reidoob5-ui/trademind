@@ -1,3 +1,12 @@
+## 11 de dezembro de 2026 — Céu Duplo (em revisão)
+
+- A Noite 1001 passa a desenhar-se duas vezes sobre as mesmas mil sortes: o céu do plano e o do **Duplo** (`shared/duplo.ts`), que age como o diário mostra que o trader age. Selector «Plano, Duplo, Os dois», também antes de abrir a sessão. Código determinístico, sem IA.
+- Só entram hábitos que mexem na banca por contas: subir o valor depois de um loss e passar o stop (e mais entradas por sessão). Ritmo e hora ficam só como avisos. «Passar o stop» só é conhecido por `followedPlan === false` ou por prints importados.
+- Mostra o que aprendeu em frases com a evidência e a margem (Wilson 95%), com sliders para o trader corrigir e «voltar ao medido». Hábito pessoal só liga com dados suficientes (hipóteses: 30 entradas depois de um loss, 10 stops); antes disso, Duplo genérico claramente marcado.
+- «O hábito que mais pesa»: tira um hábito de cada vez sobre a mesma sorte. Premissas à vista (acerto com margem, payout, sorteios independentes, sem custos, 90 dias, cenário amigável) e «e se o acerto cair».
+- Na sessão, depois de um loss: «Nas últimas N vezes aqui, subiste o valor K. Quem sobe aqui quebra a banca em X% das mil sortes; quem segue o plano, em Y%», só percentagens, com botão para a pausa de 1 minuto; calado perante sinais de desespero.
+- No fecho do dia: adesão ao plano, Duplo a encolher (7 dias contra 7) e boletim (previsto contra o que aconteceu). Retenção de 90 dias inalterada.
+
 ## 11 de dezembro de 2026 — só se opera no horário de trader (em revisão)
 
 - Com horários definidos no plano, fora deles não há check-in nem abertura de sessão: o ecrã mostra "O teu dia de trader ainda não começou" e o próximo horário (`inside`, `opening` em `shared/schedule.ts`). Sem horários definidos não há restrição. Uma sessão aberta que ultrapasse o horário mostra um aviso para fechar; o botão da próxima sessão fica desativado fora do horário. Diário, Evolução, Noite 1001 e Conversar continuam disponíveis.

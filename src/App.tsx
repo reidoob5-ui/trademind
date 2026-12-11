@@ -185,7 +185,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
           {sessionOpen && outside && <p className="notice risk">Saíste do teu horário de trader ({data.profile.windows!.map(label).join(" e ")}). Fecha esta sessão e não abras outra até ao próximo horário.</p>}
-          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
+          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={dateKey()} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
           {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} outside={outside} onStart={() => setStartNext(true)} />}
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia começa à meia-noite (00:00)." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>

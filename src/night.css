@@ -20,3 +20,5 @@
 .night .field input[type=range]{height:28px;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--mint)}
 .night-box{margin-top:18px}
 .night-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:12px 14px;border:1px solid #9b8cff55;border-radius:15px;background:linear-gradient(135deg,#1c1e3d,#101a2e);color:#ded9ff;font-size:13px;font-weight:600;cursor:pointer}
+.duplo{margin-top:22px}
+.duplo-live,.duplo-close{margin-top:14px}
