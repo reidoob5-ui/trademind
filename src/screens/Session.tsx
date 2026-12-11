@@ -11,17 +11,20 @@ import { Composer } from "./Chat";
 import { LiveSky } from "./Night";
 import { DayClose, LiveDuplo, isDespair } from "./Duplo";
 import Sos from "./Sos";
+import type { SupportShareResult } from "../../shared/support";
 
 const NAMES: Record<Outcome, string> = { win: "Win", loss: "Loss", draw: "Empate" };
 const SUPPORT = "Mano, para tudo. Não carregues isso sozinho: liga agora a alguém de confiança. Se sentes que podes fazer mal a ti próprio, vai a um hospital ou pede a alguém que fique contigo.";
 
-export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary, history = [], today = "" }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number; onDiary?: () => void; history?: Day[]; today?: string }) {
+export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary, history = [], today = "", supportName, onRequestSupport, dailyCommitment }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number; onDiary?: () => void; history?: Day[]; today?: string; supportName?: string; onRequestSupport?: () => Promise<SupportShareResult>; dailyCommitment?: string }) {
   const { session } = day;
   const [now, setNow] = useState(Date.now());
   const [reply, setReply] = useState("");
   const [undo, setUndo] = useState<Session | null>(null);
   const [busy, setBusy] = useState(false);
   const [sos, setSos] = useState(false);
+  const [sharingSupport, setSharingSupport] = useState(false);
+  const [supportStatus, setSupportStatus] = useState("");
   const [stakeText, setStakeText] = useState("");
   const [pnlText, setPnlText] = useState("");
   const wait = Math.max(0, Math.ceil((day.cooldownUntil - now) / 1000));
@@ -106,6 +109,24 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
   );
 
   const preview = !session.ended && !day.askMood && nextStake(session) > 0;
+  async function requestSupport() {
+    if (!onRequestSupport) return;
+    setSharingSupport(true);
+    setSupportStatus("");
+    try {
+      const result = await onRequestSupport();
+      const messages: Record<SupportShareResult, string> = {
+        shared: "Abre-se a partilha. Confirma tu o destinatário antes de enviar.",
+        copied: "Pedido copiado. Escolhe tu a pessoa e envia quando estiveres pronto.",
+        cancelled: "",
+      };
+      setSupportStatus(messages[result]);
+    } catch (error) {
+      setSupportStatus(error instanceof Error ? error.message : "Não consegui abrir a partilha. Tenta contactar a pessoa diretamente.");
+    } finally {
+      setSharingSupport(false);
+    }
+  }
   const sheet = (
     <>
       <div className="stats">
@@ -143,11 +164,19 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
         <div className="section-kicker">SESSÃO FECHADA</div>
         <h2>{closing.title}</h2>
         <p className="lead">{closing.messages[Number(day.date.slice(-2)) % closing.messages.length]}</p>
+        {dailyCommitment && <p className="commitment-reminder"><b>A regra que escolheste proteger:</b> {dailyCommitment}</p>}
         {letter && (session.ended === "stop_loss" || session.ended === "protected") && <div className="letter"><div className="section-kicker">TU, NUM DIA CALMO, ESCREVESTE:</div><p>{letter}</p></div>}
+        {supportName && onRequestSupport && ["stop_loss", "protected", "stopped_by_trader"].includes(session.ended) && (
+          <div className="notice">
+            <p>Combinaste pedir apoio a {supportName}. Não envio nada sem a tua confirmação.</p>
+            <button type="button" className="primary-button" disabled={sharingSupport} onClick={requestSupport}>{sharingSupport ? "A preparar..." : `Pedir apoio a ${supportName}`}</button>
+            {supportStatus && <p className="small" role="status">{supportStatus}</p>}
+          </div>
+        )}
         {companion}
         {sheet}
         {/* Quando a app fechou a sessão para proteger, não se oferece simulação. */}
-        {session.ended !== "protected" && <LiveSky session={session} rate={rate} />}
+        {session.ended !== "protected" && <LiveSky session={session} rate={rate} days={history} />}
         <DayClose day={day} days={history} today={today || day.date} rate={rate ?? 50} />
         <fieldset className="question">
           <legend>Todas as entradas respeitaram o teu setup?</legend>
@@ -171,6 +200,7 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
     <section className="panel">
       {sos && <Sos letter={letter} onClose={() => setSos(false)} onStop={stop} />}
       <div className="section-kicker">SESSÃO AO VIVO</div>
+      {dailyCommitment && <p className="commitment-reminder"><b>A regra que escolheste proteger:</b> {dailyCommitment}</p>}
       <div className="stake">{money(nextStake(session))}</div>
       <p className="small center">valor da próxima entrada</p>
       <details className="deeper"><summary>O teu setup (confere antes de entrar)</summary><ul className="rules">{session.rules.setupRules.map((r) => <li key={r}>{r}</li>)}</ul></details>
@@ -197,7 +227,7 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
       )}
       {sheet}
       {!day.askMood && <LiveDuplo session={session} days={history} rate={rate ?? 50} despair={isDespair(session)} onPause={() => setSos(true)} />}
-      <LiveSky session={session} rate={rate} />
+      <LiveSky session={session} rate={rate} days={history} />
       <button type="button" className="stop-button" onClick={() => setSos(true)}>SOS · estou a perder o controlo</button>
       <button type="button" className="link-button" onClick={stop}>Vou parar por hoje</button>
     </section>

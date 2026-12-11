@@ -34,7 +34,9 @@ O plano e o diário ficam no aparelho (localStorage) e, com conta, sincronizam p
 - Banca contínua (`shared/bank.ts`): a app guarda a banca de sessão para sessão. Se o trader escrever outro valor, pergunta porquê (recarga depois de perder, perda fora da app, depósito...) e responde como mentor; recarga depois de perder ou perda fora da app abrem a sessão seguinte em modo cautela. Deteta banca em risco ou quebrada e mostra a evolução. Depois de um stop, o plano fica bloqueado até ao dia seguinte.
 - Modo forex ou opções binárias (escolhido no plano), com alertas de sessão por modo, check-in rápido e revisão semanal.
 - Noite 1001 (`shared/night.ts`): mil formas possíveis de a sessão ou o mês acabar, com a banca, o modo e a gestão do trader, simuladas pelo mesmo motor das sessões. Nas binárias o payout simulado é sempre 85%; no forex usa o alvo do trader. Está numa aba própria, antes de abrir a sessão e durante a sessão. Não prevê o mercado.
-- Importar histórico por foto: precisa de conta, consentimento de IA e do Vercel AI Gateway. Sem integração com APIs de corretoras.
+- Importar histórico por CSV local (Data, Resultado/PnL e campos opcionais Hora/Entrada), sem enviar o CSV à IA nem usar credenciais de corretora; o trader revê as linhas antes de guardar. A aba Importar mantém o requisito de conta e consentimento de IA já aplicado ao fluxo de fotos; a foto também exige o Vercel AI Gateway.
+- Retenção: 90 dias por padrão; com conta e escolha explícita em «Conta & dados», até 365 dias. O histórico sincroniza pela conta; os dados locais continuam disponíveis offline.
+- Pessoa de confiança opcional: depois de um stop, o trader pode abrir a partilha de um pedido de apoio. Nada é enviado automaticamente; o nome fica guardado e o próprio trader escolhe o destinatário e confirma o envio.
 - A escolha do plano é obrigatória para entrar, mas ainda não há cobrança.
 
 ## Vercel

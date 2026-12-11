@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { balanceOf, countOf, createSession, METHODS, profileErrors, record, type Session } from "../shared/management.js";
-import { BINARY_PAYOUT, entryCap, fromHere, luck, luckRate, month, night, NIGHTS, observed, play, simRules, startingRate, stillMatches, summarize, truth } from "../shared/night.js";
+import { BINARY_PAYOUT, entryCap, fromHere, hitRateInterval, luck, luckRate, month, night, NIGHTS, observed, play, simRules, startingRate, stillMatches, summarize, truth } from "../shared/night.js";
 import type { Method, Profile } from "../shared/types.js";
 
 const binary: Profile = { mode: "binary", strategy: "price_action", indicators: "", setupRules: ["Tendência definida"], method: "fixed", currency: "AOA", startingBalance: 10_000, riskPct: 2, payoutPct: 80, stopWins: 5, stopLosses: 3, sorosLevels: 2 };
@@ -134,4 +134,11 @@ test("noite 1001: só diz acima ou abaixo do empate quando os dados chegam para 
   assert.equal(truth({ wins: 140, total: 200 }, breakEven), "above");
   assert.equal(truth({ wins: 80, total: 200 }, breakEven), "below");
   assert.equal(truth({ wins: 112, total: 200 }, breakEven), "unclear");
+});
+
+test("noite 1001: intervalo do acerto distingue estimativa da incerteza da amostra", () => {
+  const interval = hitRateInterval(60, 100);
+  assert.ok(interval);
+  assert.ok(interval.low < 0.6 && interval.high > 0.6);
+  assert.equal(hitRateInterval(0, 0), null);
 });

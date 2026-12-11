@@ -33,12 +33,12 @@ export function sanitizeTrades(raw: unknown): Trade[] {
 }
 
 /** Transforma as linhas confirmadas numa sessão já fechada, marcada como importada. */
-export function buildImportedSession(profile: Profile, trades: Trade[], startingBalance: number, date: Date): Session {
+export function buildImportedSession(profile: Profile, trades: Trade[], startingBalance: number, date: Date, source: "screenshot" | "csv" = "screenshot"): Session {
   let balance = startingBalance;
   const entries: Entry[] = trades.map((t) => {
     balance = Math.round((balance + t.pnl) * 100) / 100;
     const at = t.time ? new Date(date.getFullYear(), date.getMonth(), date.getDate(), Number(t.time.slice(0, 2)), Number(t.time.slice(3))).getTime() : undefined;
-    return { stake: t.stake ?? 0, outcome: t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "draw", pnl: t.pnl, balance, source: "screenshot", ...(at ? { at } : {}) };
+    return { stake: t.stake ?? 0, outcome: t.pnl > 0 ? "win" : t.pnl < 0 ? "loss" : "draw", pnl: t.pnl, balance, source, ...(at ? { at } : {}) };
   });
   return { rules: { ...profile, startingBalance }, entries, ended: "stopped_by_trader" };
 }

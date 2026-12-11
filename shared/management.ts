@@ -9,7 +9,7 @@ export interface Entry {
   /** Valor que o plano mandava para esta entrada. */
   planned?: number;
   /** Como a entrada chegou à app. Em falta = registada na sessão. */
-  source?: "manual" | "screenshot";
+  source?: "manual" | "screenshot" | "csv";
   outcome: Outcome;
   /** Resultado em dinheiro (negativo no loss). */
   pnl: number;

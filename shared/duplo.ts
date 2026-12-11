@@ -1,7 +1,7 @@
 import { balanceOf, createSession, nextStake, record, type Entry, type Session } from "./management.js";
 import { BROKE, MONTH_DAYS, entryCap, fromHere, lightOf, luck, simPayout, simRules, type Ending } from "./night.js";
 import { modeOf } from "./modes.js";
-import type { Profile } from "./types.js";
+import type { Profile, TradeMode } from "./types.js";
 
 /**
  * O Duplo: a Noite 1001 desenhada duas vezes sobre as MESMAS mil sortes. No primeiro céu o trader cumpre o plano;
@@ -101,14 +101,14 @@ export function stopPassed(day: DayLike): { reached: boolean; passed: boolean } 
   return { reached, passed: reached && day.followedPlan === false };
 }
 
-export function measure(days: DayLike[]): Measured {
+export function measure(days: DayLike[], mode?: TradeMode): Measured {
   let k = 0;
   let n = 0;
   const ratios: number[] = [];
   let reached = 0;
   let passed = 0;
   const counts: number[] = [];
-  for (const d of days) {
+  for (const d of mode ? days.filter((x) => modeOf(x.session.rules) === mode) : days) {
     const o = overAfterLoss(d.session);
     k += o.k;
     n += o.n;

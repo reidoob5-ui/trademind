@@ -3,7 +3,7 @@
 ## Persistência
 
 ### Estado do utilizador
-A versão 0.3.0 usa a tabela `public.user_state` para sincronizar o estado serializado do plano e do diário. O cliente local continua a ser usado como armazenamento local e experiência offline.
+A versão atual usa a tabela `public.user_state` para sincronizar o estado serializado do plano e do diário. O cliente local continua a ser usado como armazenamento local e experiência offline.
 
 ### Autenticação
 A autenticação é fornecida pelo Supabase Auth. O frontend usa a chave pública/publishable apropriada; nunca colocar `service_role` no frontend.
@@ -12,7 +12,7 @@ A autenticação é fornecida pelo Supabase Auth. O frontend usa a chave públic
 As políticas devem garantir que cada utilizador apenas lê e altera o seu próprio estado. Qualquer nova tabela com dados pessoais precisa de RLS e políticas explícitas.
 
 ## Retenção
-A migration `20261208020411_user_state_retention_90_days` e o agendamento `trademind-retention` removem registos de `user_state` cuja atualização seja anterior a 90 dias. Isto não significa que todos os dados locais ou todas as tabelas tenham a mesma política de retenção.
+O padrão de retenção é 90 dias. Com conta e escolha explícita, `historyDays: 365` estende a retenção de sessões, check-ins e banca para até um ano; `src/storage.ts` aplica a política no cliente e `supabase/retention.sql` mantém a cópia da conta até ao mesmo prazo de inatividade. Ao atualizar o produto, executar o script de retenção atualizado no SQL Editor para substituir o agendamento existente. Dados sem atividade são apagados pelo cron após o prazo aplicável.
 
 ## IA e quota
 - Endpoint: `api/coach.ts`.
@@ -27,6 +27,8 @@ A migration `20261208020411_user_state_retention_90_days` e o agendamento `trade
 - O ecrã avisa para cortar nome, e-mail e números de conta antes de enviar.
 - O texto de consentimento do plano já menciona que os prints passam pela IA.
 - O produto não pede nem guarda credenciais de corretoras.
+- A importação CSV é local: cabeçalhos aceites são Data e Resultado/PnL, com Hora e Entrada opcionais. Não chama IA nem serviços externos; as linhas são apresentadas para revisão antes de gravar.
+- O pedido de apoio guarda apenas o nome escolhido pelo utilizador e a confirmação de consentimento da pessoa. A mensagem só abre quando o utilizador toca no botão; o destinatário e o envio são confirmados fora do TradeMind. Não se recolhem telefone nem e-mail.
 
 ## Cabeçalhos e navegador
 `vercel.json` define `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` e HSTS. Falta uma Content-Security-Policy. O service worker (`public/sw.js`) nunca guarda em cache `/api` nem pedidos a outros domínios.

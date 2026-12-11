@@ -18,13 +18,15 @@ import Pricing from "./Pricing";
 import { pull, push } from "./sync";
 import Brand from "./Brand";
 import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, tradingDay, type Data, type Day } from "./storage";
+import Account from "./screens/Account";
+import { shareSupportMessage } from "../shared/support";
 import { current as windowNow, due, inside, label, opening } from "../shared/schedule";
 import Plan from "./screens/Plan";
 import Talk from "./screens/Talk";
 import { talkContext } from "../shared/talk";
 import "./app.css";
 
-const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
+const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", account: "Conta & dados", pricing: "Planos" } as const;
 
 export default function App({ userId, onSignOut }: { userId?: string; onSignOut: () => Promise<void> }) {
   const key = storageKey(userId);
@@ -127,6 +129,10 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     setEditing(false);
     setTab("today");
   };
+  const commitRule = (rule: string) => {
+    const at = Date.now();
+    setData((c) => ({ ...c, dailyCommitment: { date: dateKey(new Date(at)), rule, at } }));
+  };
   const useAI = !!userId && data.ai;
 
   const setupChat = (
@@ -170,8 +176,10 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         setupChat
       ) : tab === "plan" ? (
         <Plan locked={dayStopped} profile={data.profile} onRedo={() => setEditing(true)} onChange={(patch) => setData((c) => (c.profile ? { ...c, profile: { ...c.profile, ...patch }, profileAt: Date.now() } : c))} />
+      ) : tab === "account" ? (
+        <Account data={data} userId={userId} offline={offline} onChange={(patch) => setData((c) => ({ ...c, ...patch }))} />
       ) : tab === "night" ? (
-        <Night profile={data.profile} days={data.days} bank={data.bank} />
+        <Night profile={data.profile} days={data.days} bank={data.bank} today={dateKey()} commitment={data.dailyCommitment} onCommitment={commitRule} />
       ) : tab === "diary" ? (
         <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
@@ -179,20 +187,31 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       ) : tab === "talk" ? (
         <Talk enabled={useAI} context={talkContext(data.profile, real, data.bank)} />
       ) : tab === "import" ? (
-        <Importer profile={data.profile} canUse={useAI} onSave={(day) => { setData((c) => ({ ...c, days: [...c.days, { ...day, n: 100 + c.days.filter((x) => x.imported && x.date === day.date).length }] })); setTab("diary"); }} />
+        <Importer profile={data.profile} canUse={useAI} onSave={(imported) => {
+          const incoming = Array.isArray(imported) ? imported : [imported];
+          const dates = new Set(incoming.map((day) => day.date));
+          const collisions = data.days.some((day) => day.imported && dates.has(day.date));
+          if (collisions && !window.confirm("Já há histórico importado nestas datas. Substituir esses registos?")) return;
+          setData((current) => {
+            const days = current.days.filter((day) => !day.imported || !dates.has(day.date));
+            const additions = incoming.map((day) => ({ ...day, n: 100 + days.filter((old) => old.imported && old.date === day.date).length }));
+            return { ...current, days: [...days, ...additions] };
+          });
+          setTab("diary");
+        }} />
       ) : tab === "pricing" ? (
         <Pricing />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
           {sessionOpen && outside && <p className="notice risk">Saíste do teu horário de trader ({data.profile.windows!.map(label).join(" e ")}). Fecha esta sessão e não abras outra até ao próximo horário.</p>}
-          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={dateKey()} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
+          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={dateKey()} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} supportName={data.trustedContact?.name} onRequestSupport={data.trustedContact ? () => shareSupportMessage(data.trustedContact!.name) : undefined} dailyCommitment={data.dailyCommitment?.date === current.date ? data.dailyCommitment.rule : undefined} />
           {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} outside={outside} onStart={() => setStartNext(true)} />}
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia começa à meia-noite (00:00)." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : blocked ? (
         <OutsideHours windows={data.profile.windows!} />
       ) : fresh ? (
-        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} />} />
+        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} today={dateKey()} commitment={data.dailyCommitment} onCommitment={commitRule} />} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}

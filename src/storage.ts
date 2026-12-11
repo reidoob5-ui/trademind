@@ -6,7 +6,6 @@ import type { CheckInAnswers, CheckInResult, Feeling, Profile } from "../shared/
 /** Dados só neste aparelho, com consentimento, guardados no máximo 90 dias. */
 /** Cada conta tem os seus dados no aparelho. */
 export const storageKey = (userId?: string) => (userId ? `trademind.v2.${userId}` : "trademind.v2");
-const RETENTION_DAYS = 90;
 export const RECHECK_HOURS = { passed: 2, notToday: 4 };
 
 export interface Day {
@@ -21,7 +20,7 @@ export interface Day {
   followedPlan: boolean | null;
   startedAt: number;
   note: string;
-  /** Sessão trazida do histórico da corretora (foto). Não conta para os limites de hoje nem para a sequência. */
+  /** Sessão trazida do histórico da corretora; não conta para os limites de hoje nem para a sequência. */
   imported?: boolean;
 }
 
@@ -40,9 +39,16 @@ export interface Data {
   letterAt: number;
   /** Acertos manuais da banca entre sessões (depósitos, recargas, perdas fora da app...). */
   bank: BankEvent[];
+  /** 365 dias exige conta e escolha explícita; o padrão continua a ser 90 dias. */
+  historyDays: 90 | 365;
+  historyRetentionAt: number;
+  /** Só guardamos o nome; o destinatário é escolhido no diálogo nativo de partilha. */
+  trustedContact: { name: string; consentedAt: number } | null;
+  trustedContactAt: number;
+  dailyCommitment: { date: string; rule: string; at: number } | null;
 }
 
-export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0, bank: [] };
+export const EMPTY: Data = { profile: null, check: null, days: [], checks: [], cloud: false, profileAt: 0, erasedAt: 0, ai: false, letter: "", letterAt: 0, bank: [], historyDays: 90, historyRetentionAt: 0, trustedContact: null, trustedContactAt: 0, dailyCommitment: null };
 
 /** O dia em que a sessão começou. */
 export const tradingDay = (d: Pick<Day, "startedAt" | "date">): string => (d.startedAt ? dateKey(new Date(d.startedAt)) : d.date);
@@ -58,8 +64,10 @@ export function dateKey(real = new Date()): string {
 }
 
 export function prune(data: Data): Data {
-  const oldest = dateKey(new Date(Date.now() - RETENTION_DAYS * 86_400_000));
-  return { ...data, days: data.days.filter((d) => d.date >= oldest), checks: data.checks.filter((c) => c.date >= oldest), bank: data.bank.filter((e) => e.at >= Date.now() - RETENTION_DAYS * 86_400_000) };
+  const retentionDays = data.cloud && data.historyDays === 365 ? 365 : 90;
+  const cutoff = Date.now() - retentionDays * 86_400_000;
+  const oldest = dateKey(new Date(cutoff));
+  return { ...data, days: data.days.filter((d) => d.date >= oldest), checks: data.checks.filter((c) => c.date >= oldest), bank: data.bank.filter((e) => e.at >= cutoff) };
 }
 
 export function load(key: string): Data {
@@ -72,7 +80,7 @@ export function load(key: string): Data {
 
 export function save(key: string, data: Data): void {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(key, JSON.stringify(prune(data)));
   } catch {
     /* sem armazenamento: a app continua a funcionar em memória */
   }
