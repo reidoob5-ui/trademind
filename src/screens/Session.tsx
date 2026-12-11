@@ -14,7 +14,7 @@ import Sos from "./Sos";
 const NAMES: Record<Outcome, string> = { win: "Win", loss: "Loss", draw: "Empate" };
 const SUPPORT = "Mano, para tudo. Não carregues isso sozinho: liga agora a alguém de confiança. Se sentes que podes fazer mal a ti próprio, vai a um hospital ou pede a alguém que fique contigo.";
 
-export default function SessionScreen({ day, ai, letter, onChange, rate }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number }) {
+export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number; onDiary?: () => void }) {
   const { session } = day;
   const [now, setNow] = useState(Date.now());
   const [reply, setReply] = useState("");
@@ -157,6 +157,8 @@ export default function SessionScreen({ day, ai, letter, onChange, rate }: { day
         <p className="small">O que levas de hoje?</p>
         {day.note && <p className="bubble me">{day.note}</p>}
         <Composer onSend={(t) => onChange({ ...day, note: day.note ? `${day.note} ${t}` : t })} placeholder="Fala ou escreve" />
+        <p className="notice">Esta sessão já está guardada no Diário. O dia de trading muda às 04:00; a partir daí podes fazer um novo check-in.</p>
+        {onDiary && <button type="button" className="primary-button" onClick={onDiary}>Ver no Diário</button>}
       </section>
     );
   }

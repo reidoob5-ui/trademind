@@ -17,7 +17,7 @@ import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
 import { pull, push } from "./sync";
 import Brand from "./Brand";
-import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, type Data, type Day } from "./storage";
+import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, tradingDay, type Data, type Day } from "./storage";
 import { current as windowNow, due, label } from "../shared/schedule";
 import Plan from "./screens/Plan";
 import Talk from "./screens/Talk";
@@ -56,7 +56,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
     return () => clearInterval(timer);
   }, []);
 
-  const todays = data.days.filter((d) => d.date === dateKey() && !d.imported);
+  const todays = data.days.filter((d) => !d.imported && tradingDay(d) === dateKey());
   const current = todays[todays.length - 1];
   const sessionOpen = !!current && !current.session.ended;
   const limit = data.profile?.sessionsPerDay ?? 1;
@@ -181,9 +181,9 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
         <Pricing />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
-          <SessionScreen key={dayId(current)} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
+          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
           {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} onStart={() => setStartNext(true)} />}
-          {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. A próxima sessão abre amanhã." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
+          {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia de trading começa às 04:00." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : fresh ? (
         <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} />} />
