@@ -1,3 +1,7 @@
+## 11 de dezembro de 2026 — microfone manual e leitor só por mensagem (em revisão)
+
+- O microfone volta a ouvir só quando o trader toca, uma resposta de cada vez (retirada a automação). O leitor "Ouvir a conversa" foi retirado: ficam o botão de áudio em cada mensagem e, no topo, o botão "Falar" do modo conversa por voz.
+
 ## 10 de dezembro de 2026 — modo conversa por voz (em revisão)
 
 - Botão "Falar" no chat guiado e na aba Conversar: a app lê cada pergunta, abre o microfone sozinha e ouve a resposta. Neste modo só aparecem as mensagens e um microfone grande, sem caixa de escrita nem opções (as opções são ditas em voz). "Terminar" volta ao modo normal. Usa as vozes do navegador. Se o microfone for negado, sai do modo sozinho.

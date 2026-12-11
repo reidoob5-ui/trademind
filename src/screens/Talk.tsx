@@ -3,7 +3,7 @@ import { MessageCircle } from "lucide-react";
 import { soundsHopeless } from "../../shared/mood";
 import { TALK_STARTERS, TALK_SUPPORT } from "../../shared/talk";
 import { aiFailureMessage, askAI, type Message } from "../ai";
-import { MessageAudio, PlayerBar, VoiceStage, VoiceStart, useVoiceMode, usePlayer } from "../player";
+import { MessageAudio, VoiceStage, VoiceStart, useVoiceMode, usePlayer } from "../player";
 import { Composer } from "./Chat";
 
 const OPENING = "Aqui não há sessão nem gráfico. Podes falar do que quiseres: uma perda que ficou, vontade de recuperar, nervosismo, ou só pensar alto antes de operar. Eu ouço.";
@@ -59,7 +59,6 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
     <section className="panel chat">
       <div className="chat-head">
         <div className="section-kicker">CONVERSAR · LIVRE</div>
-        {!talking && <PlayerBar player={player} empty={false} />}
         {!talking && <VoiceStart onStart={() => { player.stop(); setTalking(true); }} />}
       </div>
       <div className="bubbles" aria-live="polite" ref={log}>
@@ -82,7 +81,7 @@ export default function Talk({ enabled, context }: { enabled: boolean; context: 
           {TALK_STARTERS.map((s) => <button type="button" key={s} onClick={() => send(s)}><MessageCircle size={15} /><span>{s}</span></button>)}
         </div>
       )}
-      {talking ? <VoiceStage status={voice.status} listening={voice.listening} onExit={() => setTalking(false)} /> : <Composer ready={!busy} onSend={send} placeholder="Escreve ou fala à vontade..." />}
+      {talking ? <VoiceStage status={voice.status} listening={voice.listening} onExit={() => setTalking(false)} /> : <Composer onSend={send} placeholder="Escreve ou fala à vontade..." />}
       <p className="fineprint">Conversa com IA: o texto é enviado ao serviço de IA para responder e não fica guardado depois de saíres. Não dou sinais nem promessas de lucro, e as contas da banca são feitas pela app.</p>
     </section>
   );

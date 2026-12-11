@@ -36,17 +36,6 @@ export function speak(text: string, onEnd?: () => void): void {
   window.speechSynthesis.speak(utterance);
 }
 
-/** Espera que a app acabe de falar, para o microfone não ouvir a própria voz. Devolve o cancelamento. */
-export function whenSilent(callback: () => void): () => void {
-  let timer: ReturnType<typeof setTimeout>;
-  const check = () => {
-    if ("speechSynthesis" in window && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) timer = setTimeout(check, 250);
-    else callback();
-  };
-  timer = setTimeout(check, 0);
-  return () => clearTimeout(timer);
-}
-
 export const canSpeak = "speechSynthesis" in window;
 export function stopSpeaking(): void {
   if (canSpeak) window.speechSynthesis.cancel();

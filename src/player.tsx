@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Mic, Pause, Play, Square, Volume2, X } from "lucide-react";
+import { Mic, Square, Volume2, X } from "lucide-react";
 import { canListen, canSpeak, listen, speak, stopSpeaking } from "./voice";
 
-type Mode = "idle" | "all" | "one" | "paused";
+type Mode = "idle" | "one";
 
-/** Leitor das mensagens do companheiro: uma a uma ou a conversa toda, sempre por toque (nunca automático). */
+/** Leitor de uma mensagem do companheiro de cada vez, sempre por toque (nunca automático). */
 export function usePlayer(texts: string[]) {
   const [index, setIndex] = useState(-1);
   const [mode, setMode] = useState<Mode>("idle");
@@ -13,44 +13,16 @@ export function usePlayer(texts: string[]) {
   list.current = texts;
 
   const finish = () => { setIndex(-1); setMode("idle"); };
-  const run = (i: number, chain: boolean) => {
-    const mine = ++token.current;
-    if (i >= list.current.length) return finish();
-    setIndex(i);
-    setMode(chain ? "all" : "one");
-    speak(list.current[i], () => {
-      if (token.current !== mine) return;
-      if (chain) run(i + 1, true);
-      else finish();
-    });
-  };
   const stop = () => { token.current++; stopSpeaking(); finish(); };
+  const run = (i: number) => {
+    const mine = ++token.current;
+    setIndex(i);
+    setMode("one");
+    speak(list.current[i], () => { if (token.current === mine) finish(); });
+  };
   useEffect(() => () => { token.current++; stopSpeaking(); }, []);
 
-  return {
-    index,
-    mode,
-    playAll: () => run(Math.max(0, index), true),
-    pause: () => { token.current++; stopSpeaking(); setMode("paused"); },
-    resume: () => run(Math.max(0, index), true),
-    playOne: (i: number) => (mode === "one" && index === i ? stop() : run(i, false)),
-    stop,
-  };
-}
-
-export function PlayerBar({ player, empty }: { player: ReturnType<typeof usePlayer>; empty: boolean }) {
-  if (!canSpeak) return null;
-  const { mode } = player;
-  return (
-    <div className="player" role="group" aria-label="Leitor da conversa">
-      {mode === "all" ? (
-        <button type="button" onClick={player.pause}><Pause size={16} /><span>Pausar</span></button>
-      ) : (
-        <button type="button" disabled={empty} onClick={mode === "paused" ? player.resume : player.playAll}><Play size={16} /><span>{mode === "paused" ? "Continuar" : "Ouvir a conversa"}</span></button>
-      )}
-      {mode !== "idle" && <button type="button" onClick={player.stop} aria-label="Parar leitura"><Square size={15} /></button>}
-    </div>
-  );
+  return { index, mode, playOne: (i: number) => (mode === "one" && index === i ? stop() : run(i)), stop };
 }
 
 export function MessageAudio({ active, onClick }: { active: boolean; onClick: () => void }) {
