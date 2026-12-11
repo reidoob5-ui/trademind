@@ -121,7 +121,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (!withinQuota) return res.status(429).json({ error: "quota" });
 
-  const token = process.env.AI_GATEWAY_API_KEY ?? process.env.VERCEL_OIDC_TOKEN;
+  // Em produção o token OIDC chega no cabeçalho do pedido; a variável de ambiente só serve em local.
+  const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined) ?? process.env.VERCEL_OIDC_TOKEN;
   if (!token) {
     console.error("ai-gateway-token-missing", { requestId: req.headers["x-vercel-id"] });
     return res.status(503).json({ error: "ai_unconfigured" });

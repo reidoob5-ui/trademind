@@ -8,12 +8,13 @@ import type { MoodTag, Outcome } from "../../shared/types";
 import { askAI } from "../ai";
 import type { Day } from "../storage";
 import { Composer } from "./Chat";
+import { LiveSky } from "./Night";
 import Sos from "./Sos";
 
 const NAMES: Record<Outcome, string> = { win: "Win", loss: "Loss", draw: "Empate" };
 const SUPPORT = "Mano, para tudo. Não carregues isso sozinho: liga agora a alguém de confiança. Se sentes que podes fazer mal a ti próprio, vai a um hospital ou pede a alguém que fique contigo.";
 
-export default function SessionScreen({ day, ai, letter, onChange }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void }) {
+export default function SessionScreen({ day, ai, letter, onChange, rate }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number }) {
   const { session } = day;
   const [now, setNow] = useState(Date.now());
   const [reply, setReply] = useState("");
@@ -144,6 +145,8 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
         {letter && (session.ended === "stop_loss" || session.ended === "protected") && <div className="letter"><div className="section-kicker">TU, NUM DIA CALMO, ESCREVESTE:</div><p>{letter}</p></div>}
         {companion}
         {sheet}
+        {/* Quando a app fechou a sessão para proteger, não se oferece simulação. */}
+        {session.ended !== "protected" && <LiveSky session={session} rate={rate} />}
         <fieldset className="question">
           <legend>Todas as entradas respeitaram o teu setup?</legend>
           <div className="chips">
@@ -189,6 +192,7 @@ export default function SessionScreen({ day, ai, letter, onChange }: { day: Day;
         </details>
       )}
       {sheet}
+      <LiveSky session={session} rate={rate} />
       <button type="button" className="stop-button" onClick={() => setSos(true)}>SOS · estou a perder o controlo</button>
       <button type="button" className="link-button" onClick={stop}>Vou parar por hoje</button>
     </section>

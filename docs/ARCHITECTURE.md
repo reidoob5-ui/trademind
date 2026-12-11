@@ -39,6 +39,16 @@
 - `api/history.ts` lê um print com o AI Gateway e devolve uma proposta validada por `shared/history.ts`. O trader confirma no ecrã antes de qualquer gravação.
 - Não há integração com APIs de corretoras. Todas as operações entram por registo manual (WIN/LOSS) ou por print confirmado.
 
+## Noite 1001
+
+- `shared/night.ts` simula com `createSession` e `record`, o motor das sessões reais. Uma gestão nova entra na simulação sem código extra.
+- Cada luz tem uma sorte fixa (semente 1001): mudar a entrada, a banca ou o acerto não troca os sorteios.
+- Payout simulado: 85% nas binárias; no forex, o alvo do trader. As sessões reais continuam a usar o retorno que o trader escreve.
+- Acerto de partida: o do diário, no mesmo modo, a partir de 100 entradas; antes disso a sorte (50% nas binárias, 100/(100+alvo) no forex).
+- Mês: 20 dias, `sessionsPerDay` sessões, um stop loss fecha o dia; banca quebrada quando sobra 20% ou menos do ponto mais alto.
+- O aviso sobre aumentar para recuperar só aparece na vista do mês e só mostra a percentagem de bancas quebradas, nunca valores (guardrail 11).
+- Calcula-se no aparelho, aos bocados. Nada é enviado nem guardado, e a IA não participa.
+
 ## Princípios obrigatórios
 
 - A IA pode conversar, resumir e apoiar reflexão; não pode substituir regras determinísticas de segurança.
