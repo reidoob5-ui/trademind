@@ -1,12 +1,12 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { imageKind, sanitizeTrades } from "../shared/history.js";
 import { allowed } from "./_lib.js";
+import { aiTarget } from "./_ai.js";
 
 /**
  * Lê um print do histórico da corretora e devolve as operações visíveis.
  * Nada é guardado no servidor. O resultado é só uma proposta: o trader confirma cada linha no ecrã.
  */
-const MODEL = "anthropic/claude-haiku-5.5";
 const MAX_IMAGE_CHARS = 3_000_000;
 
 const PROMPT = `Recebes uma captura de ecrã do histórico de operações de uma corretora (opções binárias ou forex).
@@ -32,12 +32,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!quota.ok) return res.status(401).json({ error: "auth" });
   if ((await quota.json()) !== true) return res.status(429).json({ error: "quota" });
 
-  const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined);
-  const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+  const target = aiTarget(req, true);
+  if (!target) return res.status(503).json({ error: "ai_unconfigured" });
+  const response = await fetch(target.url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${target.token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: MODEL,
+      model: target.model,
       max_tokens: 2500,
       messages: [{ role: "system", content: PROMPT }, { role: "user", content: [{ type: "text", text: "Extrai as operações deste histórico." }, { type: "image_url", image_url: { url: image } }] }],
       tools: [{ type: "function", function: { name: "registar", parameters: { type: "object", properties: { unreadable: { type: "boolean" }, trades: { type: "array", items: { type: "object", properties: { pnl: { type: "number" }, stake: { type: "number" }, time: { type: "string" } }, required: ["pnl"] } } }, required: ["trades", "unreadable"] } } }],
