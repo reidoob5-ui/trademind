@@ -2,7 +2,7 @@ import { FEELINGS } from "../../shared/checkin";
 import { balanceOf } from "../../shared/management";
 import { dayId, streak, type Day } from "../storage";
 
-export default function Diary({ days, onErase }: { days: Day[]; onErase: () => void }) {
+export default function Diary({ days, onErase, limited = false }: { days: Day[]; onErase: () => void; limited?: boolean }) {
   const broken = days.filter((d) => d.followedPlan === false);
   const counts = new Map<string, number>();
   for (const d of broken) counts.set(FEELINGS[d.feeling], (counts.get(FEELINGS[d.feeling]) ?? 0) + 1);
@@ -12,6 +12,7 @@ export default function Diary({ days, onErase }: { days: Day[]; onErase: () => v
     <section className="panel">
       <div className="section-kicker">DIÁRIO</div>
       <h2>A tua disciplina</h2>
+      {limited && <p className="notice">No plano Básico vês os últimos 7 dias. O resto continua guardado e volta quando passares ao Profissional.</p>}
       <div className="stats">
         <div><span>Dias seguidos no plano</span><b>{streak(days)}</b></div>
         <div><span>Sessões</span><b>{days.length}</b></div>

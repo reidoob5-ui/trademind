@@ -22,3 +22,6 @@
 .night-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:12px 14px;border:1px solid #9b8cff55;border-radius:15px;background:linear-gradient(135deg,#1c1e3d,#101a2e);color:#ded9ff;font-size:13px;font-weight:600;cursor:pointer}
 .duplo{margin-top:22px}
 .duplo-live,.duplo-close{margin-top:14px}
+.tab-need{font-size:.68em;opacity:.6;font-weight:500}
+.admin-user{padding:14px 0;border-top:1px solid var(--line,#ffffff1a)}
+.admin-user h3{margin:0 0 4px;font-size:15px;word-break:break-all}

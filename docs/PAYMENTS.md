@@ -27,3 +27,20 @@ Paddle: `PADDLE_WEBHOOK_SECRET`, `PADDLE_PRICE_BASIC`, `PADDLE_PRICE_PROFESSIONA
 - Paddle: a conta tem de ser aprovada (verificação do negócio). Testar primeiro em `sandbox`.
 - Termos de uso, política de privacidade, reembolso e cancelamento (docs/PRICING.md) antes de cobrar a sério.
 - As funcionalidades ainda não estão separadas por plano: o pagamento regista o plano, mas a app não bloqueia nada por plano.
+
+## Planos e acesso (SaaS de subscrição)
+
+Regras em `shared/access.ts` (testadas). Só se aplicam com `VITE_ENFORCE_PLANS=1` na Vercel; sem isso, tudo fica aberto como até agora.
+
+| Plano | O que abre |
+|---|---|
+| Teste (conta nova, 7 dias) | Tudo do Básico |
+| Básico | Check-in, veredicto, alertas, sessão, Meu plano, Diário dos últimos 7 dias |
+| Profissional | + Diário completo, Evolução, Noite 1001, Importar prints |
+| Premium | + Céu Duplo (selector, aviso ao vivo, fecho do dia) e Conversar com a IA |
+
+Sem plano nem teste: só «Planos» e pagar (uma sessão já aberta pode ser terminada). Os alertas de segurança e o SOS nunca ficam atrás de plano. Os serviços de IA são barrados também no servidor (`allowed` em `api/coach.ts` e `api/history.ts`, resposta 402); o resto é interface, e os dados continuam no aparelho do utilizador.
+
+## Painel de admin
+
+Separador «Admin», visível só para os emails em `ADMIN_EMAILS` (servidor, separados por vírgulas, email confirmado). `api/admin.ts` mostra email, plano e validade, últimos pagamentos, uso da IA de hoje; permite dar dias de um plano, retirar o plano, bloquear e desbloquear. Nunca lê o diário, as emoções nem o plano de trading (guardrail 9). Cada ação grava em `admin_log` (migração `20261212010000_admin_log.sql`). Antes de ligar `VITE_ENFORCE_PLANS`, dá a ti e a quem já usa a app o plano que quiseres pelo painel, porque as contas antigas já passaram dos 7 dias de teste.

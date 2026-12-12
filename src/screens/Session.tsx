@@ -15,7 +15,7 @@ import Sos from "./Sos";
 const NAMES: Record<Outcome, string> = { win: "Win", loss: "Loss", draw: "Empate" };
 const SUPPORT = "Mano, para tudo. Não carregues isso sozinho: liga agora a alguém de confiança. Se sentes que podes fazer mal a ti próprio, vai a um hospital ou pede a alguém que fique contigo.";
 
-export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary, history = [], today = "" }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number; onDiary?: () => void; history?: Day[]; today?: string }) {
+export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary, history = [], today = "", duplo = true }: { day: Day; ai: boolean; letter: string; onChange: (d: Day) => void; rate?: number; onDiary?: () => void; history?: Day[]; today?: string; duplo?: boolean }) {
   const { session } = day;
   const [now, setNow] = useState(Date.now());
   const [reply, setReply] = useState("");
@@ -148,7 +148,7 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
         {sheet}
         {/* Quando a app fechou a sessão para proteger, não se oferece simulação. */}
         {session.ended !== "protected" && <LiveSky session={session} rate={rate} />}
-        <DayClose day={day} days={history} today={today || day.date} rate={rate ?? 50} />
+        {duplo && <DayClose day={day} days={history} today={today || day.date} rate={rate ?? 50} />}
         <fieldset className="question">
           <legend>Todas as entradas respeitaram o teu setup?</legend>
           <div className="chips">
@@ -196,7 +196,7 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
         </details>
       )}
       {sheet}
-      {!day.askMood && <LiveDuplo session={session} days={history} rate={rate ?? 50} despair={isDespair(session)} onPause={() => setSos(true)} />}
+      {duplo && !day.askMood && <LiveDuplo session={session} days={history} rate={rate ?? 50} despair={isDespair(session)} onPause={() => setSos(true)} />}
       <LiveSky session={session} rate={rate} />
       <button type="button" className="stop-button" onClick={() => setSos(true)}>SOS · estou a perder o controlo</button>
       <button type="button" className="link-button" onClick={stop}>Vou parar por hoje</button>

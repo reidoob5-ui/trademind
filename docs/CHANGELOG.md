@@ -1,3 +1,8 @@
+## 12 de dezembro de 2026 — Painel de admin e funcionalidades por plano (em revisão)
+
+- Funcionalidades por plano (`shared/access.ts`): teste de 7 dias com o Básico; Básico, Profissional e Premium abrem o que a tabela de docs/PAYMENTS.md diz; sem plano, só pagar. Separadores com a etiqueta do plano que precisam e um painel «Fora do teu plano». IA barrada também no servidor (402). Só se aplica com `VITE_ENFORCE_PLANS=1`.
+- Painel de admin (`api/admin.ts`, `src/screens/Admin.tsx`) para os emails em `ADMIN_EMAILS`: contas, plano e validade, pagamentos, uso da IA, dar/retirar plano, bloquear. Só dados da conta; ações em `admin_log`.
+
 ## 12 de dezembro de 2026 — Pagamentos: Multicaixa Express (AppyPay) e cartão (Paddle) (em revisão)
 
 - Aba **Planos** com «Ativar um plano»: em Angola, pedido por Multicaixa Express (30 dias de cada vez, sem renovação automática); fora de Angola, cartão pelo Paddle. Preço em kwanzas calculado no servidor.

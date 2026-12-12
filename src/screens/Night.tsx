@@ -24,7 +24,7 @@ const describe = (what: string, s: ReturnType<typeof summarize> | null) =>
   s ? `Mil ${what} possíveis: ${share(s.up, s.total)} acabam a ganhar, ${share(s.down, s.total)} a perder e ${share(s.broke, s.total)} com a banca quebrada.` : "A acender o céu";
 
 /** A aba Noite 1001: o céu do trader, com a banca, o modo e a gestão dele. */
-export default function Night({ profile, days, bank }: { profile: Profile; days: Day[]; bank: BankEvent[] }) {
+export default function Night({ profile, days, bank, duplo = true }: { profile: Profile; days: Day[]; bank: BankEvent[]; duplo?: boolean }) {
   const mode = modeOf(profile);
   const real = days.filter((d) => !d.imported);
   const lastSameMode = [...real].reverse().find((d) => modeOf(d.session.rules) === mode);
@@ -94,7 +94,7 @@ export default function Night({ profile, days, bank }: { profile: Profile; days:
       {risk !== profile.riskPct && <p className="small">Estás só a experimentar: o teu plano continua com {pct(profile.riskPct)}.</p>}
       {error && <p className="error" role="alert">{error}</p>}
 
-      <SkySelector value={sees} onChange={setSees} />
+      {duplo ? <SkySelector value={sees} onChange={setSees} /> : <p className="small">O Céu Duplo (o segundo céu, com os teus hábitos) está no plano Premium.</p>}
       {sees !== "duplo" && (
         <>
           {sees === "both" && <h3>O céu do plano</h3>}
@@ -131,7 +131,7 @@ function Opener({ open, onToggle, children }: { open: boolean; onToggle: () => v
 }
 
 /** Antes de abrir a sessão: as mil noites com a banca que o trader acabou de escrever e o travão de hoje. */
-export function NightPreview({ profile, days, balance, payout, cautious }: { profile: Profile; days: Day[]; balance: number; payout: number; cautious: boolean }) {
+export function NightPreview({ profile, days, balance, payout, cautious, duplo = true }: { profile: Profile; days: Day[]; balance: number; payout: number; cautious: boolean; duplo?: boolean }) {
   const [open, setOpen] = useState(false);
   const mode = modeOf(profile);
   const typed = payout > 0 ? payout : profile.payoutPct;
@@ -154,7 +154,7 @@ export function NightPreview({ profile, days, balance, payout, cautious }: { pro
           <p className="error" role="alert">{error}</p>
         ) : (
           <>
-            <SkySelector value={sees} onChange={setSees} />
+            {duplo && <SkySelector value={sees} onChange={setSees} />}
             {sees !== "duplo" && (
               <>
                 <Sky lights={sky.lights} own="waiting" label={describe("noites", summary)} />

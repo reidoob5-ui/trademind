@@ -16,6 +16,10 @@ import Progress from "./screens/Progress";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
 import Checkout from "./Checkout";
+import Locked from "./Locked";
+import Admin from "./screens/Admin";
+import { useAccess } from "./useAccess";
+import { BASIC_HISTORY_DAYS, FEATURE_PLAN, can, type Feature } from "../shared/access";
 import { pull, push } from "./sync";
 import Brand from "./Brand";
 import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, tradingDay, type Data, type Day } from "./storage";
@@ -25,10 +29,14 @@ import Talk from "./screens/Talk";
 import { talkContext } from "../shared/talk";
 import "./app.css";
 
-const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
+const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos", admin: "Admin" } as const;
+/** Separador → funcionalidade que o plano tem de incluir. */
+const NEEDS: Partial<Record<keyof typeof TABS, Feature>> = { night: "night", diary: "diary", progress: "progress", talk: "talk", import: "import", plan: "plan" };
 
-export default function App({ userId, email, onSignOut }: { userId?: string; email?: string; onSignOut: () => Promise<void> }) {
+export default function App({ userId, email, createdAt, onSignOut }: { userId?: string; email?: string; createdAt?: string; onSignOut: () => Promise<void> }) {
   const key = storageKey(userId);
+  const { access, admin, refresh } = useAccess(userId, createdAt);
+  const has = (f: Feature) => !access || can(access, f);
   const [data, setData] = useState<Data>(() => load(key));
   const [tab, setTab] = useState<keyof typeof TABS>("today");
   const [editing, setEditing] = useState(false);
@@ -57,6 +65,10 @@ export default function App({ userId, email, onSignOut }: { userId?: string; ema
     return () => clearInterval(timer);
   }, []);
 
+  const sessionOpenNow = data.days.some((d) => !d.imported && !d.session.ended && tradingDay(d) === dateKey());
+  const lockedNeed = (() => { const n = NEEDS[tab]; return n && !has(n) ? n : null; })();
+  const todayLocked = !!access && !can(access, "today") && !sessionOpenNow;
+  const sinceKey = dateKey(new Date(Date.now() - BASIC_HISTORY_DAYS * 86_400_000));
   const todays = data.days.filter((d) => !d.imported && tradingDay(d) === dateKey());
   const current = todays[todays.length - 1];
   const sessionOpen = !!current && !current.session.ended;
@@ -161,20 +173,23 @@ export default function App({ userId, email, onSignOut }: { userId?: string; ema
       </nav>
       {data.profile && (
         <div className="tabs">
-          {Object.entries(TABS).map(([k, label]) => (
-            <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{label}</button>
-          ))}
+          {Object.entries(TABS).filter(([k]) => k !== "admin" || admin).map(([k, label]) => {
+            const need = NEEDS[k as keyof typeof TABS];
+            return <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{label}{need && !has(need) && <small className="tab-need"> · {({ basic: "Básico", professional: "Pro", premium: "Premium" } as const)[FEATURE_PLAN[need]]}</small>}</button>;
+          })}
         </div>
       )}
 
       {!data.profile || editing ? (
         setupChat
+      ) : lockedNeed ? (
+        <Locked need={FEATURE_PLAN[lockedNeed]} access={access!} onPlans={() => setTab("pricing")} />
       ) : tab === "plan" ? (
         <Plan locked={dayStopped} profile={data.profile} onRedo={() => setEditing(true)} onChange={(patch) => setData((c) => (c.profile ? { ...c, profile: { ...c.profile, ...patch }, profileAt: Date.now() } : c))} />
       ) : tab === "night" ? (
-        <Night profile={data.profile} days={data.days} bank={data.bank} />
+        <Night profile={data.profile} days={data.days} bank={data.bank} duplo={has("duplo")} />
       ) : tab === "diary" ? (
-        <Diary days={data.days} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
+        <Diary days={has("progress") ? data.days : data.days.filter((d) => d.date >= sinceKey)} limited={!has("progress")} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
         <Progress checks={data.checks} days={data.days} bank={data.bank} letter={data.letter} onLetter={(letter) => setData((c) => ({ ...c, letter, letterAt: Date.now() }))} />
       ) : tab === "talk" ? (
@@ -182,18 +197,22 @@ export default function App({ userId, email, onSignOut }: { userId?: string; ema
       ) : tab === "import" ? (
         <Importer profile={data.profile} canUse={useAI} onSave={(day) => { setData((c) => ({ ...c, days: [...c.days, { ...day, n: 100 + c.days.filter((x) => x.imported && x.date === day.date).length }] })); setTab("diary"); }} />
       ) : tab === "pricing" ? (
-        <>{userId && <Checkout userId={userId} email={email} />}<Pricing /></>
+        <>{userId && <Checkout userId={userId} email={email} onPaid={refresh} />}<Pricing /></>
+      ) : tab === "admin" && admin ? (
+        <Admin />
+      ) : todayLocked ? (
+        <Locked need="basic" access={access!} onPlans={() => setTab("pricing")} />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
           {sessionOpen && outside && <p className="notice risk">Saíste do teu horário de trader ({data.profile.windows!.map(label).join(" e ")}). Fecha esta sessão e não abras outra até ao próximo horário.</p>}
-          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={dateKey()} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
+          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={dateKey()} duplo={has("duplo")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
           {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} outside={outside} onStart={() => setStartNext(true)} />}
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia começa à meia-noite (00:00)." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : blocked ? (
         <OutsideHours windows={data.profile.windows!} />
       ) : fresh ? (
-        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} />} />
+        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} duplo={has("duplo")} />} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { imageKind, sanitizeTrades } from "../shared/history.js";
+import { allowed } from "./_lib.js";
 
 /**
  * Lê um print do histórico da corretora e devolve as operações visíveis.
@@ -22,6 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const auth = req.headers.authorization;
   if (!url || !key || !auth) return res.status(401).json({ error: "auth" });
 
+  if (!(await allowed(req, res, "import"))) return;
   const image = (req.body as { image?: unknown })?.image;
   if (!imageKind(image, MAX_IMAGE_CHARS)) return res.status(400).json({ error: "image" });
 

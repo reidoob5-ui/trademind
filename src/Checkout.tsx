@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PLANS, type PlanId } from "../shared/plans";
 import { supabase } from "./lib/supabase";
+import { api } from "./useAccess";
 
 /**
  * Pagamentos. Angola: Multicaixa Express, 30 dias de cada vez. Estrangeiros: cartão pelo Paddle (subscrição mensal).
@@ -12,16 +13,11 @@ const PADDLE = { token: env.VITE_PADDLE_CLIENT_TOKEN, env: env.VITE_PADDLE_ENV =
 interface Sub { plan: string; status: string; provider: string | null; current_period_end: string | null }
 type Paddle = { Initialize: (o: { token: string; eventCallback?: (e: { name?: string }) => void }) => void; Environment: { set: (e: string) => void }; Checkout: { open: (o: unknown) => void } };
 
-async function call(body: object): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
-  const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
-  if (!data.session) return { ok: false, status: 401, json: {} };
-  const r = await fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` }, body: JSON.stringify(body) });
-  return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, unknown> };
-}
+const call = (body: object) => api("/api/pay", body);
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" }) : "");
 
-export default function Checkout({ userId, email }: { userId: string; email?: string }) {
+export default function Checkout({ userId, email, onPaid }: { userId: string; email?: string; onPaid?: () => void }) {
   const [plan, setPlan] = useState<PlanId>("professional");
   const [sub, setSub] = useState<Sub | null>(null);
   const [phone, setPhone] = useState("");
@@ -62,7 +58,7 @@ export default function Checkout({ userId, email }: { userId: string; email?: st
       tries++;
       const s = await call({ action: "status", paymentId: id });
       const st = s.json.status;
-      if (st === "paid") { clearInterval(timer.current); setBusy(false); setMessage("Pagamento recebido. O teu plano já está ativo por 30 dias."); void load(); }
+      if (st === "paid") { clearInterval(timer.current); setBusy(false); setMessage("Pagamento recebido. O teu plano já está ativo por 30 dias."); void load(); onPaid?.(); }
       else if (st === "failed") { clearInterval(timer.current); setBusy(false); setMessage("O pagamento não foi concluído. Não cobrámos nada. Podes tentar de novo."); }
       else if (tries >= 45) { clearInterval(timer.current); setBusy(false); setMessage("Ainda não recebi a confirmação. Se aprovaste, o plano ativa-se assim que o banco confirmar; volta aqui daqui a pouco."); }
     }, 3000);

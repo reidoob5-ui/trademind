@@ -47,7 +47,7 @@ export default function Root() {
       </main>
     );
   }
-  if (session) return <App key={session.user.id} userId={session.user.id} email={session.user.email} onSignOut={async () => { await supabase?.auth.signOut({ scope: "local" }); }} />;
+  if (session) return <App key={session.user.id} userId={session.user.id} email={session.user.email} createdAt={session.user.created_at} onSignOut={async () => { await supabase?.auth.signOut({ scope: "local" }); }} />;
   if (guest) return <App onSignOut={async () => setGuest(false)} />;
   if (page) return <Auth mode={page} plan={plan} linkError={arrivedWithLinkError} onMode={setPage} onHome={() => setPage(null)} onGuest={() => setGuest(true)} />;
   return <Landing onSignup={(id) => { setPlan(id); setPage("signup"); }} onLogin={() => setPage("login")} />;

@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { allowed } from "./_lib.js";
 
 /**
  * A IA só conversa e recolhe informação. Quem decide (veredicto, valores, travões) é o código da app.
@@ -87,6 +88,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const body = req.body as { task?: string; context?: string; messages?: { role: string; content: string }[] };
   const talk = body?.task === "talk";
+  if (!(await allowed(req, res, talk ? "talk" : "today"))) return;
   const task = talk ? { prompt: TALK, data: {} } : TASKS[body?.task ?? ""];
   const context = talk && typeof body.context === "string" ? body.context.replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, 1500) : "";
   const messages = (Array.isArray(body?.messages) ? body.messages : [])
