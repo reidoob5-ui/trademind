@@ -71,8 +71,8 @@ export default function Checkout({ userId, email }: { userId: string; email?: st
   async function card() {
     if (!PADDLE.token || !PADDLE.prices[plan]) return;
     setMessage("");
-    const w = window as unknown as { Paddle?: Paddle };
-    if (!w.Paddle) {
+    const get = () => (window as unknown as { Paddle?: Paddle }).Paddle;
+    if (!get()) {
       await new Promise<void>((ok, fail) => {
         const s = document.createElement("script");
         s.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
@@ -80,11 +80,12 @@ export default function Checkout({ userId, email }: { userId: string; email?: st
         s.onerror = () => fail();
         document.head.appendChild(s);
       }).catch(() => setMessage("Não consegui abrir o pagamento por cartão. Tenta de novo."));
-      if (!w.Paddle) return;
-      w.Paddle.Environment.set(PADDLE.env);
-      w.Paddle.Initialize({ token: PADDLE.token, eventCallback: (e) => { if (e.name === "checkout.completed") { setMessage("Pagamento enviado. O plano ativa-se em instantes."); setTimeout(() => void load(), 4000); } } });
+      const loaded = get();
+      if (!loaded) return;
+      loaded.Environment.set(PADDLE.env);
+      loaded.Initialize({ token: PADDLE.token, eventCallback: (e) => { if (e.name === "checkout.completed") { setMessage("Pagamento enviado. O plano ativa-se em instantes."); setTimeout(() => void load(), 4000); } } });
     }
-    w.Paddle.Checkout.open({ items: [{ priceId: PADDLE.prices[plan], quantity: 1 }], customData: { user_id: userId }, customer: email ? { email } : undefined, settings: { displayMode: "overlay", locale: "pt" } });
+    get()?.Checkout.open({ items: [{ priceId: PADDLE.prices[plan], quantity: 1 }], customData: { user_id: userId }, customer: email ? { email } : undefined, settings: { displayMode: "overlay", locale: "pt" } });
   }
 
   return (
