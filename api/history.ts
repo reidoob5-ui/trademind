@@ -46,7 +46,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }),
   });
   if (!response.ok) {
-    console.error("ai-history", response.status, (await response.text()).slice(0, 300));
+    console.error("ai-history", response.status, target.model, (await response.text()).slice(0, 300));
     return res.status(503).json({ error: "ai_unavailable" });
   }
   try {

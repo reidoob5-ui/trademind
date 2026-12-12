@@ -160,8 +160,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   if (!response.ok) {
     let gatewayCode = "ai_unavailable";
+    let motivo = "";
     try {
       const payload = await response.json() as { error?: { type?: string; code?: string; message?: string } | string };
+      motivo = (typeof payload.error === "string" ? payload.error : [payload.error?.type, payload.error?.code, payload.error?.message].filter(Boolean).join(" ")).slice(0, 200);
       const detail = typeof payload.error === "string" ? payload.error : [payload.error?.type, payload.error?.code, payload.error?.message].filter(Boolean).join(" ").toLowerCase();
       if (detail.includes("quota_for_entity_exceeded")) gatewayCode = "budget_exceeded";
       else if (response.status === 402 || detail.includes("insufficient_funds")) gatewayCode = "insufficient_funds";
@@ -171,7 +173,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (response.status === 402) gatewayCode = "insufficient_funds";
       else if (response.status === 429) gatewayCode = "rate_limited";
     }
-    console.error("ai-gateway-rejected", { status: response.status, code: gatewayCode, requestId: req.headers["x-vercel-id"] });
+    console.error("ai-gateway-rejected", { status: response.status, code: gatewayCode, motivo, modelo: target.model, requestId: req.headers["x-vercel-id"] });
     const httpStatus = gatewayCode === "insufficient_funds" ? 402 : gatewayCode === "customer_verification_required" ? 403 : gatewayCode === "rate_limited" ? 429 : 503;
     return res.status(httpStatus).json({ error: gatewayCode });
   }
