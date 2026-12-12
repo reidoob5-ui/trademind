@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from "react";
+import { PLANS, type PlanId } from "../shared/plans";
+import { supabase } from "./lib/supabase";
+
+/**
+ * Pagamentos. Angola: Multicaixa Express, 30 dias de cada vez. Estrangeiros: cartão pelo Paddle (subscrição mensal).
+ * O que o navegador faz aqui é só pedir: quem ativa o plano é o servidor, depois de o fornecedor confirmar.
+ */
+const env = import.meta.env as Record<string, string | undefined>;
+const PADDLE = { token: env.VITE_PADDLE_CLIENT_TOKEN, env: env.VITE_PADDLE_ENV === "production" ? "production" : "sandbox", prices: { basic: env.VITE_PADDLE_PRICE_BASIC, professional: env.VITE_PADDLE_PRICE_PROFESSIONAL, premium: env.VITE_PADDLE_PRICE_PREMIUM } as Record<PlanId, string | undefined> };
+
+interface Sub { plan: string; status: string; provider: string | null; current_period_end: string | null }
+type Paddle = { Initialize: (o: { token: string; eventCallback?: (e: { name?: string }) => void }) => void; Environment: { set: (e: string) => void }; Checkout: { open: (o: unknown) => void } };
+
+async function call(body: object): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+  const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
+  if (!data.session) return { ok: false, status: 401, json: {} };
+  const r = await fetch("/api/pay", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` }, body: JSON.stringify(body) });
+  return { ok: r.ok, status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, unknown> };
+}
+
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" }) : "");
+
+export default function Checkout({ userId, email }: { userId: string; email?: string }) {
+  const [plan, setPlan] = useState<PlanId>("professional");
+  const [sub, setSub] = useState<Sub | null>(null);
+  const [phone, setPhone] = useState("");
+  const [quote, setQuote] = useState<number | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<ReturnType<typeof setInterval>>();
+  const chosen = PLANS.find((p) => p.id === plan)!;
+  const cardReady = !!PADDLE.token && !!PADDLE.prices[plan];
+
+  const load = async () => {
+    const { data } = (await supabase?.from("subscriptions").select("plan,status,provider,current_period_end").eq("user_id", userId).maybeSingle()) ?? { data: null };
+    setSub(data as Sub | null);
+  };
+  useEffect(() => { void load(); return () => clearInterval(timer.current); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setQuote(null);
+    void call({ action: "quote", plan }).then((r) => setQuote(r.ok ? Number(r.json.amount) : null));
+  }, [plan]);
+
+  const active = sub && sub.status === "active" && sub.current_period_end && Date.parse(sub.current_period_end) > Date.now();
+
+  async function multicaixa() {
+    setBusy(true);
+    setMessage("");
+    const r = await call({ action: "start", plan, phone });
+    const err = r.json.error;
+    if (!r.ok && err !== "pending") {
+      setBusy(false);
+      setMessage(err === "phone" ? "Escreve o teu número do Multicaixa Express: 9 dígitos, começando por 9." : err === "not_configured" ? "O pagamento por Multicaixa Express ainda não está aberto." : err === "auth" ? "Entra na tua conta para pagar." : "Não consegui criar o pedido. Tenta daqui a pouco.");
+      return;
+    }
+    const id = String(r.json.paymentId);
+    setMessage("Pedido enviado. Abre a app Multicaixa Express e aprova o pagamento nos próximos 90 segundos.");
+    let tries = 0;
+    clearInterval(timer.current);
+    timer.current = setInterval(async () => {
+      tries++;
+      const s = await call({ action: "status", paymentId: id });
+      const st = s.json.status;
+      if (st === "paid") { clearInterval(timer.current); setBusy(false); setMessage("Pagamento recebido. O teu plano já está ativo por 30 dias."); void load(); }
+      else if (st === "failed") { clearInterval(timer.current); setBusy(false); setMessage("O pagamento não foi concluído. Não cobrámos nada. Podes tentar de novo."); }
+      else if (tries >= 45) { clearInterval(timer.current); setBusy(false); setMessage("Ainda não recebi a confirmação. Se aprovaste, o plano ativa-se assim que o banco confirmar; volta aqui daqui a pouco."); }
+    }, 3000);
+  }
+
+  async function card() {
+    if (!PADDLE.token || !PADDLE.prices[plan]) return;
+    setMessage("");
+    const w = window as unknown as { Paddle?: Paddle };
+    if (!w.Paddle) {
+      await new Promise<void>((ok, fail) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+        s.onload = () => ok();
+        s.onerror = () => fail();
+        document.head.appendChild(s);
+      }).catch(() => setMessage("Não consegui abrir o pagamento por cartão. Tenta de novo."));
+      if (!w.Paddle) return;
+      w.Paddle.Environment.set(PADDLE.env);
+      w.Paddle.Initialize({ token: PADDLE.token, eventCallback: (e) => { if (e.name === "checkout.completed") { setMessage("Pagamento enviado. O plano ativa-se em instantes."); setTimeout(() => void load(), 4000); } } });
+    }
+    w.Paddle.Checkout.open({ items: [{ priceId: PADDLE.prices[plan], quantity: 1 }], customData: { user_id: userId }, customer: email ? { email } : undefined, settings: { displayMode: "overlay", locale: "pt" } });
+  }
+
+  return (
+    <section className="panel checkout" aria-labelledby="checkout-title">
+      <div className="section-kicker">PAGAMENTO</div>
+      <h2 id="checkout-title">Ativar um plano</h2>
+      {active ? <p className="notice">O teu plano {PLANS.find((p) => p.id === sub!.plan)?.name ?? sub!.plan} está ativo até {date(sub!.current_period_end)}.{sub!.provider === "appypay" ? " Pagaste por Multicaixa Express: não renova sozinho, paga outra vez antes desta data e os dias somam-se." : ""}</p> : sub && sub.status !== "inactive" ? <p className="small">A tua subscrição está em estado «{sub.status}».</p> : null}
+      <div className="chips" role="group" aria-label="Plano a pagar">
+        {PLANS.map((p) => <button key={p.id} type="button" aria-pressed={plan === p.id} onClick={() => setPlan(p.id)}>{p.name} · {p.priceUsd} $</button>)}
+      </div>
+
+      <h3>Em Angola · Multicaixa Express</h3>
+      <p className="small">Pagas {quote ? `${new Intl.NumberFormat("pt-PT").format(quote)} Kz` : "em kwanzas"} por 30 dias do plano {chosen.name}. Recebes o pedido na app Multicaixa Express e aprovas com o teu PIN. Não há renovação automática.</p>
+      <label className="field"><span>O teu número do Multicaixa Express</span><input type="tel" inputMode="tel" autoComplete="tel" placeholder="9XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+      <button type="button" className="primary-button" disabled={busy || !phone} onClick={multicaixa}>{busy ? "A aguardar a aprovação…" : "Pagar com Multicaixa Express"}</button>
+
+      <h3>Fora de Angola · cartão</h3>
+      <p className="small">{chosen.priceUsd} $ por mês, subscrição que podes cancelar quando quiseres. O pagamento e os impostos são tratados pelo Paddle.</p>
+      <button type="button" className="primary-button" disabled={!cardReady} onClick={card}>{cardReady ? "Pagar com cartão" : "Cartão: em breve"}</button>
+
+      {message && <p className="notice" role="status">{message}</p>}
+      <p className="fineprint">Nunca escrevas o número do teu cartão aqui: o pagamento por cartão abre numa janela segura do Paddle. O TradeMind não é broker, não dá sinais e não promete lucro; pagas pelo acompanhamento e pelas ferramentas.</p>
+    </section>
+  );
+}

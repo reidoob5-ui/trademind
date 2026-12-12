@@ -1,3 +1,9 @@
+## 12 de dezembro de 2026 — Pagamentos: Multicaixa Express (AppyPay) e cartão (Paddle) (em revisão)
+
+- Aba **Planos** com «Ativar um plano»: em Angola, pedido por Multicaixa Express (30 dias de cada vez, sem renovação automática); fora de Angola, cartão pelo Paddle. Preço em kwanzas calculado no servidor.
+- O plano só é ativado pelo servidor: o AppyPay é consultado pelas credenciais do servidor (o aviso do AppyPay não é confiado) e o webhook do Paddle exige assinatura válida, com eventos de uma só vez. Migração `payments` (tabelas `payments`, `webhook_events`; `subscriptions` só de leitura para o cliente, com RLS; retirados privilégios desnecessários). Ver docs/PAYMENTS.md para as variáveis e o que falta validar.
+- Sem credenciais configuradas, os botões mostram «em breve» e nada é cobrado.
+
 ## 11 de dezembro de 2026 — Céu Duplo (em revisão)
 
 - A Noite 1001 passa a desenhar-se duas vezes sobre as mesmas mil sortes: o céu do plano e o do **Duplo** (`shared/duplo.ts`), que age como o diário mostra que o trader age. Selector «Plano, Duplo, Os dois», também antes de abrir a sessão. Código determinístico, sem IA.

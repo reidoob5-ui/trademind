@@ -33,7 +33,7 @@ Ordem sugerida:
 
 1. **Autenticação e RLS** no Supabase, com consentimento e política de retenção (guardrail 9). Sem isto não se guarda histórico.
 2. **Histórico de avaliações**, que desbloqueia a maior parte do valor dos planos pagos.
-3. **Pagamentos.** Confirmar que meio de cobrança funciona para utilizadores em Angola, porque nem todos os processadores aceitam empresas ou cartões locais. Alternativas a avaliar: revendedores de software que tratam do pagamento e dos impostos, ou meios locais. Decidir isto antes de fixar preços em dólares.
+3. **Pagamentos** (ver [PAYMENTS.md](PAYMENTS.md): AppyPay para Angola, Paddle para o estrangeiro). Confirmar que meio de cobrança funciona para utilizadores em Angola, porque nem todos os processadores aceitam empresas ou cartões locais. Alternativas a avaliar: revendedores de software que tratam do pagamento e dos impostos, ou meios locais. Decidir isto antes de fixar preços em dólares.
 4. **Termos de uso e política de privacidade**, porque os dados descrevem o estado emocional do utilizador.
 5. **Reembolso e cancelamento** claros.
 

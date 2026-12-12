@@ -24,7 +24,8 @@ Este catálogo descreve o que existe no código da branch `main` 0.3.0 e disting
 | Noite 1001 | Céu de mil luzes: simula a sessão ou o mês com a banca e a gestão do trader; antes de abrir e ao vivo | `shared/night.ts`, `src/screens/Night.tsx`, `src/screens/Sky.tsx` | Implementado; testado por unidade e interface. Depende do acerto simulado; não testado com traders reais |
 | Céu Duplo | Segundo céu sobre as mesmas sortes com os hábitos do diário (subir depois de loss, passar o stop); aviso ao vivo e adesão do dia | `shared/duplo.ts`, `src/screens/Duplo.tsx` | Implementado; testado por unidade. Limiares são hipóteses, não testados com traders reais |
 | App instalável | Manifest, ícones e modo sem rede | `public/manifest.webmanifest`, `public/sw.js`, `src/main.tsx` | Implementado; testado com build de produção. Sem notificações push |
-| Planos comerciais | Apresentar níveis e funcionalidades | `shared/plans.ts`, `src/Pricing.tsx` | Apresentação; pagamentos não implementados |
+| Planos comerciais | Apresentar níveis e funcionalidades | `shared/plans.ts`, `src/Pricing.tsx` | Apresentação |
+| Pagamentos | Multicaixa Express (AppyPay) e cartão (Paddle); ativação só pelo servidor | `api/pay.ts`, `api/paddle.ts`, `api/appypay.ts`, `src/Checkout.tsx`, `shared/billing.ts` | Código e testes de unidade feitos; falta ligar contas e validar no sandbox |
 
 ## Experiência visual
 
@@ -36,7 +37,7 @@ A camada visual transversal está documentada em [UI_SYSTEM.md](UI_SYSTEM.md). O
 - Teste de ansiedade/estado emocional separado.
 - Bloqueio do gerenciamento até aprovação nos dois testes.
 - Diário completo de cada operação com reconciliação automática do saldo.
-- Pagamentos e gestão real de subscrições.
+- Renovação automática em Angola (Débito Direto) e bloqueio de funcionalidades por plano.
 
 Não apresentar itens desta secção como funcionalidades já disponíveis. A sua implementação deve ser registada no changelog e movida para a tabela principal depois de ligada à interface e testada.
 

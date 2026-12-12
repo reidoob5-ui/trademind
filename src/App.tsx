@@ -15,6 +15,7 @@ import { rateFor } from "../shared/night";
 import Progress from "./screens/Progress";
 import SessionScreen from "./screens/Session";
 import Pricing from "./Pricing";
+import Checkout from "./Checkout";
 import { pull, push } from "./sync";
 import Brand from "./Brand";
 import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, tradingDay, type Data, type Day } from "./storage";
@@ -26,7 +27,7 @@ import "./app.css";
 
 const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos" } as const;
 
-export default function App({ userId, onSignOut }: { userId?: string; onSignOut: () => Promise<void> }) {
+export default function App({ userId, email, onSignOut }: { userId?: string; email?: string; onSignOut: () => Promise<void> }) {
   const key = storageKey(userId);
   const [data, setData] = useState<Data>(() => load(key));
   const [tab, setTab] = useState<keyof typeof TABS>("today");
@@ -181,7 +182,7 @@ export default function App({ userId, onSignOut }: { userId?: string; onSignOut:
       ) : tab === "import" ? (
         <Importer profile={data.profile} canUse={useAI} onSave={(day) => { setData((c) => ({ ...c, days: [...c.days, { ...day, n: 100 + c.days.filter((x) => x.imported && x.date === day.date).length }] })); setTab("diary"); }} />
       ) : tab === "pricing" ? (
-        <Pricing />
+        <>{userId && <Checkout userId={userId} email={email} />}<Pricing /></>
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
           {sessionOpen && outside && <p className="notice risk">Saíste do teu horário de trader ({data.profile.windows!.map(label).join(" e ")}). Fecha esta sessão e não abras outra até ao próximo horário.</p>}
