@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "../../shared/management";
 import type { Profile } from "../../shared/types";
 import Night, { NightPreview } from "../../src/screens/Night";
@@ -34,10 +34,19 @@ describe("noite 1001", () => {
 
   it("mexer no acerto é assinalado como «e se» e dá para voltar", () => {
     render(<Night profile={profile} days={[]} bank={[]} />);
-    fireEvent.change(screen.getByLabelText(/Acerto simulado/), { target: { value: "70" } });
-    expect(screen.getByText(/não é o teu acerto/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Voltar a 50%" }));
+    fireEvent.change(screen.getByRole("slider", { name: "Taxa de acerto da simulação" }), { target: { value: "70" } });
+    expect(screen.getByText(/uma hipótese que escolheste/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar à base" }));
     expect(screen.getByText("Acerto simulado: 50%")).toBeTruthy();
+  });
+
+  it("explica que a amostra curta usa uma hipótese e grava um compromisso de processo", () => {
+    const onCommitment = vi.fn();
+    render(<Night profile={profile} days={[]} bank={[]} today="2026-12-11" onCommitment={onCommitment} />);
+    expect(screen.getByText(/Ainda não usa o teu acerto/)).toBeTruthy();
+    expect(screen.getByText(/hipótese de referência, não como resultado teu/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Assumir este compromisso" }));
+    expect(onCommitment).toHaveBeenCalledWith("Tendência definida");
   });
 
   it("antes de abrir só acende o céu quando há banca, e diz que a sessão usa o payout escrito", async () => {

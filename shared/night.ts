@@ -154,18 +154,25 @@ export function startingRate(o: Observed, mode: TradeMode, payoutPct: number): n
   return o.total >= MIN_ENTRIES ? Math.round((o.wins / o.total) * 1000) / 10 : luckRate(mode, payoutPct);
 }
 
-export type Truth = "few" | "above" | "below" | "unclear";
-
-/** Compara o acerto do diário com o necessário para empatar, com margem de 95% (intervalo de Wilson). */
-export function truth({ wins, total }: Observed, breakEven: number): Truth {
-  if (total < MIN_ENTRIES) return "few";
+/** Wilson a 95%: descreve a incerteza da taxa observada, não uma previsão do mercado. */
+export function hitRateInterval(wins: number, total: number): { low: number; high: number } | null {
+  if (!total) return null;
   const z = 1.96;
   const p = wins / total;
   const d = 1 + (z * z) / total;
   const centre = (p + (z * z) / (2 * total)) / d;
   const half = (z * Math.sqrt((p * (1 - p)) / total + (z * z) / (4 * total * total))) / d;
-  if ((centre - half) * 100 > breakEven) return "above";
-  if ((centre + half) * 100 < breakEven) return "below";
+  return { low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
+}
+
+export type Truth = "few" | "above" | "below" | "unclear";
+
+/** Compara o acerto do diário com o necessário para empatar, com margem de 95% (intervalo de Wilson). */
+export function truth({ wins, total }: Observed, breakEven: number): Truth {
+  if (total < MIN_ENTRIES) return "few";
+  const interval = hitRateInterval(wins, total)!;
+  if (interval.low * 100 > breakEven) return "above";
+  if (interval.high * 100 < breakEven) return "below";
   return "unclear";
 }
 

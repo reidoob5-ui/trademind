@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { buildImportedSession, sanitizeTrades, type Trade } from "../../shared/history";
+import { parseTradeCsv, type CsvTrade } from "../../shared/trade-csv";
+import { balanceOf } from "../../shared/management";
 import type { Profile } from "../../shared/types";
 import { readHistory } from "../ai";
 import { dateKey, type Day } from "../storage";
@@ -15,11 +17,14 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.8);
 }
 
-export default function Importer({ profile, canUse, onSave }: { profile: Profile; canUse: boolean; onSave: (day: Day) => void }) {
+export default function Importer({ profile, canUse, onSave }: { profile: Profile; canUse: boolean; onSave: (days: Day[]) => void }) {
   const [trades, setTrades] = useState<Trade[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [balance, setBalance] = useState("");
+  const [csvTrades, setCsvTrades] = useState<CsvTrade[] | null>(null);
+  const [csvError, setCsvError] = useState("");
+  const [csvBalance, setCsvBalance] = useState("");
 
   if (!canUse)
     return (
@@ -47,15 +52,94 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
     }
   }
 
+  async function pickCsv(file: File | undefined) {
+    if (!file) return;
+    setCsvError("");
+    setCsvTrades(null);
+    try {
+      setCsvTrades(parseTradeCsv(await file.text()));
+    } catch (reason) {
+      setCsvError(reason instanceof Error ? reason.message : "Não consegui ler este CSV.");
+    }
+  }
+
   const edit = (i: number, patch: Partial<Trade>) => setTrades((t) => t && t.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const start = Number(balance.replace(",", "."));
+  const csvStart = Number(csvBalance.replace(",", "."));
+  const csvValid = !!csvTrades?.length && csvTrades.every((trade) =>
+    Number.isFinite(trade.pnl) && Math.abs(trade.pnl) <= 1e9 &&
+    (trade.stake === undefined || (Number.isFinite(trade.stake) && trade.stake >= 0)) &&
+    (trade.time === undefined || /^([01]\d|2[0-3]):[0-5]\d$/.test(trade.time)),
+  );
+
+  function saveCsv() {
+    if (!csvTrades || !csvValid || !(csvStart > 0)) return;
+    const groups = new Map<string, CsvTrade[]>();
+    for (const trade of csvTrades) groups.set(trade.date, [...(groups.get(trade.date) ?? []), trade]);
+    let runningBalance = csvStart;
+    const imported: Day[] = [...groups.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, dailyTrades]) => {
+      const [year, month, dayOfMonth] = date.split("-").map(Number);
+      const started = new Date(year, month - 1, dayOfMonth, 12);
+      const session = buildImportedSession(profile, dailyTrades, runningBalance, started, "csv");
+      runningBalance = balanceOf(session);
+      return {
+        date,
+        feeling: "calm",
+        session,
+        askMood: false,
+        cooldownUntil: 0,
+        followedPlan: null,
+        startedAt: started.getTime(),
+        note: "Operações importadas de CSV e confirmadas pelo trader.",
+        imported: true,
+      };
+    });
+    onSave(imported);
+  }
 
   return (
     <section className="panel">
       <div className="section-kicker">IMPORTAR HISTÓRICO</div>
-      <h2>Foto do histórico</h2>
-      <p className="lead">Tira um print só da lista de operações. Corta o que mostre nome, e-mail ou número de conta. A imagem não fica guardada.</p>
-      <input type="file" accept="image/*" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} aria-label="Escolher o print do histórico" />
+      <h2>O teu diário, operação por operação</h2>
+      <p className="lead">Importa um CSV exportado pela corretora sem partilhar credenciais. Confere as linhas antes de guardar. Também podes usar uma foto do histórico com IA.</p>
+      <div className="deeper">
+        <h3>Importar CSV (sem IA)</h3>
+        <p className="small">O ficheiro precisa de colunas Data e Resultado/PnL. Entrada e Hora são opcionais. Não é feita ligação à corretora.</p>
+        <label className="field">
+          <span>Escolher ficheiro CSV</span>
+          <input type="file" accept=".csv,text/csv" onChange={(event) => pickCsv(event.target.files?.[0])} aria-label="Escolher ficheiro CSV" />
+        </label>
+        {csvError && <p className="error" role="alert">{csvError}</p>}
+        {csvTrades && (
+          <>
+            <p className="notice">Confirma os resultados. As linhas são agrupadas por data e a banca é recalculada pela ordem do ficheiro; informa a banca antes da primeira data.</p>
+            <div className="table-scroll">
+              <table>
+                <thead><tr><th>#</th><th>Data</th><th>Hora</th><th>Entrada</th><th>Resultado ({profile.currency})</th><th /></tr></thead>
+                <tbody>
+                  {csvTrades.map((trade, index) => (
+                    <tr key={`${trade.date}-${index}`}>
+                      <td>{index + 1}</td><td>{trade.date}</td>
+                      <td><input value={trade.time ?? ""} placeholder="—" aria-label={`Hora CSV ${index + 1}`} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, time: event.target.value || undefined } : row) ?? null)} /></td>
+                      <td><input type="number" value={trade.stake ?? ""} aria-label={`Entrada CSV ${index + 1}`} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, stake: event.target.value === "" ? undefined : Number(event.target.value) } : row) ?? null)} /></td>
+                      <td><input type="number" value={trade.pnl} aria-label={`Resultado CSV ${index + 1}`} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, pnl: Number(event.target.value) } : row) ?? null)} /></td>
+                      <td><button type="button" className="link-button" onClick={() => setCsvTrades(csvTrades.filter((_, i) => i !== index))}>Tirar</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <label className="field"><span>Banca antes da primeira data ({profile.currency})</span><input type="number" inputMode="decimal" min={0} value={csvBalance} onChange={(event) => setCsvBalance(event.target.value)} /></label>
+            {!csvValid && <p className="error" role="alert">Corrige ou remove os valores inválidos antes de guardar.</p>}
+            <button type="button" className="primary-button" disabled={!csvValid || !(csvStart > 0)} onClick={saveCsv}>Guardar operações no diário</button>
+          </>
+        )}
+      </div>
+      <div className="deeper">
+        <h3>Importar foto do histórico</h3>
+        {!canUse && <p className="small">A leitura por IA exige conta e consentimento de IA. A importação CSV acima funciona sem IA.</p>}
+        <p className="small">Corta nomes, e-mails e números de conta antes de escolher o print. A imagem não fica guardada.</p>
+        <input type="file" accept="image/*" disabled={!canUse || busy} onChange={(e) => pick(e.target.files?.[0])} aria-label="Escolher o print do histórico" />
       {busy && <p className="small" role="status">A ler o print...</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {trades && (
@@ -83,13 +167,14 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
             onClick={() => {
               const clean = sanitizeTrades(trades);
               const now = new Date();
-              onSave({ date: dateKey(now), feeling: "calm", session: buildImportedSession(profile, clean, start, now), askMood: false, cooldownUntil: 0, followedPlan: null, startedAt: Date.now(), note: "Importado de um print do histórico.", imported: true });
+              onSave([{ date: dateKey(now), feeling: "calm", session: buildImportedSession(profile, clean, start, now), askMood: false, cooldownUntil: 0, followedPlan: null, startedAt: Date.now(), note: "Importado de um print do histórico.", imported: true }]);
             }}
           >
             Guardar no diário
           </button>
         </>
       )}
+      </div>
     </section>
   );
 }

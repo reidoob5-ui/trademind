@@ -44,11 +44,12 @@ export function useLights<T>(make: ((light: number) => T) | null): { lights: T[]
 
 export function Sky({ lights, faded, own, label }: { lights: { light: Light }[]; faded?: boolean[]; own: Light | "waiting"; label: string }) {
   return (
-    <>
+    <div className="sky-scene">
       <svg className="sky" viewBox="0 0 400 278" role="img" aria-label={label}>
         {STARS.map((star, i) => {
           const kind = lights[i]?.light ?? "none";
-          return <circle key={i} cx={star.x} cy={star.y} r={kind === "broke" ? 2.8 : 2.4} className={`star ${kind}${faded?.[i] ? " gone" : ""}`} />;
+          const sparkle = i % 29 === 0;
+          return <circle key={i} cx={star.x} cy={star.y} r={kind === "broke" ? 2.8 : 2.4} className={`star ${kind}${sparkle ? " sparkle" : ""}${faded?.[i] ? " gone" : ""}`} style={sparkle ? { animationDelay: `${-(i % 7) * 0.63}s` } : undefined} />;
         })}
         <circle cx="150" cy="265" r="6" className={`star own ${own}`} />
         <text x="163" y="269" className="own-label">a 1001.ª é a tua</text>
@@ -58,17 +59,17 @@ export function Sky({ lights, faded, own, label }: { lights: { light: Light }[];
         <span><i className="down" />acaba a perder</span>
         <span><i className="broke" />banca quebrada</span>
       </p>
-    </>
+    </div>
   );
 }
 
 export function Counts({ summary: s, currency }: { summary: Summary | null; currency: string }) {
   return (
     <div className="stats">
-      <div><span>Acabam a ganhar</span><b className="pos">{s ? share(s.up, s.total) : "…"}</b></div>
-      <div><span>Acabam a perder</span><b className="neg">{s ? share(s.down, s.total) : "…"}</b></div>
-      <div><span>Banca quebrada</span><b>{s ? share(s.broke, s.total) : "…"}</b></div>
-      <div><span>Banca típica no fim</span><b>{s ? money(s.median, currency) : "…"}</b></div>
+      <div><span>Acabam a ganhar</span><b className="pos">{s ? share(s.up, s.total) : "…"}</b><small className="stat-count">{s ? `${s.up} de ${s.total} cenários` : "a simular…"}</small></div>
+      <div><span>Acabam a perder</span><b className="neg">{s ? share(s.down, s.total) : "…"}</b><small className="stat-count">{s ? `${s.down} de ${s.total} cenários` : "a simular…"}</small></div>
+      <div><span>Banca quebrada</span><b>{s ? share(s.broke, s.total) : "…"}</b><small className="stat-count">{s ? `${s.broke} de ${s.total} cenários` : "a simular…"}</small></div>
+      <div><span>Banca típica no fim</span><b>{s ? money(s.median, currency) : "…"}</b><small className="stat-count">{s ? `mediana de ${s.total} cenários` : "a simular…"}</small></div>
     </div>
   );
 }

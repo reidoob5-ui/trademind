@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSession } from "../../shared/management";
@@ -56,5 +56,26 @@ describe("ecrã de sessão", () => {
     render(<Harness first={newDay()} />);
     fireEvent.click(screen.getByRole("button", { name: "WIN" }));
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  });
+
+  it("bloqueia entradas quando não existe uma janela de negociação ativa", () => {
+    const onChange = vi.fn();
+    render(<SessionScreen day={newDay()} ai={false} letter="" onChange={onChange} windows={[]} />);
+    expect(screen.getByText(/Janela de negociação encerrada/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "WIN" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "WIN" }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("só abre o pedido de apoio depois do trader tocar no botão", async () => {
+    const onRequestSupport = vi.fn(async () => "shared" as const);
+    const day = newDay();
+    day.session.ended = "stop_loss";
+    render(<SessionScreen day={day} ai={false} letter="" onChange={() => undefined} supportName="Rosa" onRequestSupport={onRequestSupport} />);
+
+    expect(onRequestSupport).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Pedir apoio a Rosa" }));
+    await waitFor(() => expect(onRequestSupport).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole("status")).toBeTruthy();
   });
 });

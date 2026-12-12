@@ -13,7 +13,8 @@ export const TALK_STARTERS = ["Estou com vontade de recuperar uma perda", "Como 
 export function talkContext(profile: Profile | null, days: Parameters<typeof health>[0] & Parameters<typeof behaviorPatterns>[0], bank: BankEvent[]): string {
   const parts: string[] = [];
   if (profile) {
-    parts.push(`opera ${modeOf(profile) === "forex" ? "forex" : "opções binárias"}`, `gestão: ${METHODS[profile.method].label}`, `para após ${profile.stopLosses} loss${profile.stopLosses === 1 ? "" : "es"}`);
+    parts.push(`opera ${modeOf(profile) === "forex" ? "forex" : "opções binárias"}`, `gestão: ${METHODS[profile.method].label}`, `limite de ${profile.stopLosses} loss${profile.stopLosses === 1 ? "" : "es"} no total por sessão`);
+    if (profile.lossLimitPct) parts.push(`limite financeiro opcional de ${profile.lossLimitPct}% da banca inicial por sessão`);
     if (profile.windows?.length) parts.push(`horários: ${profile.windows.map((w) => `${w.start}-${w.end}`).join(", ")}`);
   }
   const state = health(days, bank);

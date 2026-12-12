@@ -68,3 +68,10 @@ test("duplo: hábito pessoal só com dados suficientes; antes disso, genérico",
   assert.ok(balanceOf(day(["win"], []).session) > 0);
   assert.ok(NIGHTS > 0);
 });
+
+test("duplo: mede hábitos apenas no modo de trading selecionado", () => {
+  const forex = simRules({ ...binary, mode: "forex" }, 10_000, 80);
+  const days = [day(["loss"], []), { session: record(createSession(forex, false), "win"), followedPlan: true }];
+  assert.equal(measure(days, "binary").entries.sessions, 1);
+  assert.equal(measure(days, "forex").entries.sessions, 1);
+});

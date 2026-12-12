@@ -1,22 +1,48 @@
 /* Noite 1001: o céu de mil luzes. */
-.sky{display:block;width:100%;max-width:640px;height:auto;margin:18px auto 8px;padding:10px;border-radius:19px;border:1px solid #ffffff0f;background:radial-gradient(ellipse at 50% 0%,#161f40,#05070f 72%)}
+.sky-scene{position:relative;isolation:isolate;width:min(100%,660px);margin:18px auto 8px;padding:4px 10px 12px;overflow:hidden;border:1px solid #ffffff12;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,#151f3b,#080c18 74%);box-shadow:inset 0 1px #ffffff0c,0 18px 48px #02040b55}
+.sky-scene:before,.sky-scene:after{content:"";position:absolute;inset:-45%;z-index:0;pointer-events:none}
+.sky-scene:before{background:radial-gradient(ellipse at 25% 35%,#55d6c522,transparent 34%),radial-gradient(ellipse at 72% 60%,#9b8cff30,transparent 38%),radial-gradient(ellipse at 48% 80%,#60a6ef1c,transparent 34%);filter:blur(24px);animation:nebula-drift 24s ease-in-out infinite alternate}
+.sky-scene:after{inset:-70% -30%;background:linear-gradient(112deg,transparent 42%,#b5baff0a 50%,transparent 58%);transform:translateX(-22%);animation:sky-sweep 18s ease-in-out infinite}
+.sky{position:relative;z-index:1;display:block;width:100%;max-width:640px;height:auto;margin:8px auto;padding:10px;border-radius:19px;background:transparent}
 .sky .star{transition:fill .4s ease,opacity .8s ease}
 .sky .star.none{fill:#ffffff14}
 .sky .star.up{fill:var(--mint)}
 .sky .star.down{fill:var(--danger)}
 .sky .star.even{fill:#8b9bb2}
 .sky .star.broke{fill:#000;stroke:#ff858f;stroke-opacity:.7;stroke-width:.9}
+.sky .star.sparkle{transform-box:fill-box;transform-origin:center;animation:starlight 5.2s ease-in-out infinite}
 .sky .star.gone{opacity:.09}
+.sky .star.sparkle.gone{animation:none}
 .sky .star.own{filter:drop-shadow(0 0 5px #ffffffcc)}
 .sky .star.own.waiting{fill:#fff;animation:own-star 1.8s ease-in-out infinite}
 .sky .star.own.broke{stroke-width:1.8}
 .sky .own-label{fill:#c9d6ea;font-size:11px}
 @keyframes own-star{50%{opacity:.3}}
-.sky-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:0;color:var(--muted);font-size:11px}
+.sky-legend{position:relative;z-index:1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin:0;color:var(--muted);font-size:11px}
 .sky-legend span{display:inline-flex;align-items:center;gap:6px}
 .sky-legend i{width:8px;height:8px;border-radius:50%;background:var(--mint)}
 .sky-legend i.down{background:var(--danger)}
 .sky-legend i.broke{background:#000;border:1px solid var(--danger)}
+.stat-count{color:#8fa2ba;font-size:10px;line-height:1.4}
+.simulation-basis{margin:18px 0;padding:17px 19px;border:1px solid #65e6c13b;border-left:3px solid var(--mint);border-radius:16px;background:linear-gradient(120deg,#102a2b,#101b2c);box-shadow:inset 0 1px #ffffff08}
+.simulation-basis.custom{border-left-color:var(--violet);border-color:#9b8cff44;background:linear-gradient(120deg,#211f3a,#101b2c)}
+.basis-kicker{color:var(--mint);font-size:10px;font-weight:800;letter-spacing:1.4px}
+.simulation-basis.custom .basis-kicker{color:#b4aaff}
+.simulation-basis p{margin:9px 0 0;color:#cfdae8;font-size:13px;line-height:1.65}
+.simulation-basis p.small{color:#9eafc3;font-size:11px}
+.discipline-commitment{margin:20px 0;padding:19px;border:1px solid #f2c87955;border-radius:17px;background:linear-gradient(120deg,#29251a,#111b29);box-shadow:inset 0 1px #ffffff09}
+.discipline-commitment .basis-kicker{color:#f2c879}
+.discipline-commitment>p{margin:9px 0;color:#c9d4e2;font-size:13px;line-height:1.65}
+.discipline-commitment strong{display:block;color:#ffedc3;font:700 15px/1.6 Manrope,sans-serif}
+.discipline-commitment .field{margin-top:8px}
+.discipline-commitment .nav-button{margin-top:12px}
+.commitment-reminder{padding:12px 14px;border:1px solid #f2c87955;border-radius:13px;background:#302819;color:#ffedc3;font-size:13px;line-height:1.6}
+.scenario-choices{margin:8px 0}
+.scenario-choices button{font-size:11px;padding:8px 11px}
+.scenario-choices button:disabled{opacity:.42;cursor:not-allowed}
+@keyframes starlight{0%,100%{opacity:.76;transform:scale(.82)}50%{opacity:1;transform:scale(1.34);filter:drop-shadow(0 0 3px currentColor)}}
+@keyframes nebula-drift{0%{transform:translate3d(-3%,1%,0) rotate(-4deg);opacity:.58}100%{transform:translate3d(3%,-2%,0) rotate(5deg);opacity:1}}
+@keyframes sky-sweep{0%,35%{transform:translateX(-24%);opacity:0}55%{opacity:1}85%,100%{transform:translateX(24%);opacity:0}}
 .night .field input[type=range]{height:28px;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--mint)}
 .night-box{margin-top:18px}
 .night-open{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;padding:12px 14px;border:1px solid #9b8cff55;border-radius:15px;background:linear-gradient(135deg,#1c1e3d,#101a2e);color:#ded9ff;font-size:13px;font-weight:600;cursor:pointer}
@@ -25,3 +51,5 @@
 .tab-need{font-size:.68em;opacity:.6;font-weight:500}
 .admin-user{padding:14px 0;border-top:1px solid var(--line,#ffffff1a)}
 .admin-user h3{margin:0 0 4px;font-size:15px;word-break:break-all}
+@media(prefers-reduced-motion:reduce){.sky-scene:before,.sky-scene:after,.sky .star.sparkle,.sky .star.own.waiting{animation:none!important}.sky .star{transition:none!important}}
+@media(max-width:600px){.simulation-basis,.discipline-commitment{padding:15px}.scenario-choices{gap:6px}.scenario-choices button{padding:8px}}

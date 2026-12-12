@@ -22,12 +22,14 @@ export interface Profile {
   /** Retorno quando ganha, em % do valor arriscado (80 = binárias a 80%; 200 = risco:retorno 1:2). */
   payoutPct: number;
   stopWins: number;
+  /** Total de resultados loss que encerra a sessão; não precisam de ser consecutivos. */
   stopLosses: number;
   /** Só para Soros: quantos níveis de reinvestimento. */
   sorosLevels: number;
   /** Limites opcionais; 0 ou em falta = sem esse limite. */
   maxEntries?: number;
   profitTargetPct?: number;
+  /** Perda acumulada máxima por sessão, como % da banca no início dessa sessão. */
   lossLimitPct?: number;
   /** Masaniello: quantos wins em maxEntries entradas, e quanto aceita perder no ciclo (% da banca). */
   masaniello?: { wins: number; maxLossPct: number };

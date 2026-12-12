@@ -4,7 +4,7 @@ import { adherence, bulletin, fromHereRaising, habitsOf, measure, monthDuplo, ni
 import { MODES, modeOf } from "../../shared/modes";
 import { BINARY_PAYOUT, NIGHTS, fromHere, observed, summarize, type Summary } from "../../shared/night";
 import type { Session } from "../../shared/management";
-import type { Profile } from "../../shared/types";
+import type { Profile, TradeMode } from "../../shared/types";
 import type { Day } from "../storage";
 import { Counts, Sky, pct, share, useLights } from "./Sky";
 
@@ -15,7 +15,7 @@ const whole = (p: number) => `${Math.round(p * 100)}%`;
 const times = (n: number) => `${n} ${n === 1 ? "vez" : "vezes"}`;
 
 /** Os hábitos medidos no diário (sessões da app e prints importados). */
-export const useMeasured = (days: Day[]): Measured => useMemo(() => measure(days), [days]);
+export const useMeasured = (days: Day[], mode?: TradeMode): Measured => useMemo(() => measure(days, mode), [days, mode]);
 
 /** O selector «Plano, Duplo, Os dois». */
 export function SkySelector({ value, onChange }: { value: Sees; onChange: (v: Sees) => void }) {
@@ -42,7 +42,8 @@ const sentence = (m: Measured, h: Habits): string[] => {
  * Só percentagens: nunca mostra valores de entrada (guardrail 11). Hábitos que o trader corrige valem mais do que os medidos.
  */
 export function DuploSky({ profile, rules, rate, view, plan, days, showPlanSummary }: { profile: Profile; rules: Profile | null; rate: number; view: "night" | "month"; plan: Summary | null; days: Day[]; showPlanSummary: boolean }) {
-  const m = useMeasured(days);
+  const mode = modeOf(profile);
+  const m = useMeasured(days, mode);
   const [fixed, setFixed] = useState<{ over?: number; stop?: number }>({});
   const [drop, setDrop] = useState(0);
   const h = useMemo(() => habitsOf(m, fixed), [m, fixed]);
@@ -59,23 +60,25 @@ export function DuploSky({ profile, rules, rate, view, plan, days, showPlanSumma
   const sb = b.ready ? summarize(b.lights) : null;
   const hist = useMemo(() => observed(days, modeOf(profile)), [days, profile]);
   const margin = hist.total ? wilson(hist.wins, hist.total) : null;
-  const mode = modeOf(profile);
   const heaviest = sa && sb && s ? (sa.broke !== sb.broke ? (sa.broke < sb.broke ? "over" : "stop") : sa.median <= sb.median ? "over" : "stop") : null;
+  const measuredDays = days.filter((d) => modeOf(d.session.rules) === mode && d.session.entries.some((e) => e.outcome !== "draw"));
+  const dates = measuredDays.map((d) => d.date).sort();
+  const period = dates.length ? `${dates[0].split("-").reverse().join("/")}–${dates[dates.length - 1].split("-").reverse().join("/")}` : "sem operações registadas";
 
   return (
     <div className="duplo">
       <div className="section-kicker">O DUPLO</div>
       <h3>O céu de quem age como o teu diário mostra</h3>
       {generic ? (
-        <p className="notice risk">Este é um Duplo <b>genérico</b>, de exemplo: ainda não tenho vezes suficientes no teu diário. Não és tu. Quando houver {MIN_AFTER_LOSS} entradas depois de um loss, passa a ser o teu.</p>
+        <p className="notice risk">Este é um Duplo <b>genérico</b>, não és tu: ainda preciso de {MIN_AFTER_LOSS} sequências depois de loss e {MIN_STOPS} stops observados para medir os dois hábitos separadamente.</p>
       ) : (
-        <p className="small">Este Duplo usa o que aprendi do teu diário. Podes corrigir tudo abaixo.</p>
+        <p className="small">Este Duplo usa o que aprendi do teu diário ({period}). Podes corrigir tudo abaixo.</p>
       )}
       <Sky lights={sky.lights} own="waiting" label={s ? `Mil ${view === "month" ? "meses" : "noites"} do Duplo: ${share(s.up, s.total)} a ganhar, ${share(s.broke, s.total)} com a banca quebrada.` : "A acender o céu do Duplo"} />
       <Counts summary={s} currency={profile.currency} />
       {s && plan && showPlanSummary && (
         <p className="notice">
-          Nas mesmas mil sortes: quem segue o plano quebra a banca em <b>{share(plan.broke, plan.total)}</b> dos casos; o Duplo, em <b>{share(s.broke, s.total)}</b>. A diferença é só comportamento: é isso que a falta de controlo custa.
+          Nas mesmas mil sequências de mercado, o modelo estima banca quebrada em <b>{share(plan.broke, plan.total)}</b> ao seguir o plano e <b>{share(s.broke, s.total)}</b> com os hábitos do Duplo. A diferença vem das hipóteses de comportamento, não é uma medição de perdas futuras.
         </p>
       )}
 
@@ -103,9 +106,10 @@ export function DuploSky({ profile, rules, rate, view, plan, days, showPlanSumma
       <details className="deeper" open>
         <summary>Em que premissas isto assenta</summary>
         <ul className="rules">
-          <li>Acerto de {pct(rate)}{margin ? `; no diário o teu é ${pct((hist.wins / hist.total) * 100)} com margem de ${pct(margin.lo * 100)} a ${pct(margin.hi * 100)} em ${hist.total} entradas` : ""}. Muda devagar: só com muitas entradas.</li>
+          <li>Acerto de {pct(rate)}{margin ? `; no diário o teu é ${pct((hist.wins / hist.total) * 100)} com faixa estatística de 95% entre ${pct(margin.lo * 100)} e ${pct(margin.hi * 100)} em ${hist.total} entradas` : ""}. O céu usa uma taxa fixa por cenário; não sorteia dentro da faixa.</li>
           <li>{mode === "binary" ? `Payout de ${BINARY_PAYOUT}%` : "Alvo médio do teu plano"}, sorteios independentes, sem custos nem spread. Para forex, os custos reais ainda não entram.</li>
-          <li>O diário só guarda 90 dias: os hábitos medidos são desse período.</li>
+          <li>O período analisado é o histórico que ainda está no teu diário ({period}); dados apagados ou de outros modos não entram.</li>
+          <li>As taxas de comportamento usam a fração observada quando há amostra suficiente. A margem é mostrada à parte; as mil simulações não modelam a incerteza estatística.</li>
           <li>É um {MODES[mode].label.toLowerCase()} em cenário amigável: assume que o acerto não piora quando perdes o controlo.</li>
         </ul>
         <label className="field">
@@ -121,7 +125,7 @@ export function DuploSky({ profile, rules, rate, view, plan, days, showPlanSumma
 
 /** Depois de um loss, na sessão: o que costuma acontecer a quem sobe o valor aqui, e ao lado a pausa de um minuto. */
 export function LiveDuplo({ session, days, rate, despair, onPause }: { session: Session; days: Day[]; rate: number; despair: boolean; onPause: () => void }) {
-  const m = useMeasured(days);
+  const m = useMeasured(days, modeOf(session.rules));
   const last = [...session.entries].reverse().find((e) => e.outcome !== "draw");
   const after = !!last && last.outcome === "loss" && session.entries[session.entries.length - 1] === last && !session.ended && !despair;
   const h = habitsOf(m);
@@ -152,9 +156,11 @@ export const isDespair = (session: Session): boolean => {
 /** No fecho do dia: a adesão ao plano, o Duplo a encolher e o boletim (o que o céu previa contra o que aconteceu). */
 export function DayClose({ day, days, today, rate }: { day: Day; days: Day[]; today: string; rate: number }) {
   const { followed, total } = adherence(day.session);
-  const shrink = useMemo(() => shrinking([...days, day].filter((d) => d.session.entries.length).map((d) => ({ session: d.session, followedPlan: d.followedPlan, imported: d.imported, date: d.date })), today), [days, day, today]);
+  const mode = modeOf(day.session.rules);
+  const sameMode = useMemo(() => days.filter((d) => modeOf(d.session.rules) === mode), [days, mode]);
+  const shrink = useMemo(() => shrinking([...sameMode, day].filter((d) => d.session.entries.length).map((d) => ({ session: d.session, followedPlan: d.followedPlan, imported: d.imported, date: d.date })), today), [sameMode, day, today]);
   const [open, setOpen] = useState(false);
-  const bull = useMemo(() => (open ? bulletin(days.filter((d) => d.session.ended), rate) : null), [open, days, rate]);
+  const bull = useMemo(() => (open ? bulletin(sameMode.filter((d) => d.session.ended), rate) : null), [open, sameMode, rate]);
   if (!total) return null;
   return (
     <div className="duplo-close">

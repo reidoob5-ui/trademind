@@ -23,13 +23,15 @@ import { BASIC_HISTORY_DAYS, FEATURE_PLAN, can, type Feature } from "../shared/a
 import { pull, push } from "./sync";
 import Brand from "./Brand";
 import { EMPTY, RECHECK_HOURS, dateKey, dayId, load, save, storageKey, streak, tradingDay, type Data, type Day } from "./storage";
-import { current as windowNow, due, inside, label, opening } from "../shared/schedule";
+import Account from "./screens/Account";
+import { shareSupportMessage } from "../shared/support";
+import { current as windowNow, due, label, opening, scheduleAllowsTrading } from "../shared/schedule";
 import Plan from "./screens/Plan";
 import Talk from "./screens/Talk";
 import { talkContext } from "../shared/talk";
 import "./app.css";
 
-const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", pricing: "Planos", admin: "Admin" } as const;
+const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", account: "Conta & dados", pricing: "Planos", admin: "Admin" } as const;
 /** Separador → funcionalidade que o plano tem de incluir. */
 const NEEDS: Partial<Record<keyof typeof TABS, Feature>> = { night: "night", diary: "diary", progress: "progress", talk: "talk", import: "import", plan: "plan" };
 
@@ -61,30 +63,35 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
     return () => clearTimeout(timer);
   }, [userId, synced, data]);
   useEffect(() => {
-    const timer = setInterval(() => setTick((n) => n + 1), 60_000);
+    const timer = setInterval(() => setTick((n) => n + 1), 5_000);
     return () => clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (!synced || !data.profile?.windows?.length || data.planCreatedDate) return;
+    setData((current) => current.planCreatedDate || !current.profile ? current : { ...current, planCreatedDate: dateKey() });
+  }, [synced, data.profile?.windows?.length, data.planCreatedDate]);
 
   const sessionOpenNow = data.days.some((d) => !d.imported && !d.session.ended && tradingDay(d) === dateKey());
   const lockedNeed = (() => { const n = NEEDS[tab]; return n && !has(n) ? n : null; })();
   const todayLocked = !!access && !can(access, "today") && !sessionOpenNow;
   const sinceKey = dateKey(new Date(Date.now() - BASIC_HISTORY_DAYS * 86_400_000));
-  const todays = data.days.filter((d) => !d.imported && tradingDay(d) === dateKey());
+  const today = dateKey();
+  const todays = data.days.filter((d) => !d.imported && tradingDay(d) === today);
   const current = todays[todays.length - 1];
   const sessionOpen = !!current && !current.session.ended;
   const limit = data.profile?.sessionsPerDay ?? 1;
   const dayStopped = todays.some((d) => ["stop_loss", "protected", "stopped_by_trader"].includes(d.session.ended ?? ""));
   const canStart = todays.length < limit && !dayStopped;
-  // Fora dos horários de trader definidos no plano não se faz check-in nem se abre sessão.
-  const outside = !!data.profile?.windows?.length && !inside(data.profile.windows, new Date());
+  const windows = data.profile?.windows;
+  const outside = !scheduleAllowsTrading(windows, new Date());
   const blocked = outside && !sessionOpen;
-  const check = data.check?.date === dateKey() ? data.check : null;
+  const planEditable = !!data.profile && (!windows?.length || !data.planCreatedDate || data.planCreatedDate === today);
+  const check = data.check?.date === today ? data.check : null;
   const hours = check ? (Date.now() - check.at) / 3_600_000 : 0;
   const fresh = check && check.at > (current?.startedAt ?? 0) && hours < (check.result.verdict === "not_today" ? RECHECK_HOURS.notToday : RECHECK_HOURS.passed) ? check : null;
   const updateDay = (day: Day) => setData((c) => ({ ...c, days: c.days.map((d) => (dayId(d) === dayId(day) ? day : d)) }));
 
   // Lembrete: 10 minutos antes de cada horário (só com o site aberto) e sem insistir depois do stop.
-  const windows = data.profile?.windows;
   const remind = !!data.profile?.remind;
   useEffect(() => {
     if (!windows?.length || !remind || sessionOpen || !canStart) return;
@@ -115,6 +122,9 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   /** Banca e retorno são sempre escritos pelo trader a cada sessão: a app nunca assume nenhum dos dois. */
   function openSession(balance: number, payout: number, reason?: BankReason): string {
     if (!data.profile || !fresh) return "";
+    if (!scheduleAllowsTrading(data.profile.windows, new Date())) return data.profile.windows?.length
+      ? "Fora do horário definido. A sessão só pode abrir dentro das janelas do teu plano."
+      : "Define pelo menos um horário em «Meu plano» antes de abrir uma sessão.";
     const rules = normalize({ ...data.profile, startingBalance: balance, payoutPct: payout });
     const errors = profileErrors(rules);
     if (errors.length) return errors[0];
@@ -136,9 +146,24 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
 
   const saveProfile = (profile: Data["profile"]) => {
-    setData((c) => ({ ...c, profile, profileAt: Date.now(), cloud: !!userId }));
+    if (data.profile?.windows?.length && data.planCreatedDate && data.planCreatedDate !== dateKey(new Date())) {
+      setEditing(false);
+      setTab("plan");
+      setAlert("O primeiro dia terminou antes de guardares as alterações. O plano permanece bloqueado.");
+      return;
+    }
+    setData((c) => ({ ...c, profile, profileAt: Date.now(), planCreatedDate: profile?.windows?.length ? c.planCreatedDate ?? dateKey() : null, cloud: !!userId }));
     setEditing(false);
     setTab("today");
+  };
+  const requestPlanEdit = () => {
+    const nowDate = dateKey(new Date());
+    const editable = !!data.profile && (!data.profile.windows?.length || !data.planCreatedDate || data.planCreatedDate === nowDate);
+    if (editable && !dayStopped) setEditing(true);
+  };
+  const commitRule = (rule: string) => {
+    const at = Date.now();
+    setData((c) => ({ ...c, dailyCommitment: { date: dateKey(new Date(at)), rule, at } }));
   };
   const useAI = !!userId && data.ai;
 
@@ -185,9 +210,18 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
       ) : lockedNeed ? (
         <Locked need={FEATURE_PLAN[lockedNeed]} access={access!} onPlans={() => setTab("pricing")} />
       ) : tab === "plan" ? (
-        <Plan locked={dayStopped} profile={data.profile} onRedo={() => setEditing(true)} onChange={(patch) => setData((c) => (c.profile ? { ...c, profile: { ...c.profile, ...patch }, profileAt: Date.now() } : c))} />
+        <Plan editable={planEditable} locked={dayStopped} profile={data.profile} onRedo={requestPlanEdit} onChange={(patch) => setData((c) => {
+          const nowDate = dateKey(new Date());
+          const editable = !!c.profile && (!c.profile.windows?.length || !c.planCreatedDate || c.planCreatedDate === nowDate);
+          const stopped = c.days.some((day) => !day.imported && tradingDay(day) === nowDate && ["stop_loss", "protected", "stopped_by_trader"].includes(day.session.ended ?? ""));
+          if (!c.profile || !editable || stopped) return c;
+          const profile = { ...c.profile, ...patch };
+          return { ...c, profile, profileAt: Date.now(), planCreatedDate: profile.windows?.length ? c.planCreatedDate ?? dateKey() : null };
+        })} />
+      ) : tab === "account" ? (
+        <Account data={data} userId={userId} offline={offline} onChange={(patch) => setData((c) => ({ ...c, ...patch }))} />
       ) : tab === "night" ? (
-        <Night profile={data.profile} days={data.days} bank={data.bank} duplo={has("duplo")} />
+        <Night profile={data.profile} days={data.days} bank={data.bank} duplo={has("duplo")} today={dateKey()} commitment={data.dailyCommitment} onCommitment={commitRule} />
       ) : tab === "diary" ? (
         <Diary days={has("progress") ? data.days : data.days.filter((d) => d.date >= sinceKey)} limited={!has("progress")} onErase={() => { setData({ ...EMPTY, erasedAt: Date.now() }); setTab("today"); }} />
       ) : tab === "progress" ? (
@@ -195,7 +229,18 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
       ) : tab === "talk" ? (
         <Talk enabled={useAI} context={talkContext(data.profile, real, data.bank)} />
       ) : tab === "import" ? (
-        <Importer profile={data.profile} canUse={useAI} onSave={(day) => { setData((c) => ({ ...c, days: [...c.days, { ...day, n: 100 + c.days.filter((x) => x.imported && x.date === day.date).length }] })); setTab("diary"); }} />
+        <Importer profile={data.profile} canUse={useAI} onSave={(imported) => {
+          const incoming = Array.isArray(imported) ? imported : [imported];
+          const dates = new Set(incoming.map((day) => day.date));
+          const collisions = data.days.some((day) => day.imported && dates.has(day.date));
+          if (collisions && !window.confirm("Já há histórico importado nestas datas. Substituir esses registos?")) return;
+          setData((current) => {
+            const days = current.days.filter((day) => !day.imported || !dates.has(day.date));
+            const additions = incoming.map((day) => ({ ...day, n: 100 + days.filter((old) => old.imported && old.date === day.date).length }));
+            return { ...current, days: [...days, ...additions] };
+          });
+          setTab("diary");
+        }} />
       ) : tab === "pricing" ? (
         <>{userId && <Checkout userId={userId} email={email} onPaid={refresh} />}<Pricing /></>
       ) : tab === "admin" && admin ? (
@@ -204,27 +249,39 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
         <Locked need="basic" access={access!} onPlans={() => setTab("pricing")} />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
-          {sessionOpen && outside && <p className="notice risk">Saíste do teu horário de trader ({data.profile.windows!.map(label).join(" e ")}). Fecha esta sessão e não abras outra até ao próximo horário.</p>}
-          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={dateKey()} duplo={has("duplo")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} />
-          {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={data.profile.windows?.length ? windowNow(data.profile.windows, new Date()) : null} outside={outside} onStart={() => setStartNext(true)} />}
+          {sessionOpen && outside && <p className="notice risk">{windows?.length ? `Saíste do teu horário de trader (${windows.map(label).join(" e ")}).` : "Não há um horário definido no teu plano."} As entradas estão bloqueadas até estares numa janela válida.</p>}
+          <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={today} duplo={has("duplo")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} supportName={data.trustedContact?.name} onRequestSupport={data.trustedContact ? () => shareSupportMessage(data.trustedContact!.name) : undefined} dailyCommitment={data.dailyCommitment?.date === current.date ? data.dailyCommitment.rule : undefined} windows={windows ?? []} />
+          {!sessionOpen && outside && (windows?.length ? <OutsideHours windows={windows} /> : <MissingSchedule />)}
+          {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={windows?.length ? windowNow(windows, new Date()) : null} outside={outside} onStart={() => {
+            if (!scheduleAllowsTrading(windows, new Date())) {
+              setAlert(windows?.length ? "Fora do horário definido. O check-in só abre dentro das janelas do teu plano." : "Define pelo menos um horário em «Meu plano» antes de fazer o check-in.");
+              return;
+            }
+            setStartNext(true);
+          }} />}
           {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia começa à meia-noite (00:00)." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
         </>
       ) : blocked ? (
-        <OutsideHours windows={data.profile.windows!} />
+        windows?.length ? <OutsideHours windows={windows} /> : <MissingSchedule />
       ) : fresh ? (
-        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} onRedo={() => setEditing(true)} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} duplo={has("duplo")} />} />
+        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} canRedo={planEditable && !dayStopped} onRedo={requestPlanEdit} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} today={today} commitment={data.dailyCommitment} onCommitment={commitRule} duplo={has("duplo")} />} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
           title="CHECK-IN · SÓ UMA CONVERSA"
           run={(io) => checkInFlow(io, useAI, data.check)}
-          onDone={({ result, feeling, note, answers }) =>
+          onDone={({ result, feeling, note, answers }) => {
+            if (!scheduleAllowsTrading(data.profile?.windows, new Date())) {
+              setStartNext(false);
+              setAlert(windows?.length ? "O horário terminou antes do check-in ser concluído. Não foi aberta uma sessão." : "Define pelo menos um horário em «Meu plano» antes de fazer o check-in.");
+              return;
+            }
             setData((c) => {
               const at = Date.now();
-              const date = dateKey();
+              const date = dateKey(new Date(at));
               return { ...c, check: { at, date, feeling, result, note, answers }, checks: [...c.checks, { at, date, feeling, verdict: result.verdict, areas: result.areas }] };
-            })
-          }
+            });
+          }}
         />
       )}
 
@@ -256,6 +313,17 @@ function OutsideHours({ windows }: { windows: NonNullable<Data["profile"]>["wind
   );
 }
 
+function MissingSchedule() {
+  return (
+    <section className="panel">
+      <div className="section-kicker">NEGOCIAÇÃO BLOQUEADA</div>
+      <h2>Define primeiro o teu horário</h2>
+      <p className="lead">Não há janelas de negociação no teu plano. O TradeMind não permite fazer check-in nem abrir sessões até definires pelo menos um horário.</p>
+      <p className="small">Vai a «Meu plano» para concluir a configuração. Quando definires o primeiro horário, começa o teu primeiro dia de plano.</p>
+    </section>
+  );
+}
+
 function NextSession({ done, limit, next, outside, onStart }: { done: number; limit: number; next: ReturnType<typeof windowNow>; outside: boolean; onStart: () => void }) {
   return (
     <section className="panel">
@@ -265,7 +333,7 @@ function NextSession({ done, limit, next, outside, onStart }: { done: number; li
   );
 }
 
-function Result({ mode, result, note, last, bank, reloads, onRedo, currency, onOpen, preview }: { mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string; preview: (balance: number, payout: number, cautious: boolean) => ReactNode }) {
+function Result({ mode, result, note, last, bank, reloads, canRedo, onRedo, currency, onOpen, preview }: { mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; canRedo: boolean; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string; preview: (balance: number, payout: number, cautious: boolean) => ReactNode }) {
   const [value, setValue] = useState("");
   const [payout, setPayout] = useState("");
   const [error, setError] = useState("");
@@ -290,7 +358,7 @@ function Result({ mode, result, note, last, bank, reloads, onRedo, currency, onO
           {bank && bank.level !== "ok" && (
             <div className={`notice bank-${bank.level}`} role="status">
               <p>{bank.message}</p>
-              {bank.level === "broke" && <button type="button" className="link-button" onClick={onRedo}>Refazer o plano a conversar</button>}
+              {bank.level === "broke" && canRedo && <button type="button" className="link-button" onClick={onRedo}>Refazer o plano a conversar</button>}
             </div>
           )}
           {last && <p className="small">Pela tua última sessão, a tua banca é de <b>{last.balance} {currency}</b>. Escreve tu o valor de agora; se for diferente, eu pergunto porquê.</p>}

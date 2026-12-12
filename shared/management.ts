@@ -9,7 +9,7 @@ export interface Entry {
   /** Valor que o plano mandava para esta entrada. */
   planned?: number;
   /** Como a entrada chegou à app. Em falta = registada na sessão. */
-  source?: "manual" | "screenshot";
+  source?: "manual" | "screenshot" | "csv";
   outcome: Outcome;
   /** Resultado em dinheiro (negativo no loss). */
   pnl: number;
@@ -135,7 +135,7 @@ export function profileErrors(p: Profile): string[] {
   if (!(Number.isInteger(p.stopLosses) && p.stopLosses >= 1 && p.stopLosses <= 10)) errors.push("Tens de parar nalgum número de losses, de 1 a 10.");
   if (!(Number.isInteger(p.maxEntries ?? 0) && (p.maxEntries ?? 0) >= 0)) errors.push("Máximo de entradas inválido.");
   if (!((p.profitTargetPct ?? 0) >= 0)) errors.push("Meta de lucro inválida.");
-  if (!((p.lossLimitPct ?? 0) >= 0 && (p.lossLimitPct ?? 0) <= 50)) errors.push("A perda máxima do dia tem de ser até 50% da banca.");
+  if (!((p.lossLimitPct ?? 0) >= 0 && (p.lossLimitPct ?? 0) <= 50)) errors.push("A perda máxima acumulada da sessão tem de ser até 50% da banca inicial.");
   if ((p.method === "soros" || p.method === "paroli") && !(Number.isInteger(p.sorosLevels) && p.sorosLevels >= 1 && p.sorosLevels <= 3)) errors.push("Soros e Paroli: de 1 a 3 níveis.");
   if (p.sessionsPerDay !== undefined && !(Number.isInteger(p.sessionsPerDay) && p.sessionsPerDay >= 1 && p.sessionsPerDay <= 6)) errors.push("Sessões por dia: de 1 a 6.");
   if (!p.setupRules.some((r) => r.trim())) errors.push("Falta dizeres quando é que uma entrada é válida.");

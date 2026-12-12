@@ -8,6 +8,22 @@
 - Aba **Planos** com «Ativar um plano»: em Angola, pedido por Multicaixa Express (30 dias de cada vez, sem renovação automática); fora de Angola, cartão pelo Paddle. Preço em kwanzas calculado no servidor.
 - O plano só é ativado pelo servidor: o AppyPay é consultado pelas credenciais do servidor (o aviso do AppyPay não é confiado) e o webhook do Paddle exige assinatura válida, com eventos de uma só vez. Migração `payments` (tabelas `payments`, `webhook_events`; `subscriptions` só de leitura para o cliente, com RLS; retirados privilégios desnecessários). Ver docs/PAYMENTS.md para as variáveis e o que falta validar.
 - Sem credenciais configuradas, os botões mostram «em breve» e nada é cobrado.
+## 11 de dezembro de 2026 — evidência da Noite 1001, disciplina e coerência do Duplo (em revisão)
+
+- A Noite 1001 explica de forma visível de onde vem a taxa de acerto, o modo, o número e período das operações e as entradas importadas. Com menos de 100 operações decisivas, usa a referência neutra já existente; com amostra suficiente, mostra taxa observada e intervalo Wilson de 95%.
+- O trader pode comparar o cenário-base, o cenário prudente (limite inferior do intervalo, mantido fixo na simulação) e uma taxa «e se» escolhida por si. Os intervalos representam incerteza da estimativa observada, não resultados futuros; cada céu continua a ser cenário, não previsão.
+- Os cartões mostram contagens das mil simulações e deixam mais explícito o efeito do plano. A Noite 1001 e o Duplo ganharam animação atmosférica/cintilação seletiva, com respeito por `prefers-reduced-motion`.
+- O trader pode escolher uma regra pessoal para o dia; fica no estado de utilizador, sincronizado com a conta, e reaparece durante/ao fechar a sessão. Não há migração: a sincronização existente guarda `user_state` como JSON.
+- As medições do Duplo, os avisos ao vivo, a comparação de sequências e o boletim do fecho passam a usar apenas sessões do mesmo modo (Forex ou binárias), evitando misturar comportamentos e taxas incompatíveis.
+- Testes acrescentados para intervalos, cenários, compromisso/sincronização e isolamento por modo. Não testado com traders reais nem publicado em produção.
+
+## 11 de dezembro de 2026 — importação CSV, continuidade e apoio de confiança (em revisão)
+
+- O Diário passa a aceitar CSV local com data e resultado/PnL obrigatórios e hora/entrada opcionais; revê, corrige e confirma as operações, sem enviar o ficheiro a IA ou pedir credenciais da corretora. A aba Importar mantém o requisito de conta e consentimento de IA já existente.
+- Os ficheiros são agrupados por data e o saldo é encadeado a partir da banca inicial indicada. Importar novamente datas já existentes pede confirmação e substitui apenas os registos importados dessas datas.
+- «Conta & dados» permite manter o histórico por 90 dias ou, com conta e escolha explícita, até 365 dias. O script `supabase/retention.sql` precisa ser atualizado no SQL Editor para o cron respeitar o período anual.
+- O trader pode guardar o nome de uma pessoa que aceitou receber um pedido de apoio. Depois de um stop, a partilha só abre por ação manual; o destinatário e o envio são confirmados no aparelho. Não se guarda telefone nem e-mail.
+- Adicionados testes de parsing CSV, retenção, sincronização de preferências e mensagem de apoio. Ainda não testado com exportações reais de corretoras nem validado com traders.
 
 ## 11 de dezembro de 2026 — Céu Duplo (em revisão)
 

@@ -1,6 +1,7 @@
 import { METHODS, breakEvenRate, kellyFraction, masanielloModel, normalize, profileErrors } from "../../shared/management";
-import { MODES, maxRiskOf, modeOf } from "../../shared/modes";
-import { label, parseWindow, windowsErrors } from "../../shared/schedule";
+import { maxRiskOf } from "../../shared/modes";
+import { parseWindow, windowsErrors } from "../../shared/schedule";
+import { summary } from "../../shared/setup";
 import type { Method, Profile, TimeWindow, TradeMode } from "../../shared/types";
 import { askAI, aiFailureMessage, type Message } from "../ai";
 import { choose, match, number, parseNumber, type Io, type Option } from "./io";
@@ -9,22 +10,6 @@ export const AI_DOWN = "A IA ficou indisponível no momento. Continuo eu, passo 
 const DEFAULTS: Profile = { mode: "binary", strategy: "price_action", indicators: "", setupRules: [], method: "fixed", currency: "USD", startingBalance: 0, riskPct: 0, payoutPct: 0, stopWins: 0, stopLosses: 0, sorosLevels: 2, maxEntries: 0, profitTargetPct: 0, lossLimitPct: 0 };
 const nums = (list: number[], suffix = ""): Option[] => list.map((n) => ({ label: `${n}${suffix}`, value: String(n) }));
 const LOSS_CHASING = /martingale|martingal|dobrar (depois|apos|no) (do )?loss|fibonacci|alembert|labouchere|recuper/;
-
-export function methodText(p: Profile): string {
-  const m = METHODS[p.method].label;
-  if (p.method === "soros" || p.method === "paroli") return `${m} (${p.sorosLevels} ${p.sorosLevels === 1 ? "nível" : "níveis"})`;
-  if (p.method === "masaniello" && p.masaniello && p.maxEntries) return `${m} (${p.masaniello.wins} wins em ${p.maxEntries} entradas, meta de +${Math.round(masanielloModel(p.maxEntries, p.masaniello.wins, p.payoutPct, p.masaniello.maxLossPct).goalPct * 100) / 100}% e perda máxima de ${p.masaniello.maxLossPct}% no ciclo)`;
-  if (p.method === "kelly" && p.kelly) return `${m} (${p.kelly.fraction === 0.5 ? "meio" : "um quarto de"} Kelly, para ${p.kelly.winRatePct}% de acerto)`;
-  if (p.method === "custom") return `${m} (${(p.customSteps ?? []).map((x) => `${x}x`).join(", ")} depois de cada win seguido)`;
-  return m;
-}
-
-export function summary(p: Profile): string {
-  const stops = [`${p.stopLosses} loss`, p.stopWins ? `${p.stopWins} wins` : "", p.profitTargetPct ? `meta de ${p.profitTargetPct}%` : "", p.lossLimitPct ? `perda máxima de ${p.lossLimitPct}%` : "", p.maxEntries ? `${p.maxEntries} entradas` : ""].filter(Boolean);
-  const stake = Math.floor(p.startingBalance * p.riskPct + 1e-6) / 100;
-  const when = p.windows?.length ? ` Horários: ${p.windows.map(label).join(" e ")}, até ${p.sessionsPerDay ?? 1} ${(p.sessionsPerDay ?? 1) === 1 ? "sessão" : "sessões"} por dia${p.remind ? ", com lembrete" : ""}.` : ` Até ${p.sessionsPerDay ?? 1} ${(p.sessionsPerDay ?? 1) === 1 ? "sessão" : "sessões"} por dia.`;
-  return `${MODES[modeOf(p)].label}. Banca ${p.startingBalance} ${p.currency}, ${methodText(p)}, primeira entrada de ${stake} ${p.currency} (${Math.round(p.riskPct * 100) / 100}%), retorno ${p.payoutPct}%. Paras com: ${stops.join(" ou ")}.${when}`;
-}
 
 async function confirm(io: Io, p: Profile): Promise<boolean> {
   io.say(`${summary(p)} Com esse retorno precisas de acertar mais de ${breakEvenRate(p.payoutPct)}% só para não perder.`);
@@ -158,20 +143,28 @@ async function guided(io: Io): Promise<Profile> {
     p.payoutPct = await number(io, p.mode === "forex" ? "Quando o alvo é atingido, quanto ganhas sobre o que arriscas, em %? (200 = risco:retorno 1:2)" : "Quando ganhas, quanto recebes sobre o valor arriscado, em %?", 1, 1000, p.mode === "forex" ? nums([100, 150, 200, 300], "%") : nums([80, 85, 90, 200], "%"));
     await management(io, p);
     if (p.method !== "masaniello") {
-      p.stopLosses = await number(io, "Agora o mais importante: com quantos losses paras o dia?", 1, 10, nums([1, 2, 3]));
-      p.stopWins = await number(io, "E queres parar depois de quantos wins? Diz 0 se não tens limite.", 0, 50, [{ label: "Sem limite", value: "0", words: /sem|nao/ }, ...nums([2, 3, 5])]);
+      p.stopLosses = await number(io, "Quantos resultados LOSS no total desta sessão fazem o plano parar? Não precisam de ser seguidos.", 1, 10, nums([1, 2, 3]));
+      p.stopWins = await number(io, "Queres também um limite de wins nesta sessão? Diz 0 se não quiseres.", 0, 50, [{ label: "Sem limite", value: "0", words: /sem|nao/ }, ...nums([2, 3, 5])]);
     }
+    const lossContext = p.method === "masaniello"
+      ? `O ciclo Masaniello já tem uma perda máxima de ${p.masaniello?.maxLossPct}% por ciclo.`
+      : `O limite de ${p.stopLosses} losses conta resultados LOSS no total desta sessão, não apenas seguidos.`;
+    let extraQuestion = `${lossContext} Queres acrescentar outro limite? O limite financeiro é diferente: mede a perda acumulada em % da banca inicial desta sessão.`;
     for (;;) {
-      const extra = await choose(io, "Queres mais algum travão?", [
-        { label: "Está bom assim", value: "none", words: /bom|nao|chega|nada/ },
+      const extra = await choose(io, extraQuestion, [
+        { label: "Não, chega assim", value: "none", words: /nao|chega|nada|bom/ },
         { label: "Meta de lucro", value: "profit", words: /meta|lucro/ },
-        { label: "Perda máxima", value: "loss", words: /perda|perder/ },
-        ...(p.method === "masaniello" ? [] : [{ label: "Máximo de entradas", value: "entries", words: /entrada/ }]),
+        { label: "Limite financeiro da sessão", value: "loss", words: /perda|perder|financeiro/ },
+        ...(p.method === "masaniello" ? [] : [{ label: "Máximo de entradas na sessão", value: "entries", words: /entrada/ }]),
       ]);
       if (extra === "none") break;
+      extraQuestion = "Queres acrescentar mais algum limite ou chega assim?";
       if (extra === "profit") p.profitTargetPct = await number(io, "Parar quando ganhares quantos % da banca?", 1, 500);
-      if (extra === "loss") p.lossLimitPct = await number(io, "Parar quando perderes quantos % da banca?", 1, 50);
-      if (extra === "entries") p.maxEntries = await number(io, "No máximo quantas entradas por dia?", 1, 100);
+      if (extra === "loss") {
+        io.say("Este travão fecha a sessão quando a perda acumulada chega ao valor escolhido, mesmo que ainda não tenhas atingido o limite de losses. Reinicia na próxima sessão.");
+        p.lossLimitPct = await number(io, "Qual a perda acumulada máxima, em % da banca inicial desta sessão?", 1, 50, nums([3, 5, 10], "%"));
+      }
+      if (extra === "entries") p.maxEntries = await number(io, "No máximo quantas entradas queres nesta sessão?", 1, 100);
     }
     await schedule(io, p);
     const done = normalize(p);

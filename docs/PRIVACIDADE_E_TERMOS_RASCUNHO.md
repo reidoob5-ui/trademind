@@ -18,8 +18,10 @@ Responsável pelo serviço: **[PREENCHER: nome ou empresa, morada, e-mail de con
 | Plano (modo, banca, regras, horários) | Calcular entradas e alertas | No teu aparelho; na conta, só se aceitares |
 | Check-ins (respostas sobre sono, estado emocional, pressão) | Veredicto antes de operar | Idem |
 | Sessões e diário (entradas, resultados, sentimentos, notas, carta ao teu eu) | Alertas, padrões e revisão semanal | Idem |
+| Nome de uma pessoa de confiança (opcional) | Preparar um pedido de apoio manual depois de um stop | No teu aparelho e, se aceitares, na tua conta |
 | Mensagens da conversa com a IA | Conduzir o plano e o check-in | Enviadas ao serviço de IA; **[CONFIRMAR]** se alguma fica registada |
 | Prints do histórico (opcional) | Ler operações | Enviados ao serviço de IA; **não ficam guardados** por nós. Só ficam as operações que confirmares |
+| CSV do histórico (opcional) | Importar operações | Lido localmente no aparelho; não é enviado à IA |
 
 Os dados do check-in descrevem o teu estado emocional. Tratamo-los como dados sensíveis.
 
@@ -27,11 +29,12 @@ Os dados do check-in descrevem o teu estado emocional. Tratamo-los como dados se
 - **Supabase** (base de dados e autenticação).
 - **Vercel** (alojamento e AI Gateway) e **Anthropic** (modelo de IA), apenas quando aceitas a IA.
 - O reconhecimento de voz, se o usares, é feito pelo teu navegador.
+- Se configurares uma pessoa de confiança, guardamos só o nome e a confirmação de consentimento. Depois de um stop, só partilhamos uma mensagem genérica quando tocares no botão; o diálogo do aparelho deixa-te escolher o destinatário e confirmar. O TradeMind não recebe confirmação nem guarda o contacto, o destinatário ou a mensagem enviada.
 - **[CONFIRMAR]** lista completa de subprocessadores e países onde os dados são tratados.
 - Não vendemos os teus dados nem os usamos para publicidade.
 
 ## 5. Quanto tempo guardamos
-- No aparelho e na conta, no máximo **90 dias** de sessões e check-ins; os mais antigos são apagados automaticamente (`supabase/retention.sql`).
+- No aparelho e na conta, por padrão **90 dias** de sessões, check-ins e banca. Com conta, podes escolher explicitamente até **365 dias** em «Conta & dados»; os registos e contas inativas são apagados automaticamente (`supabase/retention.sql`).
 - **[CONFIRMAR]** retenção de cópias de segurança do fornecedor.
 
 ## 6. Os teus direitos e controlo
@@ -44,7 +47,7 @@ Os dados do check-in descrevem o teu estado emocional. Tratamo-los como dados se
 Isolamento por utilizador (RLS) na base de dados, ligações cifradas, sem chaves privilegiadas no navegador, quotas diárias de IA. Nenhum sistema é infalível; avisaremos em caso de incidente que te afete **[PREENCHER: prazo e canal]**.
 
 ## 8. Corretoras
-O TradeMind **não pede nem guarda** palavras-passe, tokens ou acessos às tuas corretoras. Os resultados entram por registo manual ou por print que tu confirmas. Para te protegeres, corta nomes, e-mails e números de conta dos prints antes de os enviar.
+O TradeMind **não pede nem guarda** palavras-passe, tokens ou acessos às tuas corretoras. Os resultados entram por registo manual, CSV lido localmente ou por print que tu confirmas. Para te protegeres, corta nomes, e-mails e números de conta dos prints antes de os enviar.
 
 ## 9. Termos de uso (resumo)
 1. Usas o serviço por tua conta e risco; as decisões de operar são tuas.
