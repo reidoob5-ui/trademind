@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { imageKind, sanitizeTrades } from "../shared/history.js";
 import { allowed } from "./_lib.js";
-import { aiTarget } from "./_ai.js";
+import { aiTarget, callAi } from "./_ai.js";
 
 /**
  * Lê um print do histórico da corretora e devolve as operações visíveis.
@@ -34,19 +34,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const target = aiTarget(req, true);
   if (!target) return res.status(503).json({ error: "ai_unconfigured" });
-  const response = await fetch(target.url, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${target.token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: target.model,
+  const response = await callAi(target, {
       max_tokens: 2500,
       messages: [{ role: "system", content: PROMPT }, { role: "user", content: [{ type: "text", text: "Extrai as operações deste histórico." }, { type: "image_url", image_url: { url: image } }] }],
       tools: [{ type: "function", function: { name: "registar", parameters: { type: "object", properties: { unreadable: { type: "boolean" }, trades: { type: "array", items: { type: "object", properties: { pnl: { type: "number" }, stake: { type: "number" }, time: { type: "string" } }, required: ["pnl"] } } }, required: ["trades", "unreadable"] } } }],
       tool_choice: { type: "function", function: { name: "registar" } },
-    }),
-  });
+    }, 25_000, "ai-history").catch(() => null);
+  if (!response) return res.status(503).json({ error: "ai_unavailable" });
   if (!response.ok) {
-    console.error("ai-history", response.status, target.model, (await response.text()).slice(0, 300));
+    console.error("ai-history", response.status, target.models.join(), (await response.text()).slice(0, 300));
     return res.status(503).json({ error: "ai_unavailable" });
   }
   try {

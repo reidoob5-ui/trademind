@@ -61,6 +61,6 @@ Não declarar a IA operacional apenas porque o cartão foi guardado ou porque o 
 
 Se existir a variável `GROQ_API_KEY` na Vercel, `api/_ai.ts` envia os pedidos de IA para o Groq (`https://api.groq.com/openai/v1/chat/completions`) em vez do AI Gateway. Sem ela, tudo funciona como antes.
 
-- `GROQ_MODEL` (opcional): conversa e check-in. Por defeito `llama-3.3-70b-versatile`.
-- `GROQ_VISION_MODEL` (opcional): leitura dos prints do histórico (precisa de modelo com imagem). Por defeito `qwen/qwen3.8-27b` (em preview; os nomes mudam, confirmar em console.groq.com/docs/models).
+- `GROQ_MODELS` (opcional): lista por ordem de preferência, separada por vírgulas; se um falhar, tenta o seguinte. Por defeito `openai/gpt-oss-120b,llama-3.3-70b-versatile,openai/gpt-oss-20b`.
+- `GROQ_VISION_MODELS` (opcional): leitura dos prints do histórico (precisa de modelo com imagem). Por defeito `qwen/qwen3.8-27b` (em preview; os nomes mudam, confirmar em console.groq.com/docs/models).
 - A chave só existe na Vercel, nunca no código nem no chat.

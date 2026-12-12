@@ -1,10 +1,13 @@
 import type { VercelRequest } from "@vercel/node";
 
 /**
- * Para onde vão os pedidos de IA. Se houver GROQ_API_KEY usa o Groq (API compatível com a da OpenAI);
- * senão usa o Vercel AI Gateway, como antes. Modelos mudam: ficam em variáveis (GROQ_MODEL, GROQ_VISION_MODEL).
+ * Para onde vão os pedidos de IA. Se houver GROQ_API_KEY usa o Groq (API compatível com a da OpenAI) com uma
+ * lista de modelos: se o primeiro falhar (não existe, limite, erro), tenta o seguinte. Sem chave, usa o Vercel AI Gateway.
+ * Modelos mudam: ficam em variáveis (GROQ_MODELS e GROQ_VISION_MODELS, separados por vírgula).
  */
-export interface AiTarget { url: string; token: string; model: string }
+export interface AiTarget { url: string; token: string; models: string[] }
+
+const list = (v: string | undefined, fallback: string) => (v ?? fallback).split(",").map((m) => m.trim()).filter(Boolean);
 
 export function aiTarget(req: VercelRequest, vision = false): AiTarget | null {
   const groq = process.env.GROQ_API_KEY;
@@ -12,9 +15,44 @@ export function aiTarget(req: VercelRequest, vision = false): AiTarget | null {
     return {
       url: "https://api.groq.com/openai/v1/chat/completions",
       token: groq,
-      model: vision ? (process.env.GROQ_VISION_MODEL ?? "qwen/qwen3.8-27b") : (process.env.GROQ_MODEL ?? "llama-3.3-70b-versatile"),
+      models: vision
+        ? list(process.env.GROQ_VISION_MODELS, "qwen/qwen3.8-27b")
+        : list(process.env.GROQ_MODELS, "openai/gpt-oss-120b,llama-3.3-70b-versatile,openai/gpt-oss-20b"),
     };
   }
   const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined) ?? process.env.VERCEL_OIDC_TOKEN;
-  return token ? { url: "https://ai-gateway.vercel.sh/v1/chat/completions", token, model: "anthropic/claude-haiku-5.5" } : null;
+  return token ? { url: "https://ai-gateway.vercel.sh/v1/chat/completions", token, models: ["anthropic/claude-haiku-5.5"] } : null;
+}
+
+/** Ajustes por modelo: os gpt-oss "pensam" antes de responder, por isso pedimos pouco raciocínio e damos folga de tokens. */
+export function tune(model: string, body: Record<string, unknown>): Record<string, unknown> {
+  if (!model.startsWith("openai/gpt-oss")) return { ...body, model };
+  return { ...body, model, reasoning_effort: "low", max_tokens: typeof body.max_tokens === "number" ? body.max_tokens + 600 : undefined };
+}
+
+/** Só vale a pena tentar outro modelo quando o problema é do modelo ou do momento, não da chave ou do saldo. */
+const retryable = (status: number) => status === 400 || status === 404 || status === 408 || status === 422 || status === 429 || status >= 500;
+
+/** Tenta cada modelo por ordem; devolve a primeira resposta boa, ou a última falha. */
+export async function callAi(target: AiTarget, body: Record<string, unknown>, timeoutMs: number, tag: string): Promise<Response> {
+  let last: Response | null = null;
+  for (const model of target.models) {
+    try {
+      const r = await fetch(target.url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${target.token}`, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(timeoutMs),
+        body: JSON.stringify(tune(model, body)),
+      });
+      if (r.ok) return r;
+      const motivo = (await r.clone().text()).slice(0, 200);
+      console.error(tag, "modelo falhou", { model, status: r.status, motivo });
+      last = r;
+      if (!retryable(r.status)) return r;
+    } catch (error) {
+      console.error(tag, "modelo sem resposta", { model, erro: error instanceof Error ? error.name : "unknown" });
+    }
+  }
+  if (last) return last;
+  throw new Error("ai_unreachable");
 }
