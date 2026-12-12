@@ -83,6 +83,10 @@ Recolhe: estado atual (feeling), sono (sleep), álcool/substâncias (substance),
   },
 };
 
+/** Na conversa livre não há função "responder": tira as instruções de opções/função e pede texto corrido, em português de Angola. */
+const talkSystem = (system: string) =>
+  `${system.replace(/\n?Responde sempre pela função "responder"\.[^\n]*/, "").replace(/\n?Sempre que possível, oferece 2 a 4 opções[^\n]*/, "")}\n\nNesta conversa respondes só com texto corrido: sem listas, sem traços, sem a palavra "options" e sem opções para tocar. Usa português de Angola/Portugal (registas, operação, sessão, perdas), não brasileiro.`;
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
@@ -140,7 +144,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     response = await callAi(target, talk ? {
       max_tokens: 500,
-      messages: [{ role: "system", content: system.replace(/\n?Responde sempre pela função "responder"\.[^\n]*/, "") }, ...messages],
+      messages: [{ role: "system", content: talkSystem(system) }, ...messages],
     } : {
       max_tokens: 900,
       messages: [{ role: "system", content: system }, ...messages],
@@ -173,7 +177,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (talk) {
     try {
       const json = (await response.json()) as { choices: { message: { content?: string } }[] };
-      const reply = json.choices[0].message.content?.trim();
+      const reply = json.choices[0].message.content?.replace(/\s*\boptions\s*:[\s\S]*$/i, "").trim();
       if (!reply) throw new Error("vazio");
       return res.status(200).json({ reply: reply.slice(0, 1500), done: false });
     } catch (error) {
