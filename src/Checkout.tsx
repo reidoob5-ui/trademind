@@ -64,6 +64,29 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
     }, 3000);
   }
 
+  async function crypto() {
+    setBusy(true);
+    setMessage("");
+    const r = await api("/api/crypto", { plan });
+    const url = typeof r.json.url === "string" ? r.json.url : "";
+    if (!r.ok || !url) {
+      setBusy(false);
+      setMessage(r.json.error === "not_configured" ? "O pagamento em cripto ainda não está aberto." : r.json.error === "auth" ? "Entra na tua conta para pagar." : "Não consegui criar a fatura. Tenta daqui a pouco.");
+      return;
+    }
+    const tab = window.open(url, "_blank", "noopener");
+    setMessage(tab ? "Abri a fatura noutro separador. Escolhe a moeda, paga, e volta aqui: ativo o plano quando a rede confirmar (pode levar alguns minutos)." : `Abre a fatura para pagar: ${url}`);
+    const id = String(r.json.paymentId);
+    let tries = 0;
+    clearInterval(timer.current);
+    timer.current = setInterval(async () => {
+      tries++;
+      const st = (await call({ action: "status", paymentId: id })).json.status;
+      if (st === "paid") { clearInterval(timer.current); setBusy(false); setMessage("Pagamento confirmado. O teu plano já está ativo por 30 dias."); void load(); onPaid?.(); }
+      else if (st === "failed" || tries >= 120) { clearInterval(timer.current); setBusy(false); setMessage(st === "failed" ? "A fatura expirou ou falhou. Podes criar outra." : "Ainda não recebi a confirmação. Se já pagaste, o plano ativa-se sozinho quando a rede confirmar; volta aqui daqui a pouco."); }
+    }, 5000);
+  }
+
   async function card() {
     if (!PADDLE.token || !PADDLE.prices[plan]) return;
     setMessage("");
@@ -101,6 +124,10 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
       <h3>Fora de Angola · cartão</h3>
       <p className="small">{chosen.priceUsd} $ por mês, subscrição que podes cancelar quando quiseres. O pagamento e os impostos são tratados pelo Paddle.</p>
       <button type="button" className="primary-button" disabled={!cardReady} onClick={card}>{cardReady ? "Pagar com cartão" : "Cartão: em breve"}</button>
+
+      <h3>Criptomoedas</h3>
+      <p className="small">{chosen.priceUsd} $ por 30 dias do plano {chosen.name}, em USDT, USDC, Bitcoin e outras, pela página segura do NOWPayments. Pagamento único, sem renovação automática. Paga o valor exato: se pagares a menos, o plano não ativa.</p>
+      <button type="button" className="primary-button" disabled={busy} onClick={crypto}>Pagar com cripto</button>
 
       {message && <p className="notice" role="status">{message}</p>}
       <p className="fineprint">Nunca escrevas o número do teu cartão aqui: o pagamento por cartão abre numa janela segura do Paddle. O TradeMind não é broker, não dá sinais e não promete lucro; pagas pelo acompanhamento e pelas ferramentas.</p>

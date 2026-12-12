@@ -66,7 +66,7 @@ export const rawBody = async (req: VercelRequest): Promise<string> => {
 };
 
 /** Dá 30 dias (soma-se ao que ainda resta) e guarda a subscrição. Só o servidor chama isto. */
-export async function grantMonth(userId: string, plan: PlanId, provider: "appypay" | "manual", days?: number): Promise<boolean> {
+export async function grantMonth(userId: string, plan: PlanId, provider: "appypay" | "nowpayments" | "manual", days?: number): Promise<boolean> {
   const now = Date.now();
   const cur = await db<{ plan: string; status: string; current_period_end: string | null }[]>(`subscriptions?user_id=eq.${userId}&select=plan,status,current_period_end`);
   const row = cur.data?.[0];

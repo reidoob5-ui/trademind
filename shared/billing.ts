@@ -57,3 +57,28 @@ export function planOfPrice(priceId: string | undefined, env: Record<string, str
 export function subscriptionStatus(paddle: string): "active" | "trialing" | "past_due" | "cancelled" | "expired" | "inactive" {
   return ({ active: "active", trialing: "trialing", past_due: "past_due", canceled: "cancelled", paused: "inactive" } as const)[paddle as "active"] ?? "inactive";
 }
+
+/** Ordena as chaves de um objeto, em todos os níveis (é assim que o NOWPayments assina os avisos). */
+export function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, v]) => [k, sortKeys(v)]));
+  return value;
+}
+
+/** Aviso (IPN) do NOWPayments: HMAC-SHA512, com o segredo IPN, do JSON com as chaves ordenadas, no cabeçalho x-nowpayments-sig. */
+export function nowpaymentsVerified(raw: string, header: string | undefined, secret: string): boolean {
+  if (!header || !secret) return false;
+  let body: unknown;
+  try { body = JSON.parse(raw); } catch { return false; }
+  const want = createHmac("sha512", secret).update(JSON.stringify(sortKeys(body))).digest();
+  const got = Buffer.from(header.toLowerCase(), "hex");
+  return got.length === want.length && timingSafeEqual(got, want);
+}
+
+/** Estado de um pagamento em cripto. Só «finished» é pago; pagar a menos (partially_paid) não ativa nada. */
+export function cryptoState(status: unknown): PayState {
+  const s = String(status ?? "").toLowerCase();
+  if (s === "finished") return "paid";
+  if (s === "failed" || s === "refunded" || s === "expired") return "failed";
+  return "pending";
+}

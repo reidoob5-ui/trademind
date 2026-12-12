@@ -1,6 +1,6 @@
 # Pagamentos
 
-Dois caminhos, ambos com o plano ativado **só pelo servidor** (chave de serviço do Supabase, nunca no navegador):
+Três caminhos, todos com o plano ativado **só pelo servidor** (chave de serviço do Supabase, nunca no navegador):
 
 | | Angola | Estrangeiros |
 |---|---|---|
@@ -44,3 +44,11 @@ Sem plano nem teste: só «Planos» e pagar (uma sessão já aberta pode ser ter
 ## Painel de admin
 
 Separador «Admin», visível só para os emails em `ADMIN_EMAILS` (servidor, separados por vírgulas, email confirmado). `api/admin.ts` mostra email, plano e validade, últimos pagamentos, uso da IA de hoje; permite dar dias de um plano, retirar o plano, bloquear e desbloquear. Nunca lê o diário, as emoções nem o plano de trading (guardrail 9). Cada ação grava em `admin_log` (migração `20261212010000_admin_log.sql`). Antes de ligar `VITE_ENFORCE_PLANS`, dá a ti e a quem já usa a app o plano que quiseres pelo painel, porque as contas antigas já passaram dos 7 dias de teste.
+
+## Cripto (NOWPayments)
+
+Terceiro caminho, para quem prefere cripto (USDT, USDC, Bitcoin e outras): `api/crypto.ts` cria a fatura no NOWPayments (preço do plano em dólares) e o cliente paga na página deles. `api/nowpayments.ts` recebe o aviso (IPN), só aceita com assinatura HMAC-SHA512 válida (`x-nowpayments-sig`), exige estado `finished` e a mesma cobrança e valor que criámos, e ativa 30 dias uma só vez. Pagar a menos (`partially_paid`) não ativa. Pagamento único, sem renovação automática (os dias somam-se).
+
+Variáveis (Vercel): `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`, `SITE_URL` (ex.: `https://trademind-gold.vercel.app`, usado nos retornos), opcional `NOWPAYMENTS_API_URL` (`https://api-sandbox.nowpayments.io/v1` para testar). No painel do NOWPayments, o IPN aponta para `https://<site>/api/nowpayments`. Migração `20261212020000_crypto.sql`.
+
+Por validar: os campos da API (`/invoice`, `x-api-key`, assinatura) vêm da documentação pública e de referências de terceiros; testar no sandbox. O NOWPayments cobra comissão (cerca de 0,3% a 1,5% por depósito, a confirmar) e pode manter os fundos em custódia até os levantares; a cripto não tem curso legal em Angola e as autoridades aconselham cautela, por isso convém confirmar com um jurista/contabilista como declarar este rendimento. Os mesmos termos, reembolsos e a privacidade têm de cobrir este meio.

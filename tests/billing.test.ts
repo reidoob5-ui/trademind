@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { angolaPhone, paddleVerified, payState, periodEnd, planOfPrice, priceAoa, subscriptionStatus } from "../shared/billing.js";
+import { angolaPhone, cryptoState, nowpaymentsVerified, paddleVerified, payState, periodEnd, planOfPrice, priceAoa, subscriptionStatus } from "../shared/billing.js";
 
 test("preço em kwanzas: arredonda às 50 kz e recusa taxas inválidas", () => {
   assert.equal(priceAoa(10, 912), 9100);
@@ -53,4 +53,25 @@ test("preço do Paddle para plano, e estado", () => {
   assert.equal(planOfPrice("pri_b", env), null);
   assert.equal(subscriptionStatus("canceled"), "cancelled");
   assert.equal(subscriptionStatus("qualquer"), "inactive");
+});
+
+test("aviso do NOWPayments: assinatura sobre o JSON com chaves ordenadas", () => {
+  const secret = "ipn-teste";
+  const raw = '{"payment_status":"finished","order_id":"abc","nested":{"z":1,"a":2},"price_amount":10}';
+  const sorted = '{"nested":{"a":2,"z":1},"order_id":"abc","payment_status":"finished","price_amount":10}';
+  const sig = createHmac("sha512", secret).update(sorted).digest("hex");
+  assert.ok(nowpaymentsVerified(raw, sig, secret));
+  assert.ok(nowpaymentsVerified(raw, sig.toUpperCase(), secret));
+  assert.ok(!nowpaymentsVerified(raw.replace("finished", "waiting"), sig, secret));
+  assert.ok(!nowpaymentsVerified(raw, sig, "outro"));
+  assert.ok(!nowpaymentsVerified(raw, undefined, secret));
+  assert.ok(!nowpaymentsVerified("não é json", sig, secret));
+});
+
+test("estados dos pagamentos em cripto: só finished ativa", () => {
+  assert.equal(cryptoState("finished"), "paid");
+  assert.equal(cryptoState("partially_paid"), "pending");
+  assert.equal(cryptoState("confirming"), "pending");
+  assert.equal(cryptoState("expired"), "failed");
+  assert.equal(cryptoState("refunded"), "failed");
 });

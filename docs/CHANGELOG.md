@@ -1,3 +1,7 @@
+## 12 de dezembro de 2026 — Pagamento por cripto (NOWPayments) (em revisão)
+
+- Novo meio de pagamento: cripto pela fatura do NOWPayments, 30 dias de cada vez, preço do plano em dólares (`api/crypto.ts`, `api/nowpayments.ts`, `shared/billing.ts`). Só ativa com aviso assinado, estado `finished`, mesma cobrança e mesmo valor. Migração `crypto` (fornecedor `nowpayments`, `checkout_url`). O estado dos pagamentos passou a ler-se também sem o AppyPay configurado.
+
 ## 12 de dezembro de 2026 — Painel de admin e funcionalidades por plano (em revisão)
 
 - Funcionalidades por plano (`shared/access.ts`): teste de 7 dias com o Básico; Básico, Profissional e Premium abrem o que a tabela de docs/PAYMENTS.md diz; sem plano, só pagar. Separadores com a etiqueta do plano que precisam e um painel «Fora do teu plano». IA barrada também no servidor (402). Só se aplica com `VITE_ENFORCE_PLANS=1`.

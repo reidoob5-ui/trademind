@@ -23,14 +23,15 @@ async function token(): Promise<string | null> {
 
 const ready = () => configured() && !!API() && !!process.env.APPYPAY_CLIENT_ID && !!process.env.APPYPAY_CLIENT_SECRET && !!process.env.APPYPAY_PAYMENT_METHOD && Number(process.env.AOA_PER_USD) > 0;
 
-interface Payment { id: string; user_id: string; plan: PlanId; status: "pending" | "paid" | "failed"; provider_charge_id: string | null }
+interface Payment { id: string; user_id: string; plan: PlanId; status: "pending" | "paid" | "failed"; provider: string; provider_charge_id: string | null }
 
 /** Pergunta ao AppyPay (e não ao navegador) em que estado está a cobrança, e ativa o plano uma só vez. */
 export async function settle(paymentId: string): Promise<Payment["status"] | null> {
-  const found = await db<Payment[]>(`payments?id=eq.${paymentId}&select=id,user_id,plan,status,provider_charge_id`);
+  const found = await db<Payment[]>(`payments?id=eq.${paymentId}&select=id,user_id,plan,status,provider,provider_charge_id`);
   const p = found.data?.[0];
   if (!p) return null;
-  if (p.status !== "pending" || !p.provider_charge_id) return p.status;
+  // Cripto: quem confirma é o aviso assinado do NOWPayments (api/nowpayments.ts); aqui só se lê.
+  if (p.provider !== "appypay" || p.status !== "pending" || !p.provider_charge_id || !ready()) return p.status;
   const t = await token();
   if (!t) return p.status;
   const r = await fetch(`${API()}/charges/${encodeURIComponent(p.provider_charge_id)}`, { headers: { Authorization: `Bearer ${t}` } });
@@ -47,7 +48,7 @@ export async function settle(paymentId: string): Promise<Payment["status"] | nul
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
-  if (!ready()) return res.status(503).json({ error: "not_configured" });
+  if (!configured()) return res.status(503).json({ error: "not_configured" });
   const user = await userOf(req);
   if (!user) return res.status(401).json({ error: "auth" });
   const body = (req.body ?? {}) as { action?: string; plan?: string; phone?: string; paymentId?: string };
@@ -59,6 +60,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ status: await settle(body.paymentId) });
   }
 
+  if (!ready()) return res.status(503).json({ error: "not_configured" });
+
   const plan = PLANS.find((p) => p.id === body.plan);
   if (body.action === "quote") return plan ? res.status(200).json({ amount: priceAoa(plan.priceUsd, Number(process.env.AOA_PER_USD)), currency: "AOA", days: 30 }) : res.status(400).json({ error: "plan" });
   const phone = angolaPhone(String(body.phone ?? ""));
@@ -67,8 +70,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const amount = priceAoa(plan.priceUsd, Number(process.env.AOA_PER_USD));
 
   // Uma cobrança pendente de cada vez: evita pedidos repetidos no telemóvel do cliente.
-  await db(`payments?user_id=eq.${user}&status=eq.pending&created_at=lt.${encodeURIComponent(new Date(Date.now() - 10 * 60_000).toISOString())}`, { method: "PATCH", body: { status: "failed" }, prefer: "return=minimal" });
-  const open = await db<{ id: string }[]>(`payments?user_id=eq.${user}&status=eq.pending&select=id`);
+  await db(`payments?user_id=eq.${user}&provider=eq.appypay&status=eq.pending&created_at=lt.${encodeURIComponent(new Date(Date.now() - 10 * 60_000).toISOString())}`, { method: "PATCH", body: { status: "failed" }, prefer: "return=minimal" });
+  const open = await db<{ id: string }[]>(`payments?user_id=eq.${user}&provider=eq.appypay&status=eq.pending&select=id`);
   if (open.data?.length) return res.status(409).json({ error: "pending", paymentId: open.data[0].id });
 
   const created = await db<{ id: string }[]>("payments", { method: "POST", body: { user_id: user, plan: plan.id, amount, currency: "AOA" } });
