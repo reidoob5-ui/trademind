@@ -56,7 +56,12 @@ export async function db<T = unknown>(path: string, init: { method?: string; bod
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
   const text = await r.text();
-  return { ok: r.ok, status: r.status, data: (text ? JSON.parse(text) : null) as T };
+  let data: unknown = null;
+  try { data = text ? JSON.parse(text) : null; } catch { /* resposta sem JSON */ }
+  // Se o PostgREST recusar (permissões, coluna inexistente...), regista o motivo e devolve data=null:
+  // quem chama já verifica `ok` e usa `data?.`, em vez de rebentar com um objeto de erro no lugar da lista.
+  if (!r.ok) { console.error("db", init.method ?? "GET", path.split("?")[0], r.status, text.slice(0, 200)); data = null; }
+  return { ok: r.ok, status: r.status, data: data as T };
 }
 
 export const rawBody = async (req: VercelRequest): Promise<string> => {
