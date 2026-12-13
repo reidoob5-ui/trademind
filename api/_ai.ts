@@ -5,7 +5,7 @@ import type { VercelRequest } from "@vercel/node";
  * lista de modelos: se o primeiro falhar (não existe, limite, erro), tenta o seguinte. Sem chave, usa o Vercel AI Gateway.
  * Modelos mudam: ficam em variáveis (GROQ_MODELS e GROQ_VISION_MODELS, separados por vírgula).
  */
-export interface AiTarget { url: string; token: string; models: string[] }
+export interface AiTarget { url: string; token: string; models: string[]; /** true no Groq: pede JSON em vez de chamada de função, que os modelos de lá falham muitas vezes */ json: boolean }
 
 const list = (v: string | undefined, fallback: string) => (v ?? fallback).split(",").map((m) => m.trim()).filter(Boolean);
 
@@ -17,11 +17,12 @@ export function aiTarget(req: VercelRequest, vision = false): AiTarget | null {
       token: groq,
       models: vision
         ? list(process.env.GROQ_VISION_MODELS, "qwen/qwen3.8-27b")
-        : list(process.env.GROQ_MODELS, "openai/gpt-oss-120b,llama-3.3-70b-versatile,openai/gpt-oss-20b"),
+        : list(process.env.GROQ_MODELS, "openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b"),
+      json: true,
     };
   }
   const token = process.env.AI_GATEWAY_API_KEY ?? (req.headers["x-vercel-oidc-token"] as string | undefined) ?? process.env.VERCEL_OIDC_TOKEN;
-  return token ? { url: "https://ai-gateway.vercel.sh/v1/chat/completions", token, models: ["anthropic/claude-haiku-5.5"] } : null;
+  return token ? { url: "https://ai-gateway.vercel.sh/v1/chat/completions", token, models: ["anthropic/claude-haiku-5.5"], json: false } : null;
 }
 
 /** Ajustes por modelo: os gpt-oss "pensam" antes de responder, por isso pedimos pouco raciocínio e damos folga de tokens. */
