@@ -63,16 +63,17 @@ export default function Plan({ profile, editable, locked, onChange, onRedo }: { 
       <p className="small">{canEdit ? "Os horários definidos aqui são obrigatórios para abrir e usar sessões." : "Horários e regras bloqueados."}</p>
       <div className="chips">
         {windows.map((w: TimeWindow) => <button type="button" key={w.start} disabled={!canEdit} onClick={() => onChange({ windows: windows.filter((x) => x !== w) })} aria-label={`Tirar ${label(w)}`}>{label(w)}{canEdit ? " ✕" : ""}</button>)}
-        {windows.length === 0 && <span className="small">Sem horário fixo.</span>}
+        {windows.length === 0 && <span className="small">Ainda não guardaste nenhum horário.</span>}
       </div>
       {canEdit && windows.length < 4 && (
         <div className="time-row">
           <input type="time" value={start} onChange={(e) => setStart(e.target.value)} aria-label="Início" />
           <span>às</span>
           <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} aria-label="Fim" />
-          <button type="button" className="nav-button" onClick={add}>Adicionar</button>
+          <button type="button" className="primary-button" onClick={add}>Adicionar horário</button>
         </div>
       )}
+      {canEdit && windows.length < 4 && <p className="notice">Escolhe as horas e toca em «Adicionar horário»: só fica guardado depois disso e aparece na lista acima.</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <p className="small">Sessões por dia, no máximo:</p>
       <div className="chips">
