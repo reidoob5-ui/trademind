@@ -1,5 +1,7 @@
 # Privacidade e termos de uso — RASCUNHO
 
+> O texto mostrado na app está em `src/screens/Legal.tsx` (versão em `shared/legal.ts`; o aceite fica nos metadados da conta como `terms_version` e `terms_accepted_at`). O e-mail de contacto vem de `VITE_CONTACT_EMAIL`. Este ficheiro é a base para o jurista rever.
+
 > **Estado: rascunho técnico, não é aconselhamento jurídico.** Descreve o que o código faz hoje. Antes de lançar, tem de ser revisto por um advogado da jurisdição onde o serviço é oferecido (por exemplo, a legislação de proteção de dados de Angola) e os campos `[PREENCHER]` completados. Se o código mudar, este texto tem de mudar no mesmo PR.
 
 ## 1. Quem somos
@@ -27,7 +29,7 @@ Os dados do check-in descrevem o teu estado emocional. Tratamo-los como dados se
 
 ## 4. Com quem partilhamos
 - **Supabase** (base de dados e autenticação).
-- **Vercel** (alojamento e AI Gateway) e **Anthropic** (modelo de IA), apenas quando aceitas a IA.
+- **Vercel** (alojamento) e **Groq** (modelos de IA abertos, como gpt-oss), apenas quando aceitas a IA. Se o AI Gateway for usado em vez do Groq, trocar aqui.
 - O reconhecimento de voz, se o usares, é feito pelo teu navegador.
 - Se configurares uma pessoa de confiança, guardamos só o nome e a confirmação de consentimento. Depois de um stop, só partilhamos uma mensagem genérica quando tocares no botão; o diálogo do aparelho deixa-te escolher o destinatário e confirmar. O TradeMind não recebe confirmação nem guarda o contacto, o destinatário ou a mensagem enviada.
 - **[CONFIRMAR]** lista completa de subprocessadores e países onde os dados são tratados.

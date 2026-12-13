@@ -56,3 +56,11 @@
 
 .notice[role="status"]{display:flex;gap:12px;align-items:center;justify-content:space-between}
 .notice[role="status"] .nav-button{flex:none}
+
+.legal h1{font-size:28px;margin:0 0 6px}
+.legal h3{margin:22px 0 6px}
+.legal p,.legal li{line-height:1.7;color:#c5d4e5}
+.legal ul{padding-left:20px}
+.legal a{color:var(--mint)}
+.field.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.6;color:#c5d4e5}
+.field.check input{margin-top:4px;flex:none}

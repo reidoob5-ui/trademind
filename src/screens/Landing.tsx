@@ -2,6 +2,7 @@ import { Brain } from "lucide-react";
 import Brand from "../Brand";
 import Pricing from "../Pricing";
 import type { PlanId } from "../../shared/plans";
+import type { LegalPage } from "./Legal";
 
 const STEPS = [
   ["1. Conta-me como operas", "A falar ou a tocar. Eu organizo o teu plano e a tua gestão."],
@@ -9,7 +10,7 @@ const STEPS = [
   ["3. Toca win ou loss", "Calculo a próxima, pergunto como estás e mostro os teus padrões."],
 ];
 
-export default function Landing({ onSignup, onLogin }: { onSignup: (plan: PlanId) => void; onLogin: () => void }) {
+export default function Landing({ onSignup, onLogin, onLegal }: { onSignup: (plan: PlanId) => void; onLogin: () => void; onLegal: (page: LegalPage) => void }) {
   return (
     <main className="shell">
       <nav className="topbar">
@@ -30,6 +31,7 @@ export default function Landing({ onSignup, onLogin }: { onSignup: (plan: PlanId
       <footer>
         <div className="footer-brand"><Brain size={16} /> TRADEMIND</div>
         <span>Não é broker, não dá sinais e não promete lucro.</span>
+        <span><button type="button" className="inline-link" onClick={() => onLegal("terms")}>Termos de uso</button> · <button type="button" className="inline-link" onClick={() => onLegal("privacy")}>Privacidade</button></span>
       </footer>
     </main>
   );

@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import Brand from "../Brand";
 import { PLANS } from "../../shared/plans";
 import { supabase } from "../lib/supabase";
+import { LEGAL_VERSION } from "../../shared/legal";
+import type { LegalPage } from "./Legal";
 
 export type AuthMode = "signup" | "login" | "reset" | "verify";
 
@@ -21,6 +23,7 @@ function explain(error: { code?: string; message: string }): string {
 }
 
 interface Props {
+  onLegal: (page: LegalPage) => void;
   mode: AuthMode;
   plan: string | null;
   linkError: boolean;
@@ -29,7 +32,8 @@ interface Props {
   onGuest: () => void;
 }
 
-export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest }: Props) {
+export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest, onLegal }: Props) {
+  const [agreed, setAgreed] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -61,7 +65,8 @@ export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest }:
     try {
       if (mode === "signup") {
         if (!plan) return onHome();
-        const { data, error } = await supabase.auth.signUp({ email, password, options: { ...redirect, data: { name: name.trim(), plan } } });
+        if (!agreed) return setError("Para criar a conta, aceita os termos de uso e a política de privacidade.");
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { ...redirect, data: { name: name.trim(), plan, terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() } } });
         if (error) return setError(explain(error));
         // Sem sessão = o Supabase está à espera da confirmação do email.
         if (!data.session) {
@@ -123,6 +128,12 @@ export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest }:
               {mode === "signup" && <label className="field"><span>Nome</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} /></label>}
               <label className="field"><span>Email</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></label>
               {mode !== "reset" && <label className="field"><span>Palavra-passe</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} required minLength={mode === "signup" ? 8 : undefined} /></label>}
+              {mode === "signup" && (
+                <label className="field check">
+                  <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+                  <span>Li e aceito os <button type="button" className="inline-link" onClick={() => onLegal("terms")}>termos de uso</button> e a <button type="button" className="inline-link" onClick={() => onLegal("privacy")}>política de privacidade</button>. Sei que o TradeMind não é corretora, não dá sinais e não promete lucro.</span>
+                </label>
+              )}
               {error && <p className="error" role="alert">{error}</p>}
               {info && <p className="notice" role="status">{info}</p>}
               <button type="submit" className="primary-button" disabled={busy}>{busy ? "A processar..." : mode === "signup" ? "Criar a minha conta" : mode === "login" ? "Entrar" : "Enviar link"}</button>
