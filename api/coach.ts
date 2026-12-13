@@ -200,7 +200,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const raw = msg.content?.replace(/^\s*```(?:json)?|```\s*$/g, "").trim();
     if (raw?.startsWith("{")) {
       try {
-        const obj = JSON.parse(raw) as { reply?: unknown };
+        const obj = JSON.parse(raw) as { reply?: unknown; done?: unknown };
         if (typeof obj.reply === "string" && obj.reply.trim()) return res.status(200).json({ ...obj, done: obj.done === true });
       } catch { /* cai no texto */ }
     }
