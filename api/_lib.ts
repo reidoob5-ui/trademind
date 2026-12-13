@@ -70,12 +70,12 @@ export const rawBody = async (req: VercelRequest): Promise<string> => {
   return Buffer.concat(chunks).toString("utf8");
 };
 
-/** Dá 30 dias (soma-se ao que ainda resta) e guarda a subscrição. Só o servidor chama isto. */
+/** Dá 30 dias (soma-se ao que ainda resta, seja do plano que for) e guarda a subscrição. Só o servidor chama isto. */
 export async function grantMonth(userId: string, plan: PlanId, provider: "appypay" | "nowpayments" | "manual", days?: number): Promise<boolean> {
   const now = Date.now();
   const cur = await db<{ plan: string; status: string; current_period_end: string | null }[]>(`subscriptions?user_id=eq.${userId}&select=plan,status,current_period_end`);
   const row = cur.data?.[0];
-  const stillActive = row && row.status === "active" && row.plan === plan && row.current_period_end ? Date.parse(row.current_period_end) : null;
+  const stillActive = row && row.status === "active" && row.current_period_end && Date.parse(row.current_period_end) > now ? Date.parse(row.current_period_end) : null;
   const end = days ? Math.max(now, stillActive ?? 0) + days * 86_400_000 : periodEnd(now, stillActive);
   const body = { user_id: userId, plan, status: "active", provider, current_period_start: new Date(now).toISOString(), current_period_end: new Date(end).toISOString(), updated_at: new Date(now).toISOString() };
   const r = await db(`subscriptions?on_conflict=user_id`, { method: "POST", body, prefer: "resolution=merge-duplicates,return=minimal" });

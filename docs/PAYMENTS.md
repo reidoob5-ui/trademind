@@ -52,3 +52,12 @@ Terceiro caminho, para quem prefere cripto (USDT, USDC, Bitcoin e outras): `api/
 Variáveis (Vercel): `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`, `SITE_URL` (ex.: `https://trademind-gold.vercel.app`, usado nos retornos), opcional `NOWPAYMENTS_API_URL` (`https://api-sandbox.nowpayments.io/v1` para testar). No painel do NOWPayments, o IPN aponta para `https://<site>/api/nowpayments`. Migração `20261212020000_crypto.sql`.
 
 Por validar: os campos da API (`/invoice`, `x-api-key`, assinatura) vêm da documentação pública e de referências de terceiros; testar no sandbox. O NOWPayments cobra comissão (cerca de 0,3% a 1,5% por depósito, a confirmar) e pode manter os fundos em custódia até os levantares; a cripto não tem curso legal em Angola e as autoridades aconselham cautela, por isso convém confirmar com um jurista/contabilista como declarar este rendimento. Os mesmos termos, reembolsos e a privacidade têm de cobrir este meio.
+
+
+## Regras de acesso (sem teste grátis)
+
+- Só se usa a app com plano ativo (pago ou dado pelo admin). Conta sem plano: abre só **Planos** e **Conta & dados** (exportar/apagar dados). Os alertas de segurança e o SOS nunca ficam bloqueados.
+- Aos 5 dias do fim aparece um aviso dentro da app com o botão «Renovar». (Aviso por email ainda não existe.)
+- Ao expirar, os Planos abrem sozinhos e o resto fica bloqueado.
+- Renovar antes de acabar soma: os dias que restam contam primeiro e depois entram os 30 novos (vale para pagamento e para «dar plano» no admin).
+- O bloqueio só vale com `VITE_ENFORCE_PLANS=1` (navegador e servidor). O admin nunca é bloqueado.

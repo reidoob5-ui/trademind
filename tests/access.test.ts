@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BASIC_HISTORY_DAYS, accessOf, can } from "../shared/access.js";
+import { BASIC_HISTORY_DAYS, accessOf, can, expiringIn } from "../shared/access.js";
 
 const day = 86_400_000;
 const now = Date.UTC(2026, 11, 12);
@@ -12,15 +12,20 @@ test("sem pagamentos ligados, tudo está aberto", () => {
   assert.ok(can(a, "duplo"));
 });
 
-test("conta nova: 7 dias de teste com o Básico; depois, nada além de pagar", () => {
-  const trial = accessOf({ sub: null, createdAt: now - 3 * day, now, enforce: true });
-  assert.equal(trial.state, "trial");
-  assert.ok(can(trial, "today"));
-  assert.ok(!can(trial, "night"));
-  const out = accessOf({ sub: null, createdAt: now - 8 * day, now, enforce: true });
-  assert.equal(out.state, "expired");
-  assert.ok(!can(out, "today"));
-  assert.ok(can(out, "pricing"));
+test("sem plano pago nada abre além dos planos: não há teste grátis", () => {
+  const fresh = accessOf({ sub: null, createdAt: now - 1 * day, now, enforce: true });
+  assert.equal(fresh.state, "expired");
+  assert.ok(!can(fresh, "today") && !can(fresh, "talk"));
+  assert.ok(can(fresh, "pricing"));
+});
+
+test("aviso 5 dias antes de acabar e só então", () => {
+  const sub = (d: number) => accessOf({ sub: paid("basic", d), createdAt: 0, now, enforce: true });
+  assert.equal(expiringIn(sub(6), now), null);
+  assert.equal(expiringIn(sub(5), now), 5);
+  assert.equal(expiringIn(sub(0.5), now), 1);
+  assert.equal(expiringIn(accessOf({ sub: null, createdAt: 0, now, enforce: true }), now), null);
+  assert.equal(expiringIn(accessOf({ sub: null, createdAt: 0, now, admin: true, enforce: true }), now), null);
 });
 
 test("cada plano abre o que prometeu e a validade manda", () => {

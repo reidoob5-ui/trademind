@@ -53,3 +53,6 @@
 .admin-user h3{margin:0 0 4px;font-size:15px;word-break:break-all}
 @media(prefers-reduced-motion:reduce){.sky-scene:before,.sky-scene:after,.sky .star.sparkle,.sky .star.own.waiting{animation:none!important}.sky .star{transition:none!important}}
 @media(max-width:600px){.simulation-basis,.discipline-commitment{padding:15px}.scenario-choices{gap:6px}.scenario-choices button{padding:8px}}
+
+.notice[role="status"]{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.notice[role="status"] .nav-button{flex:none}

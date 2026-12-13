@@ -5,7 +5,7 @@ import { api } from "../useAccess";
 interface Pay { plan: string; amount: number; currency: string; status: string; created_at: string }
 interface U { id: string; email: string; createdAt: string | null; lastSignIn: string | null; blocked: boolean; state: string; tier: PlanId | null; until: number | null; provider: string | null; aiToday: number; payments: Pay[] }
 
-const STATE: Record<string, string> = { paid: "Pago", trial: "Em teste", expired: "Sem plano", admin: "Admin", open: "Aberto" };
+const STATE: Record<string, string> = { paid: "Pago", expired: "Sem plano", admin: "Admin", open: "Aberto" };
 const day = (iso: string | number | null) => (iso ? new Date(iso).toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" }) : "—");
 const planName = (id: PlanId | null) => PLANS.find((p) => p.id === id)?.name ?? "—";
 
@@ -27,7 +27,7 @@ export default function Admin() {
   useEffect(() => { void load(); }, []);
 
   const shown = useMemo(() => (users ?? []).filter((u) => u.email.toLowerCase().includes(search.trim().toLowerCase())), [users, search]);
-  const totals = useMemo(() => ({ all: users?.length ?? 0, paid: users?.filter((u) => u.state === "paid").length ?? 0, trial: users?.filter((u) => u.state === "trial").length ?? 0 }), [users]);
+  const totals = useMemo(() => ({ all: users?.length ?? 0, paid: users?.filter((u) => u.state === "paid").length ?? 0, none: users?.filter((u) => u.state === "expired").length ?? 0 }), [users]);
 
   async function act(u: U, body: object, done: string, confirm?: string) {
     if (confirm && !window.confirm(confirm)) return;
@@ -40,7 +40,7 @@ export default function Admin() {
     <section className="panel admin">
       <div className="section-kicker">ADMIN</div>
       <h2>Utilizadores</h2>
-      <p className="small">{totals.all} contas · {totals.paid} com plano pago · {totals.trial} em teste. Só vês dados da conta: o diário e as emoções de cada trader ficam privados.</p>
+      <p className="small">{totals.all} contas · {totals.paid} com plano pago · {totals.none} sem plano. Só vês dados da conta: o diário e as emoções de cada trader ficam privados.</p>
       {!enforcing && <p className="notice risk">Os planos ainda não estão a ser aplicados: todos têm acesso a tudo. Para ligar, define <b>VITE_ENFORCE_PLANS=1</b> na Vercel.</p>}
       <label className="field"><span>Procurar por email</span><input type="search" value={search} onChange={(e) => setSearch(e.target.value)} /></label>
       <div className="chips" role="group" aria-label="Plano a dar">
