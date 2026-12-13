@@ -83,6 +83,16 @@ Recolhe: estado atual (feeling), sono (sleep), álcool/substâncias (substance),
   },
 };
 
+/** Aceita só JSON com "reply" em texto normal (não o schema copiado, não dados soltos). */
+const validJson = (content: string): boolean => {
+  const raw = content.replace(/^\s*```(?:json)?|```\s*$/g, "").trim();
+  if (!raw.startsWith("{")) return raw.length > 0 && !raw.includes('"properties"');
+  try {
+    const o = JSON.parse(raw) as { reply?: unknown };
+    return typeof o.reply === "string" && o.reply.trim().length > 0 && !o.reply.trim().startsWith("{") && !o.reply.includes('"properties"');
+  } catch { return false; }
+};
+
 /** Na conversa livre não há função "responder": tira as instruções de opções/função e pede texto corrido, em português de Angola. */
 const talkSystem = (system: string) =>
   `${system.replace(/\n?Responde sempre pela função "responder"\.[^\n]*/, "").replace(/\n?Sempre que possível, oferece 2 a 4 opções[^\n]*/, "")}\n\nNesta conversa respondes só com texto corrido: sem listas, sem traços, sem a palavra "options" e sem opções para tocar. Usa português de Angola/Portugal (registas, operação, sessão, perdas), não brasileiro.`;
@@ -143,7 +153,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   let response: Response;
   try {
     const schema = { type: "object", properties: { reply: { type: "string" }, options: { type: "array", items: { type: "string" } }, done: { type: "boolean" }, data: { type: "object", properties: task.data } }, required: ["reply", "done"] };
-    const jsonSystem = `${system.replace(/\n?Responde sempre pela função "responder"\.[^\n]*/, "")}\n\nResponde APENAS com um objeto JSON válido (sem texto fora do JSON), neste formato: ${JSON.stringify(schema)}. "reply" é o que dizes ao trader; "options" são as opções para tocar; só inclui em "data" os campos que o trader já respondeu.`;
+    const campos = Object.entries(task.data as Record<string, { type?: string; enum?: unknown[]; description?: string }>)
+      .map(([k, v]) => `- ${k}: ${v.enum ? v.enum.map((e) => JSON.stringify(e)).join(" | ") : v.type ?? "valor"}${v.description ? ` (${v.description})` : ""}`).join("\n");
+    const jsonSystem = `${system.replace(/\n?Responde sempre pela função "responder"\.[^\n]*/, "")}
+
+FORMATO DA RESPOSTA: devolves SEMPRE um único objeto JSON, sem texto fora dele, assim:
+{"reply":"a tua próxima pergunta ou comentário curto, em português","options":["opção curta 1","opção curta 2"],"done":false,"data":{}}
+- "reply" é obrigatório e é só texto falado ao trader (nunca JSON, nunca nomes técnicos internos).
+- "options" é opcional (2 a 4 respostas curtas para tocar).
+- "done" só é true quando já tens tudo o que a tarefa pede; nesse caso "data" traz todos os campos recolhidos.
+- Enquanto "done" for false, deixa "data" vazio {} e faz só a pergunta seguinte, sem repetir uma já respondida.
+Campos de "data" (usa exatamente estes nomes e valores):
+${campos || "(nenhum)"}`;
     response = await callAi(target, talk ? {
       max_tokens: 500,
       messages: [{ role: "system", content: talkSystem(system) }, ...messages],
@@ -156,7 +177,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       messages: [{ role: "system", content: system }, ...messages],
       tools: [{ type: "function", function: { name: "responder", parameters: schema } }],
       tool_choice: { type: "function", function: { name: "responder" } },
-    }, 12_000, "ai-coach");
+    }, 12_000, "ai-coach", talk ? undefined : target.json ? validJson : undefined);
   } catch (error) {
     console.error("ai-gateway-request", error instanceof Error ? error.name : "unknown", { requestId: req.headers["x-vercel-id"] });
     return res.status(503).json({ error: "ai_unavailable" });
@@ -206,7 +227,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     // Alguns modelos respondem em texto em vez de chamar a função: aproveita o texto e segue a conversa.
     const text = msg.content?.replace(/\s*\boptions\s*:[\s\S]*$/i, "").trim();
-    if (!text) throw new Error("vazio");
+    if (!text || text.startsWith("{")) throw new Error("vazio");
     return res.status(200).json({ reply: text.slice(0, 600), done: false });
   } catch (error) {
     console.error("ai-reply", error);

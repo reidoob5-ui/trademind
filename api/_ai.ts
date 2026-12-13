@@ -35,7 +35,7 @@ export function tune(model: string, body: Record<string, unknown>): Record<strin
 const retryable = (status: number) => status === 400 || status === 404 || status === 408 || status === 422 || status === 429 || status >= 500;
 
 /** Tenta cada modelo por ordem; devolve a primeira resposta boa, ou a última falha. */
-export async function callAi(target: AiTarget, body: Record<string, unknown>, timeoutMs: number, tag: string): Promise<Response> {
+export async function callAi(target: AiTarget, body: Record<string, unknown>, timeoutMs: number, tag: string, accept?: (content: string) => boolean): Promise<Response> {
   let last: Response | null = null;
   for (const model of target.models) {
     try {
@@ -45,7 +45,16 @@ export async function callAi(target: AiTarget, body: Record<string, unknown>, ti
         signal: AbortSignal.timeout(timeoutMs),
         body: JSON.stringify(tune(model, body)),
       });
-      if (r.ok) return r;
+      if (r.ok) {
+        // Resposta técnica ok mas com conteúdo inútil (JSON errado, schema copiado...): tenta o modelo seguinte.
+        if (!accept) return r;
+        let content = "";
+        try { content = ((await r.clone().json()) as { choices?: { message?: { content?: string | null } }[] }).choices?.[0]?.message?.content ?? ""; } catch { /* sem texto */ }
+        if (accept(content)) return r;
+        console.error(tag, "resposta rejeitada", { model, amostra: content.slice(0, 120) });
+        last = r;
+        continue;
+      }
       const motivo = (await r.clone().text()).slice(0, 200);
       console.error(tag, "modelo falhou", { model, status: r.status, motivo });
       last = r;
