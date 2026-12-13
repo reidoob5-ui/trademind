@@ -40,7 +40,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   const { access, admin, refresh } = useAccess(userId, createdAt);
   const has = (f: Feature) => !access || can(access, f);
   // Sem plano ativo: só ficam abertos os Planos e a Conta & dados (exportar/apagar dados). Ao expirar, os Planos abrem sozinhos.
-  const blocked = !!access && access.state === "expired";
+  const noPlan = !!access && access.state === "expired";
   const expiring = access ? expiringIn(access, Date.now()) : null;
   const [data, setData] = useState<Data>(() => load(key));
   const [tab, setTab] = useState<keyof typeof TABS>("today");
@@ -49,7 +49,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   const [alert, setAlert] = useState("");
   const [, setTick] = useState(0);
   useEffect(() => save(key, data), [key, data]);
-  useEffect(() => { if (blocked) setTab((t) => (t === "pricing" || t === "account" ? t : "pricing")); }, [blocked]);
+  useEffect(() => { if (noPlan) setTab((t) => (t === "pricing" || t === "account" ? t : "pricing")); }, [noPlan]);
 
   // Primeiro junta com o que está na conta; só depois mostra a app, para não ignorar um stop de outro aparelho.
   const [synced, setSynced] = useState(!userId);
@@ -200,27 +200,27 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
           <button type="button" className="nav-button" onClick={onSignOut}>Sair</button>
         </div>
       </nav>
-      {(data.profile || blocked) && (
+      {(data.profile || noPlan) && (
         <div className="tabs">
-          {Object.entries(TABS).filter(([k]) => (k !== "admin" || admin) && (!blocked || k === "pricing" || k === "account")).map(([k, label]) => {
+          {Object.entries(TABS).filter(([k]) => (k !== "admin" || admin) && (!noPlan || k === "pricing" || k === "account")).map(([k, label]) => {
             const need = NEEDS[k as keyof typeof TABS];
             return <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{label}{need && !has(need) && <small className="tab-need"> · {({ basic: "Básico", professional: "Pro", premium: "Premium" } as const)[FEATURE_PLAN[need]]}</small>}</button>;
           })}
         </div>
       )}
 
-      {expiring !== null && !blocked && (
+      {expiring !== null && !noPlan && (
         <div className="notice" role="status">
           <span>O teu plano acaba em {expiring} {expiring === 1 ? "dia" : "dias"}. Renova agora: os dias que restam somam-se aos 30 novos.</span>
           <button type="button" className="nav-button" onClick={() => setTab("pricing")}>Renovar</button>
         </div>
       )}
-      {blocked && tab !== "account" ? (
+      {noPlan && (tab !== "account" || !data.profile) ? (
         <>
           <section className="panel"><div className="section-kicker">SEM PLANO ATIVO</div><h2>Ativa um plano para usar o TradeMind</h2><p className="lead">O teu plano e o teu diário continuam guardados. Os alertas de segurança e o SOS estão sempre disponíveis.</p></section>
           {userId && <Checkout userId={userId} email={email} onPaid={refresh} />}<Pricing />
         </>
-      ) : (!data.profile || editing) && !blocked ? (
+      ) : !data.profile || editing ? (
         setupChat
       ) : lockedNeed ? (
         <Locked need={FEATURE_PLAN[lockedNeed]} access={access!} onPlans={() => setTab("pricing")} />
