@@ -82,3 +82,10 @@ export function cryptoState(status: unknown): PayState {
   if (s === "failed" || s === "refunded" || s === "expired") return "failed";
   return "pending";
 }
+
+/** Falta o aviso de fim de plano? Entra na janela dos 5 dias e ainda não foi avisado para este fim. */
+export function reminderDue(end: string | null, remindedFor: string | null, now: number, warnDays = 5): boolean {
+  const e = end ? Date.parse(end) : NaN;
+  if (!Number.isFinite(e) || e <= now || e - now > warnDays * 86_400_000) return false;
+  return !remindedFor || Date.parse(remindedFor) !== e;
+}

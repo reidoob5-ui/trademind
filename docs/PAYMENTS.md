@@ -61,3 +61,11 @@ Por validar: os campos da API (`/invoice`, `x-api-key`, assinatura) vêm da docu
 - Ao expirar, os Planos abrem sozinhos e o resto fica bloqueado.
 - Renovar antes de acabar soma: os dias que restam contam primeiro e depois entram os 30 novos (vale para pagamento e para «dar plano» no admin).
 - O bloqueio só vale com `VITE_ENFORCE_PLANS=1` (navegador e servidor). O admin nunca é bloqueado.
+
+## Aviso por email (5 dias antes)
+
+`api/reminders.ts` corre todos os dias às 08:00 UTC (Vercel Cron em `vercel.json`) e envia um email a quem tem o plano a acabar em 5 dias ou menos, uma vez por período (`subscriptions.reminded_for`). Precisa na Vercel de:
+- `CRON_SECRET`: texto aleatório longo (a Vercel envia-o ao chamar o cron).
+- `RESEND_API_KEY`: chave de uma conta em resend.com.
+- `RESEND_FROM` (opcional): remetente num domínio verificado, ex. `TradeMind <avisos@teudominio.com>`. Sem domínio, o Resend só envia para o email do dono da conta.
+Sem estas variáveis o endpoint responde 401/503 e não faz nada.

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { angolaPhone, cryptoState, nowpaymentsVerified, paddleVerified, payState, periodEnd, planOfPrice, priceAoa, subscriptionStatus } from "../shared/billing.js";
+import { angolaPhone, cryptoState, nowpaymentsVerified, paddleVerified, payState, periodEnd, reminderDue, planOfPrice, priceAoa, subscriptionStatus } from "../shared/billing.js";
 
 test("preço em kwanzas: arredonda às 50 kz e recusa taxas inválidas", () => {
   assert.equal(priceAoa(10, 912), 9100);
@@ -74,4 +74,15 @@ test("estados dos pagamentos em cripto: só finished ativa", () => {
   assert.equal(cryptoState("confirming"), "pending");
   assert.equal(cryptoState("expired"), "failed");
   assert.equal(cryptoState("refunded"), "failed");
+});
+
+test("aviso de fim de plano: só na janela dos 5 dias e uma vez por período", () => {
+  const now = Date.UTC(2026, 11, 13);
+  const at = (d: number) => new Date(now + d * 86_400_000).toISOString();
+  assert.equal(reminderDue(at(6), null, now), false);
+  assert.equal(reminderDue(at(4), null, now), true);
+  assert.equal(reminderDue(at(4), at(4), now), false);
+  assert.equal(reminderDue(at(4), at(-26), now), true);
+  assert.equal(reminderDue(at(-1), null, now), false);
+  assert.equal(reminderDue(null, null, now), false);
 });
