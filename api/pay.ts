@@ -87,7 +87,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       })
     : null;
   if (!charge?.ok) {
-    console.error("appypay-create", charge?.status, charge ? (await charge.text()).slice(0, 300) : "sem token");
+    console.error("appypay-create", charge?.status, charge ? (await charge.text()).replace(/\d{6,}/g, "…").slice(0, 300) : "sem token");
     await db(`payments?id=eq.${id}`, { method: "PATCH", body: { status: "failed" }, prefer: "return=minimal" });
     return res.status(502).json({ error: "provider" });
   }

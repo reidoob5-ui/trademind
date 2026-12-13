@@ -23,7 +23,7 @@ const TASKS: Record<string, { prompt: string; data: object }> = {
   setup: {
     prompt: `Recolhe o plano com uma pergunta por vez e pergunta apenas dados que ainda não foram respondidos. Nunca repitas um campo com outras palavras; aproveita todas as informações já ditas e não acrescentes perguntas de curiosidade.
 Primeiro pergunta o modo (mode: "binary" ou "forex"; nunca assumes), estratégia (strategy: "price_action", "volume_profile" ou "indicators"; se necessário, indicators) e regra de entrada (setupRules). Pergunta banca inicial (startingBalance) e moeda (currency), sempre ditas pelo trader. Pergunta também o retorno por win (payoutPct): nas binárias é o payout; no forex é o alvo médio em % do risco (200 = risco:retorno 1:2). O risco por entrada (riskPct) não pode passar 10% nas binárias ou 5% no forex.
-O limite de losses (stopLosses) conta resultados LOSS no total de uma sessão; não significa losses consecutivos. Explica isso em linguagem simples e pergunta esse número uma única vez. O limite financeiro opcional (lossLimitPct) é diferente: perda acumulada da sessão como % da banca no início dessa sessão; só pergunta se o trader quiser acrescentá-lo, explica que pode encerrar antes do limite de losses e que reinicia na próxima sessão. No Masaniello, maxLossPct é o teto financeiro do ciclo, não o número de losses. Não confundas estes três campos nem os perguntes como se fossem a mesma coisa. Wins, meta de lucro e máximo de entradas são limites adicionais opcionais.
+O limite de losses (stopLosses) é um número de 1 a 10. Se for maior que 1, pergunta uma única vez como se contam (stopLossMode): "total" (todos os losses da sessão, mesmo com wins pelo meio) ou "consecutive" (só losses seguidos; um win volta a contar do zero). Nunca assumes o modo; se o limite for 1, stopLossMode é "total". Explica isso em linguagem simples. O limite financeiro opcional (lossLimitPct) é diferente: perda acumulada da sessão como % da banca no início dessa sessão; só pergunta se o trader quiser acrescentá-lo, explica que pode encerrar antes do limite de losses e que reinicia na próxima sessão. No Masaniello, maxLossPct é o teto financeiro do ciclo, não o número de losses. Não confundas estes três campos nem os perguntes como se fossem a mesma coisa. Wins, meta de lucro e máximo de entradas são limites adicionais opcionais.
 Gestões: fixed (mão fixa), percent (% da banca), soros (níveis 1 a 3 em sorosLevels), soros_delta (1.ª inicial, 2.ª só o lucro da 1.ª, 3.ª a soma dos dois lucros, 4.ª volta à inicial), paroli (dobra depois de win, até 3), oscar (Oscar's Grind), masaniello (preenche maxEntries e masaniello.wins/maxLossPct; as paragens do ciclo são calculadas pela app), kelly (pede acerto real e usa no máximo meio Kelly), custom (converte em customSteps: múltiplos da entrada inicial depois de wins seguidos, até 6). Recusa numa frase qualquer gestão que aumente a entrada depois de um loss (martingale, Fibonacci, D'Alembert, Labouchere) e sugere uma alternativa segura.
 Pergunta horários (windows, formato HH:MM, até 4), sessões por dia (sessionsPerDay, 1 a 6) e lembrete (remind). Não imponhas formatos como 5x1 nem inventes valores. Quando todos os campos necessários estiverem preenchidos, resume numa frase, define done=true e preenche data; deixa campos opcionais ausentes se o trader não os quiser.`,
     data: {
@@ -43,7 +43,8 @@ Pergunta horários (windows, formato HH:MM, até 4), sessões por dia (sessionsP
       riskPct: { type: "number" },
       payoutPct: { type: "number" },
       stopWins: { type: "integer", description: "0 se não houver" },
-      stopLosses: { type: "integer", description: "Total de resultados LOSS que encerra uma sessão; não precisam de ser consecutivos." },
+      stopLosses: { type: "integer", description: "Número de resultados LOSS que encerra uma sessão (1 a 10)." },
+      stopLossMode: { type: "string", enum: ["total", "consecutive"], description: "total: losses no total da sessão, mesmo não seguidos. consecutive: só losses seguidos." },
       sorosLevels: { type: "integer" },
       maxEntries: { type: "integer" },
       profitTargetPct: { type: "number" },
@@ -187,7 +188,7 @@ ${campos || "(nenhum)"}`;
     let motivo = "";
     try {
       const payload = await response.json() as { error?: { type?: string; code?: string; message?: string } | string };
-      motivo = (typeof payload.error === "string" ? payload.error : [payload.error?.type, payload.error?.code, payload.error?.message].filter(Boolean).join(" ")).slice(0, 200);
+      motivo = typeof payload.error === "string" ? "" : [payload.error?.type, payload.error?.code].filter(Boolean).join(" ").slice(0, 80);
       const detail = typeof payload.error === "string" ? payload.error : [payload.error?.type, payload.error?.code, payload.error?.message].filter(Boolean).join(" ").toLowerCase();
       if (detail.includes("quota_for_entity_exceeded")) gatewayCode = "budget_exceeded";
       else if (response.status === 402 || detail.includes("insufficient_funds")) gatewayCode = "insufficient_funds";

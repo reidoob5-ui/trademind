@@ -1,5 +1,5 @@
 import { maxRiskOf } from "./modes.js";
-import type { EndReason, Method, MoodTag, Outcome, Profile } from "./types.js";
+import type { EndReason, Method, MoodTag, Outcome, Profile, StopLossMode } from "./types.js";
 
 export const MAX_RISK_PCT = 10;
 
@@ -95,6 +95,7 @@ export function normalize(p: Profile): Profile {
   if (out.method === "masaniello" && out.masaniello && out.maxEntries) {
     out.stopWins = out.masaniello.wins;
     out.stopLosses = out.maxEntries - out.masaniello.wins + 1;
+    out.stopLossMode = "total";
   }
   const first = firstStakePct(out);
   if (out.method === "kelly" || out.method === "masaniello") out.riskPct = Math.round(first * 100) / 100;
@@ -133,6 +134,7 @@ export function profileErrors(p: Profile): string[] {
   if (!(p.payoutPct > 0 && p.payoutPct <= 1000)) errors.push("O retorno por win tem de estar entre 1 e 1000%.");
   if (!(Number.isInteger(p.stopWins) && p.stopWins >= 0 && p.stopWins <= 50)) errors.push("Stop win: de 0 (sem limite) a 50.");
   if (!(Number.isInteger(p.stopLosses) && p.stopLosses >= 1 && p.stopLosses <= 10)) errors.push("Tens de parar nalgum número de losses, de 1 a 10.");
+  if (p.stopLossMode !== undefined && p.stopLossMode !== "total" && p.stopLossMode !== "consecutive") errors.push("Escolhe se os losses contam no total da sessão ou só seguidos.");
   if (!(Number.isInteger(p.maxEntries ?? 0) && (p.maxEntries ?? 0) >= 0)) errors.push("Máximo de entradas inválido.");
   if (!((p.profitTargetPct ?? 0) >= 0)) errors.push("Meta de lucro inválida.");
   if (!((p.lossLimitPct ?? 0) >= 0 && (p.lossLimitPct ?? 0) <= 50)) errors.push("A perda máxima acumulada da sessão tem de ser até 50% da banca inicial.");
@@ -142,11 +144,13 @@ export function profileErrors(p: Profile): string[] {
   return errors;
 }
 
-/** Com veredicto "travão": metade do valor e só um loss. */
+/** Com veredicto "travão": metade do valor e só um loss. O limite que o trader definiu fica em `planStopLosses` para a app o poder explicar. */
 export function createSession(profile: Profile, cautious: boolean): Session {
   const errors = profileErrors(profile);
   if (errors.length) throw new Error(errors[0]);
-  const rules = cautious ? { ...profile, riskPct: profile.riskPct / 2, scale: 0.5, stopLosses: 1 } : { ...profile };
+  const rules: Profile = cautious
+    ? { ...profile, riskPct: profile.riskPct / 2, scale: 0.5, stopLosses: 1, ...(profile.stopLosses > 1 ? { planStopLosses: profile.stopLosses } : {}) }
+    : { ...profile };
   return { rules, entries: [], ended: null };
 }
 
@@ -157,6 +161,23 @@ export function balanceOf(s: Session): number {
 export function countOf(s: Session, outcome: Outcome): number {
   return s.entries.filter((e) => e.outcome === outcome).length;
 }
+
+/**
+ * Losses que contam para o limite. "total" (por omissão): todos os losses da sessão, mesmo não seguidos.
+ * "consecutive": só os losses seguidos no fim; um win volta a zero. Um empate nunca conta nem interrompe a sequência.
+ */
+export function lossesToStop(entries: readonly { outcome: Outcome }[], mode: StopLossMode = "total"): number {
+  let n = 0;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const o = entries[i].outcome;
+    if (o === "loss") n++;
+    else if (o === "win" && mode === "consecutive") break;
+  }
+  return n;
+}
+
+/** Losses desta sessão que contam para o limite, segundo o modo escolhido no plano. */
+export const lossesCounted = (s: Session): number => lossesToStop(s.entries, s.rules.stopLossMode);
 
 /** Valor da próxima entrada. Nunca aumenta por causa de um loss (sem martingale) nem passa o que ainda se pode perder hoje. */
 export function nextStake(s: Session): number {
@@ -253,7 +274,7 @@ export function record(s: Session, outcome: Outcome, actual: Actual = {}): Sessi
   const next: Session = { ...s, entries: [...s.entries, { stake, planned, outcome, pnl, balance, at: Date.now() }] };
   const { maxEntries = 0, profitTargetPct = 0, lossLimitPct = 0, startingBalance } = s.rules;
   const change = ((balance - startingBalance) / startingBalance) * 100;
-  if (countOf(next, "loss") >= s.rules.stopLosses || (lossLimitPct && change <= -lossLimitPct + 1e-9)) next.ended = "stop_loss";
+  if (lossesCounted(next) >= s.rules.stopLosses || (lossLimitPct && change <= -lossLimitPct + 1e-9)) next.ended = "stop_loss";
   else if ((s.rules.stopWins && countOf(next, "win") >= s.rules.stopWins) || (profitTargetPct && change >= profitTargetPct - 1e-9)) next.ended = "stop_win";
   else if (maxEntries && next.entries.length >= maxEntries) next.ended = "max_entries";
   else if (nextStake(next) <= 0) next.ended = "no_funds";

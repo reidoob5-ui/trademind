@@ -1,4 +1,4 @@
-import { balanceOf, createSession, nextStake, record, type Entry, type Session } from "./management.js";
+import { balanceOf, createSession, lossesToStop, nextStake, record, type Entry, type Session } from "./management.js";
 import { BROKE, MONTH_DAYS, entryCap, fromHere, lightOf, luck, simPayout, simRules, type Ending } from "./night.js";
 import { modeOf } from "./modes.js";
 import type { Profile, TradeMode } from "./types.js";
@@ -88,16 +88,15 @@ export function overAfterLoss(session: Session): { k: number; n: number; ratios:
 /** Chegou ao stop loss e continuou? Nas sessões da app, só se o trader disse que saiu do plano; nos prints, pelas entradas a mais. */
 export function stopPassed(day: DayLike): { reached: boolean; passed: boolean } {
   const stop = day.session.rules.stopLosses;
+  const mode = day.session.rules.stopLossMode;
   if (day.imported) {
-    let losses = 0;
     const list = decisive(day.session);
     for (let i = 0; i < list.length; i++) {
-      if (list[i].outcome === "loss") losses++;
-      if (losses >= stop) return { reached: true, passed: i < list.length - 1 };
+      if (lossesToStop(list.slice(0, i + 1), mode) >= stop) return { reached: true, passed: i < list.length - 1 };
     }
     return { reached: false, passed: false };
   }
-  const reached = day.session.ended === "stop_loss" || decisive(day.session).filter((e) => e.outcome === "loss").length >= stop;
+  const reached = day.session.ended === "stop_loss" || lossesToStop(decisive(day.session), mode) >= stop;
   return { reached, passed: reached && day.followedPlan === false };
 }
 

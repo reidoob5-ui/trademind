@@ -65,7 +65,7 @@ export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest, o
     try {
       if (mode === "signup") {
         if (!plan) return onHome();
-        if (!agreed) return setError("Para criar a conta, aceita os termos de uso e a política de privacidade.");
+        if (!agreed) return setError("Para criar a conta, aceita os termos de uso e a política de privacidade e confirma que tens 18 anos ou mais.");
         const { data, error } = await supabase.auth.signUp({ email, password, options: { ...redirect, data: { name: name.trim(), plan, terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() } } });
         if (error) return setError(explain(error));
         // Sem sessão = o Supabase está à espera da confirmação do email.
@@ -131,7 +131,7 @@ export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest, o
               {mode === "signup" && (
                 <label className="field check">
                   <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-                  <span>Li e aceito os <button type="button" className="inline-link" onClick={() => onLegal("terms")}>termos de uso</button> e a <button type="button" className="inline-link" onClick={() => onLegal("privacy")}>política de privacidade</button>. Sei que o TradeMind não é corretora, não dá sinais e não promete lucro.</span>
+                  <span>Li e aceito os <button type="button" className="inline-link" onClick={() => onLegal("terms")}>termos de uso</button> e a <button type="button" className="inline-link" onClick={() => onLegal("privacy")}>política de privacidade</button>, incluindo o tratamento dos dados sobre como me sinto. Tenho 18 anos ou mais. Sei que o TradeMind não é corretora, não dá sinais e não promete lucro.</span>
                 </label>
               )}
               {error && <p className="error" role="alert">{error}</p>}

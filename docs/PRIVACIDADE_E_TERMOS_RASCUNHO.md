@@ -1,6 +1,6 @@
 # Privacidade e termos de uso — RASCUNHO
 
-> O texto mostrado na app está em `src/screens/Legal.tsx` (versão em `shared/legal.ts`; o aceite fica nos metadados da conta como `terms_version` e `terms_accepted_at`). O e-mail de contacto vem de `VITE_CONTACT_EMAIL`. Este ficheiro é a base para o jurista rever.
+> O texto mostrado na app vive em `shared/legal.ts` (versão `LEGAL_VERSION`, jurisdição `JURISDICTION`, idade mínima `MIN_AGE`, lista `PROVIDERS`) e é desenhado por `src/screens/Legal.tsx`. O aceite fica nos metadados da conta (`terms_version`, `terms_accepted_at`). Contacto: `VITE_LEGAL_NAME` e `VITE_CONTACT_EMAIL`. Este ficheiro é o resumo para o jurista rever; o texto final é o do código.
 
 > **Estado: rascunho técnico, não é aconselhamento jurídico.** Descreve o que o código faz hoje. Antes de lançar, tem de ser revisto por um advogado da jurisdição onde o serviço é oferecido (por exemplo, a legislação de proteção de dados de Angola) e os campos `[PREENCHER]` completados. Se o código mudar, este texto tem de mudar no mesmo PR.
 
@@ -61,3 +61,12 @@ O TradeMind **não pede nem guarda** palavras-passe, tokens ou acessos às tuas 
 
 ## 10. Apoio em momentos difíceis
 Se te sentires sem saída ou a pensar em fazer mal a ti próprio, fala hoje com alguém de confiança ou com um profissional de saúde, e vai a um hospital se estiveres em perigo. A app não substitui esse apoio.
+
+
+## Acrescentado em 13/12/2026 (ver `shared/legal.ts`)
+- **Outras pessoas e emoções**: o trader pode falar de familiares, parceiros ou colegas no diário e nas conversas. O texto diz que isso é escrito por ele, que não é partilhado e que só vai à IA se ele aceitar; pede que não escreva dados que identifiquem terceiros (nomes completos, contactos, saúde de outros).
+- **Idade**: 18+ declarado no registo e nos termos.
+- **Prestadores**: também Anthropic (AI Gateway, se usado), Resend (aviso de renovação por email) e Google Fonts (o IP do visitante chega à Google).
+- **Direitos**: descarregar, apagar dados e eliminar a conta dentro da app (`api/account.ts`); queixa à Agência de Proteção de Dados (APD).
+- **Angola**: a Lei n.º 22/11 (proteção de dados pessoais) e a APD exigem notificação/autorização prévia para tratar dados sensíveis e para transferências internacionais. Isto não se resolve com código: confirma com um advogado angolano antes de publicar. Os valores por defeito do foro (comarca de Luanda) e dos reembolsos (período iniciado não reembolsável, salvo erro de cobrança, duplicado ou plano não ativado) são sugestões a confirmar.
+- **Retenção**: `supabase/retention.sql` apaga só a cópia do estado (`user_state`) por inatividade; o email da conta fica até o utilizador a eliminar. O script tem de ser corrido à mão no SQL Editor.

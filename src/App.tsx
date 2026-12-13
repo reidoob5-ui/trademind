@@ -234,7 +234,12 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
           return { ...c, profile, profileAt: Date.now(), planCreatedDate: profile.windows?.length ? c.planCreatedDate ?? dateKey() : null };
         })} />
       ) : tab === "account" ? (
-        <Account data={data} userId={userId} offline={offline} onChange={(patch) => setData((c) => ({ ...c, ...patch }))} />
+        <Account data={data} userId={userId} offline={offline} onChange={(patch) => setData((c) => ({ ...c, ...patch }))} onErase={() => setData({ ...EMPTY, erasedAt: Date.now() })} onDeleted={async () => {
+          const wipe = () => { try { localStorage.removeItem(storageKey(userId)); } catch { /* sem armazenamento */ } };
+          wipe();
+          await onSignOut();
+          wipe();
+        }} />
       ) : tab === "night" ? (
         <Night profile={data.profile} days={data.days} bank={data.bank} duplo={has("duplo")} today={dateKey()} commitment={data.dailyCommitment} onCommitment={commitRule} />
       ) : tab === "diary" ? (
@@ -279,7 +284,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
       ) : blocked ? (
         windows?.length ? <OutsideHours windows={windows} /> : <MissingSchedule />
       ) : fresh ? (
-        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} canRedo={planEditable && !dayStopped} onRedo={requestPlanEdit} currency={data.profile.currency} onOpen={openSession} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} today={today} commitment={data.dailyCommitment} onCommitment={commitRule} duplo={has("duplo")} />} />
+        <Result key={fresh.at} mode={modeOf(data.profile)} result={fresh.result} note={fresh.note} last={last ? { balance: expected ?? balanceOf(last.session), payout: last.session.rules.payoutPct } : null} bank={bankHealth} reloads={recentReloads(data.bank)} canRedo={planEditable && !dayStopped} onRedo={requestPlanEdit} currency={data.profile.currency} onOpen={openSession} planStop={data.profile.stopLosses} preview={(balance, payout, cautious) => <NightPreview profile={data.profile!} days={data.days} balance={balance} payout={payout} cautious={cautious} today={today} commitment={data.dailyCommitment} onCommitment={commitRule} duplo={has("duplo")} />} />
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
@@ -348,7 +353,7 @@ function NextSession({ done, limit, next, outside, onStart }: { done: number; li
   );
 }
 
-function Result({ mode, result, note, last, bank, reloads, canRedo, onRedo, currency, onOpen, preview }: { mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; canRedo: boolean; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string; preview: (balance: number, payout: number, cautious: boolean) => ReactNode }) {
+function Result({ mode, result, note, last, bank, reloads, canRedo, onRedo, currency, onOpen, preview, planStop }: { planStop: number; mode: "binary" | "forex"; result: CheckInResult; note?: string; last: { balance: number; payout: number } | null; bank: ReturnType<typeof health>; reloads: number; canRedo: boolean; onRedo: () => void; currency: string; onOpen: (balance: number, payout: number, reason?: BankReason) => string; preview: (balance: number, payout: number, cautious: boolean) => ReactNode }) {
   const [value, setValue] = useState("");
   const [payout, setPayout] = useState("");
   const [error, setError] = useState("");
@@ -387,6 +392,9 @@ function Result({ mode, result, note, last, bank, reloads, canRedo, onRedo, curr
             <input type="number" inputMode="decimal" min={0} value={payout} onChange={(e) => setPayout(e.target.value)} />
           </label>
           {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>Usar os da última sessão: {last.balance} {currency} e {last.payout}%</button>}
+          {(result.verdict === "caution" || (!!reason && CAUTION_REASONS.includes(reason))) && (
+            <p className="notice" role="status">Hoje vais com travão: a entrada fica a metade e a sessão fecha no 1.º loss{planStop > 1 ? `, em vez dos ${planStop} que definiste no plano` : ""}. Só vale para esta sessão.</p>
+          )}
           {preview(Number(value), Number(payout), result.verdict === "caution" || (!!reason && CAUTION_REASONS.includes(reason)))}
           {error && <p className="error" role="alert">{error}</p>}
           {asking && changed && (

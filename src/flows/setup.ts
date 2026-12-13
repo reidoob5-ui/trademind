@@ -1,8 +1,8 @@
 import { METHODS, breakEvenRate, kellyFraction, masanielloModel, normalize, profileErrors } from "../../shared/management";
 import { maxRiskOf } from "../../shared/modes";
 import { parseWindow, windowsErrors } from "../../shared/schedule";
-import { summary } from "../../shared/setup";
-import type { Method, Profile, TimeWindow, TradeMode } from "../../shared/types";
+import { lossLimitText, summary } from "../../shared/setup";
+import type { Method, Profile, StopLossMode, TimeWindow, TradeMode } from "../../shared/types";
 import { askAI, aiFailureMessage, type Message } from "../ai";
 import { choose, match, number, parseNumber, type Io, type Option } from "./io";
 
@@ -143,12 +143,16 @@ async function guided(io: Io): Promise<Profile> {
     p.payoutPct = await number(io, p.mode === "forex" ? "Quando o alvo é atingido, quanto ganhas sobre o que arriscas, em %? (200 = risco:retorno 1:2)" : "Quando ganhas, quanto recebes sobre o valor arriscado, em %?", 1, 1000, p.mode === "forex" ? nums([100, 150, 200, 300], "%") : nums([80, 85, 90, 200], "%"));
     await management(io, p);
     if (p.method !== "masaniello") {
-      p.stopLosses = await number(io, "Quantos resultados LOSS no total desta sessão fazem o plano parar? Não precisam de ser seguidos.", 1, 10, nums([1, 2, 3]));
+      p.stopLosses = await number(io, "Quantos resultados LOSS fazem o plano parar numa sessão?", 1, 10, nums([1, 2, 3]));
+      p.stopLossMode = p.stopLosses === 1 ? "total" : await choose<StopLossMode>(io, `Como contas esses ${p.stopLosses} losses? No total da sessão, mesmo com wins pelo meio (não precisam de ser seguidos), ou só seguidos, em que um win volta a contar do zero?`, [
+        { label: "No total da sessão", value: "total", words: /nao segu|total|soma|todos|mesmo/ },
+        { label: "Só seguidos", value: "consecutive", words: /segu|consecut|fila|linha/ },
+      ]);
       p.stopWins = await number(io, "Queres também um limite de wins nesta sessão? Diz 0 se não quiseres.", 0, 50, [{ label: "Sem limite", value: "0", words: /sem|nao/ }, ...nums([2, 3, 5])]);
     }
     const lossContext = p.method === "masaniello"
       ? `O ciclo Masaniello já tem uma perda máxima de ${p.masaniello?.maxLossPct}% por ciclo.`
-      : `O limite de ${p.stopLosses} losses conta resultados LOSS no total desta sessão, não apenas seguidos.`;
+      : `O plano para com ${lossLimitText(p.stopLosses, p.stopLossMode)}.`;
     let extraQuestion = `${lossContext} Queres acrescentar outro limite? O limite financeiro é diferente: mede a perda acumulada em % da banca inicial desta sessão.`;
     for (;;) {
       const extra = await choose(io, extraQuestion, [

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { entryAlerts, quickMoods, shouldAskMood } from "../../shared/alerts";
-import { balanceOf, countOf, nextStake, record, type Session } from "../../shared/management";
+import { balanceOf, countOf, lossesCounted, nextStake, record, type Session } from "../../shared/management";
 import { modeOf } from "../../shared/modes";
 import { CLOSING } from "../../shared/messages";
 import { MOODS, react, readMood, soundsHopeless } from "../../shared/mood";
@@ -138,8 +138,9 @@ export default function SessionScreen({ day, ai, letter, onChange, rate, onDiary
         <div><span>Banca</span><b>{money(balanceOf(session))}</b></div>
         <div><span>Resultado</span><b className={result < 0 ? "neg" : result > 0 ? "pos" : ""}>{result > 0 ? "+" : ""}{money(result)}</b></div>
         <div><span>Wins</span><b>{countOf(session, "win")}{session.rules.stopWins ? ` / ${session.rules.stopWins}` : ""}</b></div>
-        <div><span>Losses na sessão</span><b>{countOf(session, "loss")} / {session.rules.stopLosses}</b></div>
+        <div><span>{session.rules.stopLossMode === "consecutive" ? "Losses seguidos" : "Losses na sessão"}</span><b>{lossesCounted(session)} / {session.rules.stopLosses}</b></div>
       </div>
+      {session.rules.planStopLosses && !session.ended && <p className="small" role="note">Travão de hoje: o teu plano diz {session.rules.planStopLosses} losses, mas hoje a sessão fecha no 1.º loss e a entrada é metade. Só vale para hoje.</p>}
       <table>
         <thead><tr><th>#</th><th>Entrada</th><th>Resultado</th><th>Banca</th></tr></thead>
         <tbody>

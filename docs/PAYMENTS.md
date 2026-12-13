@@ -69,3 +69,7 @@ Por validar: os campos da API (`/invoice`, `x-api-key`, assinatura) vêm da docu
 - `RESEND_API_KEY`: chave de uma conta em resend.com.
 - `RESEND_FROM` (opcional): remetente num domínio verificado, ex. `TradeMind <avisos@teudominio.com>`. Sem domínio, o Resend só envia para o email do dono da conta.
 Sem estas variáveis o endpoint responde 401/503 e não faz nada.
+
+
+## Eliminar a conta e dados legais
+`api/account.ts` (POST `{action:"delete", confirm:"APAGAR"}`, autenticado): apaga as linhas do utilizador (`user_state`, `payments`, `subscriptions`, `ai_usage`, `history_usage`) e depois o utilizador no Supabase Auth com a chave de serviço. Se houver subscrição de cartão (Paddle) ativa, responde 409 `cancel_first`: o cliente cancela primeiro pelo recibo do Paddle. Precisa de `SUPABASE_SERVICE_ROLE_KEY` só no servidor (nunca no navegador nem no GitHub). Variáveis do navegador para os textos legais: `VITE_LEGAL_NAME`, `VITE_CONTACT_EMAIL`. A Vercel Hobby aceita 12 funções em `api/`; com esta ficam 12, sem folga para mais.

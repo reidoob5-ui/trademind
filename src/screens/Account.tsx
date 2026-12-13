@@ -1,7 +1,12 @@
 import { useState } from "react";
 import type { Data } from "../storage";
+import { api } from "../useAccess";
+import { LegalLinks } from "./Legal";
 
-export default function Account({ data, userId, offline, onChange }: { data: Data; userId?: string; offline: boolean; onChange: (patch: Partial<Data>) => void }) {
+export default function Account({ data, userId, offline, onChange, onErase, onDeleted }: { data: Data; userId?: string; offline: boolean; onChange: (patch: Partial<Data>) => void; onErase?: () => void; onDeleted?: () => void | Promise<void> }) {
+  const [confirmText, setConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [status, setStatus] = useState("");
   const [name, setName] = useState(data.trustedContact?.name ?? "");
   const [consent, setConsent] = useState(!!data.trustedContact);
   const [error, setError] = useState("");
@@ -22,6 +27,30 @@ export default function Account({ data, userId, offline, onChange }: { data: Dat
     setName("");
     setConsent(false);
     setError("");
+  }
+
+  /** Direito de acesso e portabilidade: tudo o que a app guarda desta pessoa, num ficheiro. */
+  function download() {
+    const blob = new Blob([JSON.stringify({ exportadoEm: new Date().toISOString(), dados: data }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "trademind-os-meus-dados.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function deleteAccount() {
+    setDeleting(true);
+    setStatus("");
+    const r = await api("/api/account", { action: "delete", confirm: "APAGAR" });
+    setDeleting(false);
+    if (r.ok) return void (await onDeleted?.());
+    setStatus(
+      r.json.error === "cancel_first" ? "Tens uma subscrição de cartão ativa. Cancela-a primeiro, pelo link de gestão que o Paddle enviou no recibo, para não continuares a ser cobrado. Depois volta aqui."
+      : r.status === 0 ? "Sem ligação. Tenta de novo."
+      : "Não consegui eliminar a conta agora. Tenta de novo ou escreve-nos.",
+    );
   }
 
   return (
@@ -62,6 +91,43 @@ export default function Account({ data, userId, offline, onChange }: { data: Dat
         </div>
         {data.trustedContact && <p className="small" role="status">Pessoa guardada: {data.trustedContact.name}. O nome fica na tua conta; não guardamos telefone nem e-mail.</p>}
       </div>
+      {userId && (
+        <div className="deeper">
+          <h3>IA nas conversas</h3>
+          <p className="small">{data.ai ? "Ligada: o texto das conversas e os prints que importares passam por um serviço de IA para gerar a resposta." : "Desligada: nada do que escreves passa pela IA. O plano e o check-in seguem o modo guiado."} Ao ligar, aceitas isso, como explica a Política de Privacidade.</p>
+          <div className="chips">
+            <button type="button" aria-pressed={data.ai} onClick={() => onChange({ ai: true, profileAt: Date.now() })}>Ligada</button>
+            <button type="button" aria-pressed={!data.ai} onClick={() => onChange({ ai: false, profileAt: Date.now() })}>Desligada</button>
+          </div>
+        </div>
+      )}
+      <div className="deeper">
+        <h3>Os teus dados</h3>
+        <p className="small">Podes levar tudo contigo ou apagar. Apagar remove o plano, os check-ins, o diário e a carta, neste aparelho e na conta.</p>
+        <div className="chips">
+          <button type="button" onClick={download}>Descarregar os meus dados</button>
+          {onErase && <button type="button" onClick={() => window.confirm("Apagar o teu plano, check-ins e diário?") && onErase()}>Apagar todos os meus dados</button>}
+        </div>
+      </div>
+      <div className="deeper">
+        <h3>Privacidade e termos</h3>
+        <p className="small">O que guardamos, para quê, com quem partilhamos e os teus direitos, incluindo o que acontece às emoções e às pessoas de que falas.</p>
+        <LegalLinks />
+      </div>
+      {userId && (
+        <div className="deeper">
+          <h3>Eliminar a minha conta</h3>
+          <p className="small">Apaga a conta e tudo o que está ligado a ela, incluindo o plano pago que ainda tenhas (sem reembolso dos dias que restam). Não se desfaz.</p>
+          <label className="field">
+            <span>Para confirmar, escreve APAGAR</span>
+            <input value={confirmText} onChange={(event) => setConfirmText(event.target.value)} autoComplete="off" />
+          </label>
+          <div className="chips">
+            <button type="button" disabled={confirmText !== "APAGAR" || deleting} onClick={() => void deleteAccount()}>{deleting ? "A eliminar…" : "Eliminar a minha conta"}</button>
+          </div>
+          {status && <p className="error" role="status">{status}</p>}
+        </div>
+      )}
     </section>
   );
 }

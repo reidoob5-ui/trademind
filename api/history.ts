@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { imageKind, sanitizeTrades } from "../shared/history.js";
 import { allowed } from "./_lib.js";
-import { aiTarget, callAi } from "./_ai.js";
+import { aiTarget, callAi, errorCode } from "./_ai.js";
 
 /**
  * Lê um print do histórico da corretora e devolve as operações visíveis.
@@ -42,7 +42,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }, 25_000, "ai-history").catch(() => null);
   if (!response) return res.status(503).json({ error: "ai_unavailable" });
   if (!response.ok) {
-    console.error("ai-history", response.status, target.models.join(), (await response.text()).slice(0, 300));
+    console.error("ai-history", response.status, target.models.join(), await errorCode(response));
     return res.status(503).json({ error: "ai_unavailable" });
   }
   try {

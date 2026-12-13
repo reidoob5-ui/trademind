@@ -51,3 +51,7 @@ Não apresentar itens desta secção como funcionalidades já disponíveis. A su
 ## Operação e faturação da IA
 
 A configuração do AI Gateway, a autenticação OIDC, os créditos, os budgets e o diagnóstico dos erros estão documentados em `docs/AI_GATEWAY.md`. O saldo AI Gateway não é a subscrição comercial do TradeMind.
+
+
+## Limite de losses: no total ou seguidos
+No plano, com limite maior que 1, o trader escolhe como contar (`stopLossMode`: `total` ou `consecutive`). Em «seguidos», um win volta a contar do zero e um empate é ignorado. O Masaniello é sempre «total». Com o veredicto «Opera com travão» o limite do dia desce para 1 loss (guardado em `planStopLosses`, só para hoje) e o ecrã avisa disso. Planos já existentes ficam «total» (o plano fica bloqueado depois do primeiro dia).

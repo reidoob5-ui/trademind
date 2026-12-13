@@ -1,4 +1,4 @@
-import { countOf, type Session } from "./management.js";
+import { lossesCounted, type Session } from "./management.js";
 import type { MoodTag, Outcome } from "./types.js";
 
 export const MOODS: Record<MoodTag, string> = {
@@ -50,7 +50,7 @@ export function react(tag: MoodTag, outcome: Outcome, session: Session): Reactio
   if (tag === "anxious") return { reply: "Tudo bem sentir isso. Solta os ombros. Só entras se o teu setup aparecer inteiro.", cooldownMs: 90_000, close: false };
   if (tag === "euphoric") return { reply: "Boa fase, mas é aqui que muita gente devolve tudo. O valor da próxima é o do plano, nem mais um cêntimo.", cooldownMs: 60_000, close: false };
   if (tag === "doubt") return { reply: "Dúvida é informação. Se não vês a entrada com clareza, não há entrada.", cooldownMs: outcome === "loss" ? 90_000 : 0, close: false };
-  const left = Math.max(0, session.rules.stopLosses - countOf(session, "loss"));
+  const left = Math.max(0, session.rules.stopLosses - lossesCounted(session));
   return {
     reply: outcome === "loss"
       ? left === 0 ? "Atingiste o limite de losses desta sessão. A sessão terminou: não registes outra entrada." : `Reagiste com cabeça. Faltam ${left} loss para atingir o limite desta sessão.`

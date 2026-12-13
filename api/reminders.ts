@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         text: `O teu plano TradeMind acaba em ${days} ${days === 1 ? "dia" : "dias"}.\n\nRenova antes de acabar: os dias que restam contam primeiro e só depois entram os 30 novos.\n${site()} (aba Planos)\n\nSe não renovares, a app fica bloqueada até ativares um plano; o teu plano e o teu diário continuam guardados.\n\nTradeMind não é corretora, não dá sinais e não promete lucro.`,
       }),
     });
-    if (!r.ok) { console.error("reminder-email", r.status, (await r.text()).slice(0, 200)); continue; }
+    if (!r.ok) { console.error("reminder-email", r.status); continue; }
     await db(`subscriptions?user_id=eq.${s.user_id}`, { method: "PATCH", body: { reminded_for: s.current_period_end }, prefer: "return=minimal" });
     sent++;
   }

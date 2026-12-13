@@ -31,6 +31,15 @@ export function tune(model: string, body: Record<string, unknown>): Record<strin
   return { ...body, model, reasoning_effort: "low", max_tokens: typeof body.max_tokens === "number" ? body.max_tokens + 600 : undefined };
 }
 
+/** O que se regista de um erro do fornecedor: só estado, tipo e código. Nunca o texto, que pode repetir o que o trader escreveu. */
+export async function errorCode(r: Response): Promise<string> {
+  try {
+    const j = (await r.clone().json()) as { error?: { type?: unknown; code?: unknown } | string };
+    if (typeof j.error === "string" || !j.error) return "";
+    return [j.error.type, j.error.code].filter((x): x is string => typeof x === "string").join(" ").slice(0, 80);
+  } catch { return ""; }
+}
+
 /** Só vale a pena tentar outro modelo quando o problema é do modelo ou do momento, não da chave ou do saldo. */
 const retryable = (status: number) => status === 400 || status === 404 || status === 408 || status === 422 || status === 429 || status >= 500;
 
@@ -51,12 +60,11 @@ export async function callAi(target: AiTarget, body: Record<string, unknown>, ti
         let content = "";
         try { content = ((await r.clone().json()) as { choices?: { message?: { content?: string | null } }[] }).choices?.[0]?.message?.content ?? ""; } catch { /* sem texto */ }
         if (accept(content)) return r;
-        console.error(tag, "resposta rejeitada", { model, amostra: content.slice(0, 120) });
+        console.error(tag, "resposta rejeitada", { model, caracteres: content.length });
         last = r;
         continue;
       }
-      const motivo = (await r.clone().text()).slice(0, 200);
-      console.error(tag, "modelo falhou", { model, status: r.status, motivo });
+      console.error(tag, "modelo falhou", { model, status: r.status, codigo: await errorCode(r) });
       last = r;
       if (!retryable(r.status)) return r;
     } catch (error) {

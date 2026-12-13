@@ -22,8 +22,12 @@ export interface Profile {
   /** Retorno quando ganha, em % do valor arriscado (80 = binárias a 80%; 200 = risco:retorno 1:2). */
   payoutPct: number;
   stopWins: number;
-  /** Total de resultados loss que encerra a sessão; não precisam de ser consecutivos. */
+  /** Quantos losses encerram a sessão. Como se contam depende de `stopLossMode`. */
   stopLosses: number;
+  /** "total" (por omissão): losses no total da sessão, mesmo não seguidos. "consecutive": só losses seguidos; um win volta a zero e um empate não conta nem interrompe. */
+  stopLossMode?: StopLossMode;
+  /** Só nas sessões com travão: o limite que o trader definiu no plano, antes de o travão o baixar para 1. */
+  planStopLosses?: number;
   /** Só para Soros: quantos níveis de reinvestimento. */
   sorosLevels: number;
   /** Limites opcionais; 0 ou em falta = sem esse limite. */
@@ -46,6 +50,7 @@ export interface Profile {
 }
 
 export type Outcome = "win" | "loss" | "draw";
+export type StopLossMode = "total" | "consecutive";
 export type EndReason = "stop_win" | "stop_loss" | "stopped_by_trader" | "no_funds" | "max_entries" | "protected";
 export type MoodTag = "calm" | "confident" | "anxious" | "angry" | "recover" | "euphoric" | "doubt";
 

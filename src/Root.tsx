@@ -4,7 +4,7 @@ import App from "./App";
 import { arrivedForRecovery, arrivedWithLinkError, supabase } from "./lib/supabase";
 import Auth, { NewPassword, type AuthMode } from "./screens/Auth";
 import Landing from "./screens/Landing";
-import Legal, { type LegalPage } from "./screens/Legal";
+import Legal, { legalFromHash, type LegalPage } from "./screens/Legal";
 import Brand from "./Brand";
 import Pricing from "./Pricing";
 import { PLANS, type PlanId } from "../shared/plans";
@@ -18,7 +18,14 @@ export default function Root() {
   const [guest, setGuest] = useState(false);
   const [plan, setPlan] = useState<PlanId | null>(null);
   const [planError, setPlanError] = useState("");
-  const [legal, setLegal] = useState<LegalPage | null>(null);
+  const [legal, setLegal] = useState<LegalPage | null>(legalFromHash());
+
+  // Endereços #/termos e #/privacidade abrem direto o documento.
+  useEffect(() => {
+    const onHash = () => setLegal(legalFromHash());
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -34,7 +41,7 @@ export default function Root() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (legal) return <Legal page={legal} onBack={() => setLegal(null)} />;
+  if (legal) return <Legal page={legal} onBack={() => { if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search); setLegal(null); }} />;
   if (!ready) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A preparar a tua conta...</section></main>;
   if (session && recovery) return <NewPassword onDone={() => setRecovery(false)} />;
   // Contas antigas ou criadas sem plano: escolher antes de entrar.

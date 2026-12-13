@@ -130,6 +130,7 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
       <button type="button" className="primary-button" disabled={busy} onClick={crypto}>Pagar com cripto</button>
 
       {message && <p className="notice" role="status">{message}</p>}
+      <p className="fineprint">Ao pagar, aceitas os <a href="#/termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a <a href="#/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>. Reembolsos e cancelamento estão nos Termos.</p>
       <p className="fineprint">Nunca escrevas o número do teu cartão aqui: o pagamento por cartão abre numa janela segura do Paddle. O TradeMind não é broker, não dá sinais e não promete lucro; pagas pelo acompanhamento e pelas ferramentas.</p>
     </section>
   );

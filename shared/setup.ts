@@ -1,7 +1,14 @@
 import { METHODS, masanielloModel } from "./management.js";
 import { MODES, modeOf } from "./modes.js";
 import { label } from "./schedule.js";
-import type { Profile } from "./types.js";
+import type { Profile, StopLossMode } from "./types.js";
+
+/** Como o limite de losses é dito ao trader, igual em todo o lado. */
+export function lossLimitText(n: number, mode: StopLossMode = "total"): string {
+  const word = n === 1 ? "loss" : "losses";
+  if (n === 1) return "1 loss";
+  return mode === "consecutive" ? `${n} ${word} seguidos (um win volta a contar do zero)` : `${n} ${word} no total desta sessão (não precisam de ser seguidos)`;
+}
 
 export function methodText(p: Profile): string {
   const m = METHODS[p.method].label;
@@ -14,7 +21,7 @@ export function methodText(p: Profile): string {
 
 export function summary(p: Profile): string {
   const stops = [
-    `${p.stopLosses} losses no total desta sessão (não precisam de ser seguidos)`,
+    lossLimitText(p.stopLosses, p.stopLossMode),
     p.stopWins ? `${p.stopWins} wins nesta sessão` : "",
     p.profitTargetPct ? `meta de lucro de ${p.profitTargetPct}% da banca inicial desta sessão` : "",
     p.lossLimitPct ? `perda acumulada de ${p.lossLimitPct}% da banca inicial desta sessão` : "",

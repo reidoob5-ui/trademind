@@ -9,9 +9,10 @@ import { methodText } from "../../shared/setup";
 import { dateKey, type Day } from "../storage";
 import { Counts, Sky, money, pct, share, useLights } from "./Sky";
 import { DuploSky, SkySelector, type Sees } from "./Duplo";
+import { lossLimitText } from "../../shared/setup";
 
 const stopsText = (p: Profile) =>
-  [`${p.stopLosses} ${p.stopLosses === 1 ? "loss" : "losses"} no total da sessão`, p.stopWins ? `${p.stopWins} wins` : "", p.profitTargetPct ? `meta de lucro de ${p.profitTargetPct}% da banca inicial` : "", p.lossLimitPct ? `perda acumulada de ${p.lossLimitPct}% da banca inicial desta sessão` : "", p.maxEntries ? `${p.maxEntries} entradas` : ""].filter(Boolean).join(" ou ");
+  [lossLimitText(p.stopLosses, p.stopLossMode), p.stopWins ? `${p.stopWins} wins` : "", p.profitTargetPct ? `meta de lucro de ${p.profitTargetPct}% da banca inicial` : "", p.lossLimitPct ? `perda acumulada de ${p.lossLimitPct}% da banca inicial desta sessão` : "", p.maxEntries ? `${p.maxEntries} entradas` : ""].filter(Boolean).join(" ou ");
 
 const TRUTH: Record<Truth, (diary: string) => string> = {
   few: (d) => (d ? `O teu diário mostra ${d}. Ainda é cedo para saber se é método ou sorte.` : "Ainda não tens entradas no diário. Cada sessão que registas aproxima-te desta resposta."),
