@@ -15,7 +15,7 @@ type Paddle = { Initialize: (o: { token: string; eventCallback?: (e: { name?: st
 
 const call = (body: object) => api("/api/pay", body);
 
-const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-PT", { day: "numeric", month: "long", year: "numeric" }) : "");
+const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(document.documentElement.lang || "pt-BR", { day: "numeric", month: "long", year: "numeric" }) : "");
 
 export default function Checkout({ userId, email, onPaid }: { userId: string; email?: string; onPaid?: () => void }) {
   const [plan, setPlan] = useState<PlanId>("professional");
@@ -106,7 +106,7 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
       loaded.Environment.set(PADDLE.env);
       loaded.Initialize({ token: PADDLE.token, eventCallback: (e) => { if (e.name === "checkout.completed") { setMessage("Pagamento enviado. O plano ativa-se em instantes."); setTimeout(() => void load(), 4000); } } });
     }
-    get()?.Checkout.open({ items: [{ priceId: PADDLE.prices[plan], quantity: 1 }], customData: { user_id: userId }, customer: email ? { email } : undefined, settings: { displayMode: "overlay", locale: "pt" } });
+    get()?.Checkout.open({ items: [{ priceId: PADDLE.prices[plan], quantity: 1 }], customData: { user_id: userId }, customer: email ? { email } : undefined, settings: { displayMode: "overlay", locale: document.documentElement.lang.startsWith("es") ? "es" : document.documentElement.lang.startsWith("en") ? "en" : "pt" } });
   }
 
   return (

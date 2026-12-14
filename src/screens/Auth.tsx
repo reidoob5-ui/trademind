@@ -4,10 +4,9 @@ import { PLANS } from "../../shared/plans";
 import { supabase } from "../lib/supabase";
 import { LEGAL_VERSION } from "../../shared/legal";
 import type { LegalPage } from "./Legal";
+import { LanguageSelect, useI18n } from "../i18n";
 
 export type AuthMode = "signup" | "login" | "reset" | "verify";
-
-const TITLES: Record<AuthMode, string> = { signup: "Criar conta", login: "Entrar", reset: "Recuperar palavra-passe", verify: "Confirma o teu email" };
 
 function explain(error: { code?: string; message: string }): string {
   const known: Record<string, string> = {
@@ -32,7 +31,8 @@ interface Props {
   onGuest: () => void;
 }
 
-export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest, onLegal }: Props) {
+export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest }: Props) {
+  const { t } = useI18n();
   const [agreed, setAgreed] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -102,15 +102,18 @@ export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest, o
     <main className="shell">
       <nav className="topbar">
         <Brand />
-        <button type="button" className="nav-button" onClick={onHome}>Início</button>
+        <div className="top-status">
+          <LanguageSelect />
+          <button type="button" className="nav-button" onClick={onHome}>{t("auth.home")}</button>
+        </div>
       </nav>
       <section className="panel auth">
-        <h2>{TITLES[mode]}</h2>
+        <h2>{t(`auth.${mode}`)}</h2>
         {mode === "signup" && plan && <p className="small">Plano escolhido: <b>{PLANS.find((p) => p.id === plan)?.name}</b> · <button type="button" className="inline-link" onClick={onHome}>mudar</button></p>}
         {!supabase ? (
           <>
-            <p className="notice">As contas ainda não estão ligadas neste endereço (falta configurar o Supabase).</p>
-            <button type="button" className="primary-button" onClick={onGuest}>Experimentar sem conta</button>
+            <p className="notice">{t("auth.unconfigured")}</p>
+            <button type="button" className="primary-button" onClick={onGuest}>{t("auth.tryGuest")}</button>
           </>
         ) : mode === "verify" ? (
           <>
@@ -118,28 +121,28 @@ export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest, o
             <p className="small">Se já tinhas conta com este email, não chega nada: usa «Entrar».</p>
             {error && <p className="error" role="alert">{error}</p>}
             {info && <p className="notice" role="status">{info}</p>}
-            <button type="button" className="primary-button" onClick={resend} disabled={wait > 0}>{wait > 0 ? `Reenviar em ${wait}s` : "Reenviar email"}</button>
-            <button type="button" className="link-button" onClick={() => go("login")}>Já confirmei, entrar</button>
-            <button type="button" className="link-button" onClick={() => go("signup")}>Enganei-me no email</button>
+            <button type="button" className="primary-button" onClick={resend} disabled={wait > 0}>{wait > 0 ? t("auth.resendIn", { seconds: wait }) : t("auth.resend")}</button>
+            <button type="button" className="link-button" onClick={() => go("login")}>{t("auth.confirmed")}</button>
+            <button type="button" className="link-button" onClick={() => go("signup")}>{t("auth.wrongEmail")}</button>
           </>
         ) : (
           <>
             <form onSubmit={submit}>
-              {mode === "signup" && <label className="field"><span>Nome</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} /></label>}
-              <label className="field"><span>Email</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></label>
-              {mode !== "reset" && <label className="field"><span>Palavra-passe</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} required minLength={mode === "signup" ? 8 : undefined} /></label>}
+              {mode === "signup" && <label className="field"><span>{t("auth.name")}</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required minLength={2} /></label>}
+              <label className="field"><span>{t("auth.email")}</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></label>
+              {mode !== "reset" && <label className="field"><span>{t("auth.password")}</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} required minLength={mode === "signup" ? 8 : undefined} /></label>}
               {mode === "signup" && (
                 <label className="field check">
                   <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-                  <span>Li e aceito os <button type="button" className="inline-link" onClick={() => onLegal("terms")}>termos de uso</button> e a <button type="button" className="inline-link" onClick={() => onLegal("privacy")}>política de privacidade</button>, incluindo o tratamento dos dados sobre como me sinto. Tenho 18 anos ou mais. Sei que o TradeMind não é corretora, não dá sinais e não promete lucro.</span>
+                  <span>{t("auth.accept")}</span>
                 </label>
               )}
               {error && <p className="error" role="alert">{error}</p>}
               {info && <p className="notice" role="status">{info}</p>}
-              <button type="submit" className="primary-button" disabled={busy}>{busy ? "A processar..." : mode === "signup" ? "Criar a minha conta" : mode === "login" ? "Entrar" : "Enviar link"}</button>
+              <button type="submit" className="primary-button" disabled={busy}>{busy ? t("auth.processing") : mode === "signup" ? t("auth.createAccount") : mode === "login" ? t("auth.login") : t("auth.sendLink")}</button>
             </form>
-            {mode === "login" && <button type="button" className="link-button" onClick={() => go("reset")}>Esqueci-me da palavra-passe</button>}
-            <button type="button" className="link-button" onClick={() => (mode === "signup" ? go("login") : plan ? go("signup") : onHome())}>{mode === "signup" ? "Já tenho conta" : "Criar conta nova (escolher plano)"}</button>
+            {mode === "login" && <button type="button" className="link-button" onClick={() => go("reset")}>{t("auth.forgot")}</button>}
+            <button type="button" className="link-button" onClick={() => (mode === "signup" ? go("login") : plan ? go("signup") : onHome())}>{mode === "signup" ? t("auth.already") : t("auth.newAccount")}</button>
           </>
         )}
       </section>
@@ -148,6 +151,7 @@ export default function Auth({ mode, plan, linkError, onMode, onHome, onGuest, o
 }
 
 export function NewPassword({ onDone }: { onDone: () => void }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -164,13 +168,13 @@ export function NewPassword({ onDone }: { onDone: () => void }) {
 
   return (
     <main className="shell">
-      <nav className="topbar"><Brand /></nav>
+      <nav className="topbar"><Brand /><LanguageSelect /></nav>
       <section className="panel auth">
-        <h2>Nova palavra-passe</h2>
+        <h2>{t("auth.newPassword")}</h2>
         <form onSubmit={submit}>
-          <label className="field"><span>Pelo menos 8 caracteres</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={8} /></label>
+          <label className="field"><span>{t("auth.atLeast8")}</span><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required minLength={8} /></label>
           {error && <p className="error" role="alert">{error}</p>}
-          <button type="submit" className="primary-button" disabled={busy}>Guardar</button>
+          <button type="submit" className="primary-button" disabled={busy}>{t("common.save")}</button>
         </form>
       </section>
     </main>
