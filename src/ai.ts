@@ -1,4 +1,5 @@
 import { supabase } from "./lib/supabase";
+import { lang } from "./i18n";
 
 export { aiFailureMessage } from "../shared/ai-errors";
 
@@ -19,7 +20,7 @@ export async function askAI(task: "setup" | "checkin" | "mood" | "talk", message
   const response = await fetch("/api/coach", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session.access_token}` },
-    body: JSON.stringify({ task, messages, ...(context ? { context } : {}) }),
+    body: JSON.stringify({ task, lang: lang(), messages, ...(context ? { context } : {}) }),
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) {

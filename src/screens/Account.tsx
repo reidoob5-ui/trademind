@@ -1,3 +1,4 @@
+import LangPicker from "../i18n/LangPicker";
 import { useState } from "react";
 import type { Data } from "../storage";
 import { api } from "../useAccess";
@@ -56,6 +57,7 @@ export default function Account({ data, userId, offline, onChange, onErase, onDe
   return (
     <section className="panel">
       <div className="section-kicker">CONTA & DADOS</div>
+      <div style={{ marginBottom: 10 }}><LangPicker /></div>
       <h2>Os teus dados continuam contigo</h2>
       <p className="lead">
         {userId

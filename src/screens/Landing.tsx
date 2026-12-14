@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+import LangPicker from "../i18n/LangPicker";
 import { Brain } from "lucide-react";
 import Brand from "../Brand";
 import Pricing from "../Pricing";
@@ -15,23 +17,23 @@ export default function Landing({ onSignup, onLogin, onLegal }: { onSignup: (pla
     <main className="shell">
       <nav className="topbar">
         <Brand />
-        <button type="button" className="nav-button" onClick={onLogin}>Entrar</button>
+        <span className="topbar-end"><LangPicker /><button type="button" className="nav-button" onClick={onLogin}>{t("Entrar")}</button></span>
       </nav>
       <section className="hero">
-        <h1>O teu melhor trade<br /><em>começa antes do gráfico.</em></h1>
-        <p className="hero-copy">O parceiro de disciplina do trader: ajuda-te a saber quando operar, quanto arriscar e quando parar.</p>
+        <h1>{t("O teu melhor trade")}<br /><em>{t("começa antes do gráfico.")}</em></h1>
+        <p className="hero-copy">{t("O parceiro de disciplina do trader: ajuda-te a saber quando operar, quanto arriscar e quando parar.")}</p>
         <div className="hero-actions">
-          <button type="button" className="primary-button" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })}>Criar conta: escolher plano</button>
+          <button type="button" className="primary-button" onClick={() => document.getElementById("planos")?.scrollIntoView({ behavior: "smooth" })}>{t("Criar conta: escolher plano")}</button>
         </div>
       </section>
       <div className="steps">
-        {STEPS.map(([title, text]) => <div className="deeper" key={title}><h3>{title}</h3><p className="small">{text}</p></div>)}
+        {STEPS.map(([title, text]) => <div className="deeper" key={title}><h3>{t(title)}</h3><p className="small">{t(text)}</p></div>)}
       </div>
       <Pricing onChoose={onSignup} />
       <footer>
         <div className="footer-brand"><Brain size={16} /> TRADEMIND</div>
-        <span>Não é broker, não dá sinais e não promete lucro.</span>
-        <span><button type="button" className="inline-link" onClick={() => onLegal("terms")}>Termos de uso</button> · <button type="button" className="inline-link" onClick={() => onLegal("privacy")}>Privacidade</button></span>
+        <span>{t("Não é broker, não dá sinais e não promete lucro.")}</span>
+        <span><button type="button" className="inline-link" onClick={() => onLegal("terms")}>{t("Termos de uso")}</button> · <button type="button" className="inline-link" onClick={() => onLegal("privacy")}>{t("Privacidade")}</button></span>
       </footer>
     </main>
   );

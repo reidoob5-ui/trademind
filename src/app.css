@@ -264,3 +264,10 @@ tr:last-child td{border-bottom:0}
 .legal-links a{color:var(--mint,#7ee0c3);text-decoration:underline;text-underline-offset:2px}
 .fineprint a{color:var(--mint,#7ee0c3);text-decoration:underline;text-underline-offset:2px}
 .legal ul{margin:8px 0 0;padding-left:20px}
+
+/* Seletor de língua e escrita da direita para a esquerda (árabe). */
+.topbar-end{display:flex;align-items:center;gap:10px}
+.lang-picker{background:#ffffff08;border:1px solid #ffffff18;border-radius:12px;color:#dce7f7;padding:9px 10px;font-size:12px;cursor:pointer}
+.lang-picker option{background:#10151f;color:#dce7f7}
+[dir="rtl"] body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",system-ui,sans-serif}
+[dir="rtl"] .hero h1{letter-spacing:0}

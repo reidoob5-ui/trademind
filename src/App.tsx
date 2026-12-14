@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brain } from "lucide-react";
 import { CAUTION_REASONS, REASONS_DOWN, REASONS_UP, expectedBank, health, mentor, recentReloads, type BankReason } from "../shared/bank";
@@ -204,20 +205,20 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
         <div className="tabs">
           {Object.entries(TABS).filter(([k]) => (k !== "admin" || admin) && (!noPlan || k === "pricing" || k === "account")).map(([k, label]) => {
             const need = NEEDS[k as keyof typeof TABS];
-            return <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{label}{need && !has(need) && <small className="tab-need"> · {({ basic: "Básico", professional: "Pro", premium: "Premium" } as const)[FEATURE_PLAN[need]]}</small>}</button>;
+            return <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{t(label)}{need && !has(need) && <small className="tab-need"> · {t(({ basic: "Básico", professional: "Pro", premium: "Premium" } as const)[FEATURE_PLAN[need]])}</small>}</button>;
           })}
         </div>
       )}
 
       {expiring !== null && !noPlan && (
         <div className="notice" role="status">
-          <span>O teu plano acaba em {expiring} {expiring === 1 ? "dia" : "dias"}. Renova agora: os dias que restam somam-se aos 30 novos.</span>
-          <button type="button" className="nav-button" onClick={() => setTab("pricing")}>Renovar</button>
+          <span>{t("O teu plano acaba em {n} {dias}. Renova agora: os dias que restam somam-se aos 30 novos.", { n: expiring, dias: expiring === 1 ? t("dia") : t("dias") })}</span>
+          <button type="button" className="nav-button" onClick={() => setTab("pricing")}>{t("Renovar")}</button>
         </div>
       )}
       {noPlan && (tab !== "account" || !data.profile) ? (
         <>
-          <section className="panel"><div className="section-kicker">SEM PLANO ATIVO</div><h2>Ativa um plano para usar o TradeMind</h2><p className="lead">O teu plano e o teu diário continuam guardados. Os alertas de segurança e o SOS estão sempre disponíveis.</p></section>
+          <section className="panel"><div className="section-kicker">{t("SEM PLANO ATIVO")}</div><h2>{t("Ativa um plano para usar o TradeMind")}</h2><p className="lead">{t("O teu plano e o teu diário continuam guardados. Os alertas de segurança e o SOS estão sempre disponíveis.")}</p></section>
           {userId && <Checkout userId={userId} email={email} onPaid={refresh} />}<Pricing />
         </>
       ) : !data.profile || editing ? (
