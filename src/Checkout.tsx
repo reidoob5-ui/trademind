@@ -106,7 +106,7 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
       loaded.Environment.set(PADDLE.env);
       loaded.Initialize({ token: PADDLE.token, eventCallback: (e) => { if (e.name === "checkout.completed") { setMessage("Pagamento enviado. O plano ativa-se em instantes."); setTimeout(() => void load(), 4000); } } });
     }
-    get()?.Checkout.open({ items: [{ priceId: PADDLE.prices[plan], quantity: 1 }], customData: { user_id: userId }, customer: email ? { email } : undefined, settings: { displayMode: "overlay", locale: document.documentElement.lang.startsWith("es") ? "es" : document.documentElement.lang.startsWith("en") ? "en" : "pt" } });
+    get()?.Checkout.open({ items: [{ priceId: PADDLE.prices[plan], quantity: 1 }], customData: { user_id: userId }, customer: email ? { email } : undefined, settings: { displayMode: "overlay", locale: document.documentElement.lang.startsWith("es") ? "es" : document.documentElement.lang.startsWith("en") ? "en" : document.documentElement.lang.startsWith("ar") ? "ar" : document.documentElement.lang.startsWith("ru") ? "ru" : "pt" } });
   }
 
   return (

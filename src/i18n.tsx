@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-export type Locale = "pt-BR" | "en" | "es";
+export type Locale = "pt-BR" | "en" | "es" | "ar" | "ru";
 type Messages = Record<string, string>;
 
 const ptBR: Messages = {
@@ -56,6 +56,9 @@ const ptBR: Messages = {
   "common.month": "/mês",
   "common.save": "Guardar",
   "language": "Idioma",
+  "tabs.today": "Hoje", "tabs.night": "Noite 1001", "tabs.diary": "Diário", "tabs.progress": "Evolução",
+  "tabs.talk": "Conversar", "tabs.import": "Importar", "tabs.plan": "Meu plano", "tabs.account": "Conta & dados",
+  "tabs.pricing": "Planos", "tabs.admin": "Admin",
   "plan.basic": "Básico", "plan.professional": "Profissional", "plan.premium": "Premium",
   "plan.basic.tagline": "Cria o hábito de avaliar-te antes de operar.",
   "plan.professional.tagline": "Percebe os teus padrões ao longo do tempo.",
@@ -118,6 +121,9 @@ const en: Messages = {
   "common.month": "/month",
   "common.save": "Save",
   "language": "Language",
+  "tabs.today": "Today", "tabs.night": "Night 1001", "tabs.diary": "Diary", "tabs.progress": "Progress",
+  "tabs.talk": "Talk", "tabs.import": "Import", "tabs.plan": "My plan", "tabs.account": "Account & data",
+  "tabs.pricing": "Plans", "tabs.admin": "Admin",
   "plan.basic": "Basic", "plan.professional": "Professional", "plan.premium": "Premium",
   "plan.basic.tagline": "Build the habit of assessing yourself before trading.",
   "plan.professional.tagline": "Understand your patterns over time.",
@@ -179,6 +185,9 @@ const es: Messages = {
   "common.month": "/mes",
   "common.save": "Guardar",
   "language": "Idioma",
+  "tabs.today": "Hoy", "tabs.night": "Noche 1001", "tabs.diary": "Diario", "tabs.progress": "Progreso",
+  "tabs.talk": "Hablar", "tabs.import": "Importar", "tabs.plan": "Mi plan", "tabs.account": "Cuenta y datos",
+  "tabs.pricing": "Planes", "tabs.admin": "Administrador",
   "plan.basic": "Básico", "plan.professional": "Profesional", "plan.premium": "Premium",
   "plan.basic.tagline": "Crea el hábito de evaluarte antes de operar.",
   "plan.professional.tagline": "Comprende tus patrones con el tiempo.",
@@ -187,8 +196,140 @@ const es: Messages = {
   "plan.premium.inherits": "Todo lo incluido en Profesional, más:",
 };
 
-const catalogs: Record<Locale, Messages> = { "pt-BR": ptBR, en, es };
-export const SUPPORTED_LOCALES: Locale[] = ["pt-BR", "en", "es"];
+const ar: Messages = {
+  "landing.enter": "تسجيل الدخول",
+  "landing.titleBefore": "أفضل صفقة لك",
+  "landing.titleEmphasis": "تبدأ قبل الرسم البياني.",
+  "landing.copy": "شريك الانضباط للمتداول: يساعدك على معرفة متى تتداول، وكم تخاطر، ومتى تتوقف.",
+  "landing.create": "إنشاء حساب: اختر الخطة",
+  "landing.disclaimer": "هذا التطبيق ليس وسيطًا ولا يعطي إشارات ولا يعد بالأرباح.",
+  "landing.terms": "شروط الاستخدام",
+  "landing.privacy": "الخصوصية",
+  "landing.step1Title": "١. أخبرني كيف تتداول",
+  "landing.step1Text": "بالحديث أو بالضغط. أنظم خطتك وإدارة المخاطر.",
+  "landing.step2Title": "٢. تحدث معي قبل التداول",
+  "landing.step2Text": "أكشف الضغط الذي قد لا تنتبه إليه.",
+  "landing.step3Title": "٣. سجّل رابحًا أو خاسرًا",
+  "landing.step3Text": "أحسب الخطوة التالية وأسأل عن حالتك وأعرض أنماطك.",
+  "pricing.plans": "الخطط",
+  "pricing.title": "انضباط على وتيرتك",
+  "pricing.copy": "اختر مستوى الدعم المناسب لك. الأسعار شهرية بالدولار الأمريكي.",
+  "pricing.recommended": "موصى به",
+  "pricing.soon": "قريبًا",
+  "pricing.choose": "اختر {plan}",
+  "pricing.subscriptionSoon": "الاشتراك قريبًا",
+  "pricing.note": "الاشتراكات غير مفتوحة بعد؛ اختيار خطة الآن لا يترتب عليه أي دفع.",
+  "pricing.development": "الميزات المحددة بـ«قريبًا» قيد التطوير.",
+  "pricing.disclaimer": "TradeMind ليس وسيطًا ولا يقدم إشارات شراء أو بيع ولا يعد بالربح.",
+  "auth.signup": "إنشاء حساب",
+  "auth.login": "تسجيل الدخول",
+  "auth.reset": "استعادة كلمة المرور",
+  "auth.verify": "أكد بريدك الإلكتروني",
+  "auth.home": "الرئيسية",
+  "auth.name": "الاسم",
+  "auth.email": "البريد الإلكتروني",
+  "auth.password": "كلمة المرور",
+  "auth.atLeast8": "ثمانية أحرف على الأقل",
+  "auth.newPassword": "كلمة مرور جديدة",
+  "auth.processing": "جارٍ المعالجة...",
+  "auth.tryGuest": "جرب بدون حساب",
+  "auth.unconfigured": "الحسابات غير متصلة بهذا الموقع بعد (لم يتم إعداد Supabase).",
+  "auth.resend": "إعادة إرسال البريد",
+  "auth.resendIn": "إعادة الإرسال خلال {seconds} ث",
+  "auth.confirmed": "لقد أكدت؛ تسجيل الدخول",
+  "auth.wrongEmail": "أدخلت البريد الإلكتروني خطأ",
+  "auth.createAccount": "إنشاء حسابي",
+  "auth.sendLink": "إرسال الرابط",
+  "auth.forgot": "نسيت كلمة المرور",
+  "auth.already": "لدي حساب بالفعل",
+  "auth.newAccount": "إنشاء حساب جديد (اختيار خطة)",
+  "auth.accept": "أقر بأنني قرأت وقبلت شروط الاستخدام وسياسة الخصوصية، بما في ذلك معالجة بيانات مزاجي. عمري 18 عامًا أو أكثر.",
+  "common.loading": "جارٍ التحميل...",
+  "common.signOut": "تسجيل الخروج",
+  "common.month": "/شهر",
+  "common.save": "حفظ",
+  "language": "اللغة",
+  "tabs.today": "اليوم", "tabs.night": "ليلة 1001", "tabs.diary": "اليوميات", "tabs.progress": "التقدم",
+  "tabs.talk": "محادثة", "tabs.import": "استيراد", "tabs.plan": "خطتي", "tabs.account": "الحساب والبيانات",
+  "tabs.pricing": "الخطط", "tabs.admin": "الإدارة",
+  "plan.basic": "الأساسي",
+  "plan.professional": "احترافي",
+  "plan.premium": "مميز",
+  "plan.basic.tagline": "ابنِ عادة تقييم نفسك قبل التداول.",
+  "plan.professional.tagline": "افهم أنماطك عبر الوقت.",
+  "plan.premium.tagline": "دعم كامل لانضباطك.",
+  "plan.professional.inherits": "كل ميزات الأساسي، بالإضافة إلى:",
+  "plan.premium.inherits": "كل ميزات الاحترافي، بالإضافة إلى:",
+};
+
+const ru: Messages = {
+  "landing.enter": "Войти",
+  "landing.titleBefore": "Лучшая сделка",
+  "landing.titleEmphasis": "начинается до графика.",
+  "landing.copy": "Помощник по дисциплине трейдера: помогает понять, когда торговать, какой риск принять и когда остановиться.",
+  "landing.create": "Создать аккаунт: выбрать тариф",
+  "landing.disclaimer": "Это не брокер, не сервис сигналов и не обещает прибыль.",
+  "landing.terms": "Условия использования",
+  "landing.privacy": "Конфиденциальность",
+  "landing.step1Title": "1. Расскажите, как вы торгуете",
+  "landing.step1Text": "Голосом или касанием. Я организую ваш план и управление риском.",
+  "landing.step2Title": "2. Поговорите со мной до сделки",
+  "landing.step2Text": "Я замечаю давление, которое вы сами можете не чувствовать.",
+  "landing.step3Title": "3. Отметьте прибыль или убыток",
+  "landing.step3Text": "Я рассчитаю следующий шаг, спрошу о вашем состоянии и покажу закономерности.",
+  "pricing.plans": "ТАРИФЫ",
+  "pricing.title": "Дисциплина в вашем темпе",
+  "pricing.copy": "Выберите подходящий уровень поддержки. Ежемесячные цены указаны в долларах США.",
+  "pricing.recommended": "Рекомендуем",
+  "pricing.soon": "Скоро",
+  "pricing.choose": "Выбрать {plan}",
+  "pricing.subscriptionSoon": "Подписка скоро",
+  "pricing.note": "Подписки пока не открыты: выбор тарифа сейчас не приведёт к списанию средств.",
+  "pricing.development": "Функции с пометкой «Скоро» находятся в разработке.",
+  "pricing.disclaimer": "TradeMind не является брокером, не предоставляет торговые сигналы и не обещает прибыль.",
+  "auth.signup": "Создать аккаунт",
+  "auth.login": "Войти",
+  "auth.reset": "Восстановить пароль",
+  "auth.verify": "Подтвердите электронную почту",
+  "auth.home": "Главная",
+  "auth.name": "Имя",
+  "auth.email": "Эл. почта",
+  "auth.password": "Пароль",
+  "auth.atLeast8": "Не менее 8 символов",
+  "auth.newPassword": "Новый пароль",
+  "auth.processing": "Обработка...",
+  "auth.tryGuest": "Попробовать без аккаунта",
+  "auth.unconfigured": "Аккаунты пока не подключены для этого адреса (не настроен Supabase).",
+  "auth.resend": "Отправить письмо ещё раз",
+  "auth.resendIn": "Повторная отправка через {seconds} с",
+  "auth.confirmed": "Подтверждено; войти",
+  "auth.wrongEmail": "Я указал неверную почту",
+  "auth.createAccount": "Создать мой аккаунт",
+  "auth.sendLink": "Отправить ссылку",
+  "auth.forgot": "Забыли пароль",
+  "auth.already": "У меня уже есть аккаунт",
+  "auth.newAccount": "Создать новый аккаунт (выбрать тариф)",
+  "auth.accept": "Я прочитал и принимаю условия использования и политику конфиденциальности, включая обработку данных о моём состоянии. Мне исполнилось 18 лет.",
+  "common.loading": "Загрузка...",
+  "common.signOut": "Выйти",
+  "common.month": "/мес.",
+  "common.save": "Сохранить",
+  "language": "Язык",
+  "tabs.today": "Сегодня", "tabs.night": "Ночь 1001", "tabs.diary": "Дневник", "tabs.progress": "Прогресс",
+  "tabs.talk": "Разговор", "tabs.import": "Импорт", "tabs.plan": "Мой план", "tabs.account": "Аккаунт и данные",
+  "tabs.pricing": "Тарифы", "tabs.admin": "Админ",
+  "plan.basic": "Базовый",
+  "plan.professional": "Профессиональный",
+  "plan.premium": "Премиум",
+  "plan.basic.tagline": "Выработайте привычку оценивать себя до сделки.",
+  "plan.professional.tagline": "Понимайте свои закономерности со временем.",
+  "plan.premium.tagline": "Полная поддержка вашей дисциплины.",
+  "plan.professional.inherits": "Всё из Базового тарифа, плюс:",
+  "plan.premium.inherits": "Всё из Профессионального тарифа, плюс:",
+};
+
+const catalogs: Record<Locale, Messages> = { "pt-BR": ptBR, en, es, ar, ru };
+export const SUPPORTED_LOCALES: Locale[] = ["pt-BR", "en", "es", "ar", "ru"];
 
 interface I18nValue {
   locale: Locale;
@@ -202,6 +343,8 @@ const I18nContext = createContext<I18nValue | null>(null);
 
 export function browserLocale(): Locale {
   const browser = navigator.languages?.[0] ?? navigator.language ?? "pt-BR";
+  if (browser.toLowerCase().startsWith("ar")) return "ar";
+  if (browser.toLowerCase().startsWith("ru")) return "ru";
   if (browser.toLowerCase().startsWith("es")) return "es";
   if (browser.toLowerCase().startsWith("en")) return "en";
   return "pt-BR";
@@ -218,17 +361,22 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
     const description = document.querySelector('meta[name="description"]');
     const title = {
       "pt-BR": "TradeMind — Clareza antes de cada trade",
       en: "TradeMind — Clarity before every trade",
       es: "TradeMind — Claridad antes de cada operación",
+      ar: "TradeMind — وضوح قبل كل صفقة",
+      ru: "TradeMind — ясность перед каждой сделкой",
     }[locale];
     document.title = title;
     description?.setAttribute("content", {
       "pt-BR": "TradeMind — avalia a tua prontidão antes de operar.",
       en: "TradeMind — assess your readiness before trading.",
       es: "TradeMind — evalúa tu preparación antes de operar.",
+      ar: "TradeMind — قيّم جاهزيتك قبل التداول.",
+      ru: "TradeMind — оценивайте готовность перед сделкой.",
     }[locale]);
     try { localStorage.setItem("trademind.locale", locale); } catch { /* Session-only locale. */ }
   }, [locale]);
@@ -263,6 +411,8 @@ export function LanguageSelect() {
         <option value="pt-BR">Português</option>
         <option value="en">English</option>
         <option value="es">Español</option>
+        <option value="ar">العربية</option>
+        <option value="ru">Русский</option>
       </select>
     </label>
   );
