@@ -26,6 +26,8 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval>>();
   const chosen = PLANS.find((p) => p.id === plan)!;
+  // Multicaixa Express só abre quando a AppyPay estiver contratada: VITE_MULTICAIXA_READY=1.
+  const multicaixaReady = (import.meta.env as Record<string, string | undefined>).VITE_MULTICAIXA_READY === "1";
   const cardReady = !!PADDLE.token && !!PADDLE.prices[plan];
 
   const load = async () => {
@@ -117,9 +119,18 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
       </div>
 
       <h3>Em Angola · Multicaixa Express</h3>
-      <p className="small">Pagas {quote ? `${new Intl.NumberFormat("pt-PT").format(quote)} Kz` : "em kwanzas"} por 30 dias do plano {chosen.name}. Recebes o pedido na app Multicaixa Express e aprovas com o teu PIN. Não há renovação automática.</p>
-      <label className="field"><span>O teu número do Multicaixa Express</span><input type="tel" inputMode="tel" autoComplete="tel" placeholder="9XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
-      <button type="button" className="primary-button" disabled={busy || !phone} onClick={multicaixa}>{busy ? "A aguardar a aprovação…" : "Pagar com Multicaixa Express"}</button>
+      {multicaixaReady ? (
+        <>
+          <p className="small">Pagas {quote ? `${new Intl.NumberFormat("pt-PT").format(quote)} Kz` : "em kwanzas"} por 30 dias do plano {chosen.name}. Recebes o pedido na app Multicaixa Express e aprovas com o teu PIN. Não há renovação automática.</p>
+          <label className="field"><span>O teu número do Multicaixa Express</span><input type="tel" inputMode="tel" autoComplete="tel" placeholder="9XX XXX XXX" value={phone} onChange={(e) => setPhone(e.target.value)} /></label>
+          <button type="button" className="primary-button" disabled={busy || !phone} onClick={multicaixa}>{busy ? "A aguardar a aprovação…" : "Pagar com Multicaixa Express"}</button>
+        </>
+      ) : (
+        <>
+          <p className="small">Estamos a preparar o pagamento por Multicaixa Express. Em breve poderás pagar em kwanzas pela app Multicaixa Express. Enquanto isso, podes pagar em cripto aqui em cima.</p>
+          <button type="button" className="primary-button" disabled>Multicaixa Express: em breve</button>
+        </>
+      )}
 
       <h3>Fora de Angola · cartão</h3>
       <p className="small">{chosen.priceUsd} $ por mês, subscrição que podes cancelar quando quiseres. O pagamento e os impostos são tratados pelo Paddle.</p>
