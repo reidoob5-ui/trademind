@@ -30,12 +30,14 @@ import Plan from "./screens/Plan";
 import Talk from "./screens/Talk";
 import { talkContext } from "../shared/talk";
 import "./app.css";
+import { LanguageSelect, useI18n } from "./i18n";
 
-const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", account: "Conta & dados", pricing: "Planos", admin: "Admin" } as const;
+const TABS = { today: "today", night: "night", diary: "diary", progress: "progress", talk: "talk", import: "import", plan: "plan", account: "account", pricing: "pricing", admin: "admin" } as const;
 /** Separador → funcionalidade que o plano tem de incluir. */
 const NEEDS: Partial<Record<keyof typeof TABS, Feature>> = { night: "night", diary: "diary", progress: "progress", talk: "talk", import: "import", plan: "plan" };
 
 export default function App({ userId, email, createdAt, onSignOut }: { userId?: string; email?: string; createdAt?: string; onSignOut: () => Promise<void> }) {
+  const { t } = useI18n();
   const key = storageKey(userId);
   const { access, admin, refresh } = useAccess(userId, createdAt);
   const has = (f: Feature) => !access || can(access, f);
@@ -147,7 +149,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   const bankHealth = health(real, data.bank);
   const days = streak(data.days);
 
-  if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
+  if (!synced) return <main className="shell"><nav className="topbar"><Brand /><LanguageSelect /></nav><section className="panel">{t("common.loading")}</section></main>;
 
   const saveProfile = (profile: Data["profile"]) => {
     if (data.profile?.windows?.length && data.planCreatedDate && data.planCreatedDate !== dateKey(new Date())) {
@@ -196,6 +198,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
       <nav className="topbar">
         <Brand />
         <div className="top-status">
+          <LanguageSelect />
           {days > 0 && <span>{days} {days === 1 ? "DIA" : "DIAS"} NO PLANO</span>}
           <button type="button" className="nav-button" onClick={onSignOut}>Sair</button>
         </div>
@@ -204,7 +207,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
         <div className="tabs">
           {Object.entries(TABS).filter(([k]) => (k !== "admin" || admin) && (!noPlan || k === "pricing" || k === "account")).map(([k, label]) => {
             const need = NEEDS[k as keyof typeof TABS];
-            return <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{label}{need && !has(need) && <small className="tab-need"> · {({ basic: "Básico", professional: "Pro", premium: "Premium" } as const)[FEATURE_PLAN[need]]}</small>}</button>;
+            return <button type="button" key={k} aria-current={tab === k} onClick={() => { setTab(k as keyof typeof TABS); setEditing(false); }}>{t(`tabs.${label}`)}{need && !has(need) && <small className="tab-need"> · {({ basic: "Básico", professional: "Pro", premium: "Premium" } as const)[FEATURE_PLAN[need]]}</small>}</button>;
           })}
         </div>
       )}

@@ -8,9 +8,11 @@ import Legal, { legalFromHash, type LegalPage } from "./screens/Legal";
 import Brand from "./Brand";
 import Pricing from "./Pricing";
 import { PLANS, type PlanId } from "../shared/plans";
+import { LanguageSelect, useI18n } from "./i18n";
 
 /** Ordem das páginas: inicial com planos → criar conta ou entrar → app. */
 export default function Root() {
+  const { t } = useI18n();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!supabase);
   const [page, setPage] = useState<AuthMode | null>(arrivedWithLinkError ? "login" : null);
@@ -42,13 +44,13 @@ export default function Root() {
   }, []);
 
   if (legal) return <Legal page={legal} onBack={() => { if (window.location.hash) history.replaceState(null, "", window.location.pathname + window.location.search); setLegal(null); }} />;
-  if (!ready) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A preparar a tua conta...</section></main>;
+  if (!ready) return <main className="shell"><nav className="topbar"><Brand /><LanguageSelect /></nav><section className="panel">{t("common.loading")}</section></main>;
   if (session && recovery) return <NewPassword onDone={() => setRecovery(false)} />;
   // Contas antigas ou criadas sem plano: escolher antes de entrar.
   if (session && !PLANS.some((p) => p.id === session.user.user_metadata?.plan)) {
     return (
       <main className="shell">
-        <nav className="topbar"><Brand /><button type="button" className="nav-button" onClick={() => supabase?.auth.signOut({ scope: "local" })}>Sair</button></nav>
+        <nav className="topbar"><Brand /><div className="top-status"><LanguageSelect /><button type="button" className="nav-button" onClick={() => supabase?.auth.signOut({ scope: "local" })}>{t("common.signOut")}</button></div></nav>
         {planError && <p className="error" role="alert">{planError}</p>}
         <Pricing onChoose={async (id) => {
           const { error } = await supabase!.auth.updateUser({ data: { plan: id } });
