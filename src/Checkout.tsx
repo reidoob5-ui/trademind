@@ -127,7 +127,7 @@ export default function Checkout({ userId, email, onPaid }: { userId: string; em
         </>
       ) : (
         <>
-          <p className="small">Estamos a preparar o pagamento por Multicaixa Express. Em breve poderás pagar em kwanzas pela app Multicaixa Express. Enquanto isso, podes pagar em cripto aqui em cima.</p>
+          <p className="small">Estamos a preparar o pagamento por Multicaixa Express. Em breve poderás pagar em kwanzas pela app Multicaixa Express. Enquanto isso, podes pagar em cripto nesta página.</p>
           <button type="button" className="primary-button" disabled>Multicaixa Express: em breve</button>
         </>
       )}
