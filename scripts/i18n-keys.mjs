@@ -2,8 +2,8 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 const keys = new Set();
-const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (!p.includes("i18n")) walk(p); } else if (/\.tsx?$/.test(f)) { const s = readFileSync(p, "utf8"); for (const m of s.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`)); for (const m of s.matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) void m; } } };
-walk("src");
+const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (!p.includes("i18n")) walk(p); } else if (/\.tsx?$/.test(f) && f !== "t.ts") { const s = readFileSync(p, "utf8"); for (const m of s.matchAll(/\b(?:t|tx)\(\s*"((?:[^"\\]|\\.)*)"/g)) keys.add(JSON.parse(`"${m[1]}"`)); } } };
+walk("src"); walk("shared");
 const plans = readFileSync("shared/plans.ts", "utf8");
 for (const m of plans.matchAll(/(?:name|tagline|inherits|text): "((?:[^"\\]|\\.)*)"/g)) keys.add(m[1]);
 for (const k of ["Pro", "Hoje", "Noite 1001", "Diário", "Evolução", "Conversar", "Importar", "Meu plano", "Conta & dados", "Planos", "Admin", "Básico", "Premium"]) keys.add(k);

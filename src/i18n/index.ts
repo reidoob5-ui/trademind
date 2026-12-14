@@ -3,6 +3,8 @@
  * por isso `t("Entrar")` devolve "Entrar" em PT e a tradução nas outras. Se faltar a
  * tradução, aparece o português (nunca uma chave vazia).
  */
+import { setDict } from "../../shared/t";
+
 export const LANGS = [
   { id: "pt", name: "Português", locale: "pt-PT", dir: "ltr" },
   { id: "en", name: "English", locale: "en-GB", dir: "ltr" },
@@ -14,7 +16,6 @@ export const LANGS = [
 export type LangId = (typeof LANGS)[number]["id"];
 
 const KEY = "tm_lang";
-let dict: Record<string, string> = {};
 let current: LangId = "pt";
 
 const isLang = (v: unknown): v is LangId => LANGS.some((l) => l.id === v);
@@ -40,7 +41,7 @@ const loaders: Record<Exclude<LangId, "pt">, () => Promise<{ default: Record<str
 /** Carrega o dicionário e ajusta <html lang dir>. Chamar uma vez antes de desenhar a app. */
 export async function initLang(): Promise<LangId> {
   current = detectLang();
-  dict = current === "pt" ? {} : (await loaders[current]().catch(() => ({ default: {} }))).default;
+  setDict(current === "pt" ? {} : (await loaders[current]().catch(() => ({ default: {} }))).default);
   const meta = LANGS.find((l) => l.id === current)!;
   document.documentElement.lang = current;
   document.documentElement.dir = meta.dir;
@@ -56,8 +57,4 @@ export function setLang(id: LangId) {
   window.location.reload();
 }
 
-/** Traduz um texto em português. `{nome}` é substituído pelos valores de `vars`. */
-export function t(pt: string, vars?: Record<string, string | number>): string {
-  const text = dict[pt] ?? pt;
-  return vars ? text.replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? String(vars[k]) : `{${k}}`)) : text;
-}
+export { t } from "../../shared/t";
