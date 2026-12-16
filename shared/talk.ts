@@ -3,11 +3,12 @@ import type { BankEvent } from "./bank.js";
 import { METHODS } from "./management.js";
 import { modeOf } from "./modes.js";
 import { behaviorPatterns } from "./patterns.js";
+import { tx } from "./t.js";
 import type { Profile } from "./types.js";
 
-export const TALK_SUPPORT = "Mano, para tudo. Não carregues isso sozinho: liga agora a alguém de confiança. Se sentes que podes fazer mal a ti próprio, vai a um hospital ou pede a alguém que fique contigo.";
+export const TALK_SUPPORT = tx("Mano, para tudo. Não carregues isso sozinho: liga agora a alguém de confiança. Se sentes que podes fazer mal a ti próprio, vai a um hospital ou pede a alguém que fique contigo.");
 
-export const TALK_STARTERS = ["Estou com vontade de recuperar uma perda", "Como me preparo para a sessão de hoje?", "Fiquei eufórico depois de ganhar", "Não consigo parar de pensar no mercado"];
+export const TALK_STARTERS = [tx("Estou com vontade de recuperar uma perda"), tx("Como me preparo para a sessão de hoje?"), tx("Fiquei eufórico depois de ganhar"), tx("Não consigo parar de pensar no mercado")];
 
 /** Resumo curto do trader para a conversa livre. Sem saldo nem valores em dinheiro: só plano, hábitos e estado. */
 export function talkContext(profile: Profile | null, days: Parameters<typeof health>[0] & Parameters<typeof behaviorPatterns>[0], bank: BankEvent[]): string {

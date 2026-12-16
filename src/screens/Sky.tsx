@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { locale, t } from "../i18n";
 import { NIGHTS, type Light, type Summary } from "../../shared/night";
 import "../night.css";
 
@@ -10,8 +11,14 @@ const jitter = (i: number, k: number) => {
 };
 const STARS = Array.from({ length: NIGHTS }, (_, i) => ({ x: (i % COLS) * 10 + 5 + jitter(i, 12.9898), y: Math.floor(i / COLS) * 10 + 5 + jitter(i, 78.233) }));
 
-export const money = (n: number, currency: string) => new Intl.NumberFormat("pt-PT", { style: "currency", currency }).format(n);
+export const money = (n: number, currency: string) => new Intl.NumberFormat(locale(), { style: "currency", currency }).format(n);
 export const pct = (n: number) => `${String(Math.round(n * 10) / 10).replace(".", ",")}%`;
+/** Traduz `chave` e põe a negrito o que vem entre <b>…</b> (os placeholders `{x}` entram como texto). */
+export const rich = (key: string, vars?: Record<string, string | number>): ReactNode =>
+  t(key, vars)
+    .split(/(<b>.*?<\/b>)/)
+    .map((part, i) => (part.startsWith("<b>") && part.endsWith("</b>") ? <b key={i}>{part.slice(3, -4)}</b> : <Fragment key={i}>{part}</Fragment>));
+
 /** Parte das mil. Nunca arredonda um caso raro para 0% nem um quase certo para 100%. */
 export const share = (count: number, total: number) => {
   const v = total ? (count / total) * 100 : 0;
@@ -52,12 +59,12 @@ export function Sky({ lights, faded, own, label }: { lights: { light: Light }[];
           return <circle key={i} cx={star.x} cy={star.y} r={kind === "broke" ? 2.8 : 2.4} className={`star ${kind}${sparkle ? " sparkle" : ""}${faded?.[i] ? " gone" : ""}`} style={sparkle ? { animationDelay: `${-(i % 7) * 0.63}s` } : undefined} />;
         })}
         <circle cx="150" cy="265" r="6" className={`star own ${own}`} />
-        <text x="163" y="269" className="own-label">a 1001.ª é a tua</text>
+        <text x="163" y="269" className="own-label">{t("a 1001.ª é a tua")}</text>
       </svg>
       <p className="sky-legend">
-        <span><i />acaba a ganhar</span>
-        <span><i className="down" />acaba a perder</span>
-        <span><i className="broke" />banca quebrada</span>
+        <span><i />{t("acaba a ganhar")}</span>
+        <span><i className="down" />{t("acaba a perder")}</span>
+        <span><i className="broke" />{t("banca quebrada")}</span>
       </p>
     </div>
   );
@@ -66,10 +73,10 @@ export function Sky({ lights, faded, own, label }: { lights: { light: Light }[];
 export function Counts({ summary: s, currency }: { summary: Summary | null; currency: string }) {
   return (
     <div className="stats">
-      <div><span>Acabam a ganhar</span><b className="pos">{s ? share(s.up, s.total) : "…"}</b><small className="stat-count">{s ? `${s.up} de ${s.total} cenários` : "a simular…"}</small></div>
-      <div><span>Acabam a perder</span><b className="neg">{s ? share(s.down, s.total) : "…"}</b><small className="stat-count">{s ? `${s.down} de ${s.total} cenários` : "a simular…"}</small></div>
-      <div><span>Banca quebrada</span><b>{s ? share(s.broke, s.total) : "…"}</b><small className="stat-count">{s ? `${s.broke} de ${s.total} cenários` : "a simular…"}</small></div>
-      <div><span>Banca típica no fim</span><b>{s ? money(s.median, currency) : "…"}</b><small className="stat-count">{s ? `mediana de ${s.total} cenários` : "a simular…"}</small></div>
+      <div><span>{t("Acabam a ganhar")}</span><b className="pos">{s ? share(s.up, s.total) : "…"}</b><small className="stat-count">{s ? t("{n} de {total} cenários", { n: s.up, total: s.total }) : t("a simular…")}</small></div>
+      <div><span>{t("Acabam a perder")}</span><b className="neg">{s ? share(s.down, s.total) : "…"}</b><small className="stat-count">{s ? t("{n} de {total} cenários", { n: s.down, total: s.total }) : t("a simular…")}</small></div>
+      <div><span>{t("Banca quebrada")}</span><b>{s ? share(s.broke, s.total) : "…"}</b><small className="stat-count">{s ? t("{n} de {total} cenários", { n: s.broke, total: s.total }) : t("a simular…")}</small></div>
+      <div><span>{t("Banca típica no fim")}</span><b>{s ? money(s.median, currency) : "…"}</b><small className="stat-count">{s ? t("mediana de {total} cenários", { total: s.total }) : t("a simular…")}</small></div>
     </div>
   );
 }

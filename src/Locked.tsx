@@ -1,5 +1,6 @@
 import { PLANS, type PlanId } from "../shared/plans";
 import type { Access } from "../shared/access";
+import { t } from "./i18n";
 
 const name = (id: PlanId) => PLANS.find((p) => p.id === id)?.name ?? id;
 
@@ -7,15 +8,15 @@ const name = (id: PlanId) => PLANS.find((p) => p.id === id)?.name ?? id;
 export default function Locked({ need, access, onPlans }: { need: PlanId; access: Access; onPlans: () => void }) {
   return (
     <section className="panel">
-      <div className="section-kicker">{access.state === "expired" ? "SEM PLANO ATIVO" : "FORA DO TEU PLANO"}</div>
-      <h2>{access.state === "expired" ? "Escolhe um plano para continuar" : `Isto está no plano ${name(need)}`}</h2>
+      <div className="section-kicker">{access.state === "expired" ? t("SEM PLANO ATIVO") : t("FORA DO TEU PLANO")}</div>
+      <h2>{access.state === "expired" ? t("Escolhe um plano para continuar") : t("Isto está no plano {plan}", { plan: name(need) })}</h2>
       <p className="lead">
         {access.state === "expired"
-          ? "O teu plano acabou ou ainda não tens um. O teu plano de trading e o teu diário continuam guardados; ativa um plano para voltares a usar a app."
-          : `O teu plano atual é o ${access.tier ? name(access.tier) : "—"}. Passa para o ${name(need)} para usar esta parte.`}
+          ? t("O teu plano acabou ou ainda não tens um. O teu plano de trading e o teu diário continuam guardados; ativa um plano para voltares a usar a app.")
+          : t("O teu plano atual é o {current}. Passa para o {plan} para usar esta parte.", { current: access.tier ? name(access.tier) : "—", plan: name(need) })}
       </p>
-      <button type="button" className="primary-button" onClick={onPlans}>Ver planos</button>
-      <p className="fineprint">Os alertas de segurança e o botão SOS ficam sempre abertos, em qualquer plano.</p>
+      <button type="button" className="primary-button" onClick={onPlans}>{t("Ver planos")}</button>
+      <p className="fineprint">{t("Os alertas de segurança e o botão SOS ficam sempre abertos, em qualquer plano.")}</p>
     </section>
   );
 }

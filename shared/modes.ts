@@ -1,4 +1,5 @@
 import type { Profile, TradeMode } from "./types.js";
+import { tx } from "./t.js";
 
 /**
  * Parâmetros por modo. São hipóteses de produto, não critérios validados (guardrail 8):
@@ -19,22 +20,22 @@ export interface ModeConfig {
 
 export const MODES: Record<TradeMode, ModeConfig> = {
   binary: {
-    label: "Opções binárias",
+    label: tx("Opções binárias"),
     maxRiskPct: 10,
     pace: { count: 6, minutes: 10 },
     overtrade: 20,
-    payoutLabel: "Retorno por win (%)",
-    payoutHelp: "Quando ganhas, quanto recebes sobre o valor arriscado, em %.",
-    riskLabel: "Valor da entrada",
+    payoutLabel: tx("Retorno por win (%)"),
+    payoutHelp: tx("Quando ganhas, quanto recebes sobre o valor arriscado, em %."),
+    riskLabel: tx("Valor da entrada"),
   },
   forex: {
-    label: "Forex",
+    label: tx("Forex"),
     maxRiskPct: 5,
     pace: { count: 3, minutes: 60 },
     overtrade: 4,
-    payoutLabel: "Alvo médio (% do risco)",
-    payoutHelp: "Quanto ganhas quando o alvo é atingido, em % do que arriscas (200 = risco:retorno 1:2).",
-    riskLabel: "Risco por operação",
+    payoutLabel: tx("Alvo médio (% do risco)"),
+    payoutHelp: tx("Quanto ganhas quando o alvo é atingido, em % do que arriscas (200 = risco:retorno 1:2)."),
+    riskLabel: tx("Risco por operação"),
   },
 };
 

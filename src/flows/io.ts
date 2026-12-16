@@ -1,8 +1,13 @@
+import { t } from "../i18n";
+
 export interface Option {
   label: string;
   value: string;
   words?: RegExp;
 }
+/** Traduz os rótulos de opções declaradas em constantes (marcados com tx) na altura de as mostrar. */
+export const tr = (options: Option[]): Option[] => options.map((o) => ({ ...o, label: t(o.label) }));
+
 export interface Io {
   say: (text: string) => void;
   ask: (text: string, options?: Option[]) => Promise<{ text: string; value?: string }>;
@@ -13,14 +18,14 @@ const clean = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\
 
 /** Liga o que o trader disse a uma das opções (toque ou voz). */
 export function match(text: string, options: Option[]): Option | undefined {
-  const t = clean(text);
-  return options.find((o) => clean(o.label) === t) ?? options.find((o) => o.words?.test(t)) ?? options.find((o) => t.includes(clean(o.label)));
+  const c = clean(text);
+  return options.find((o) => clean(o.label) === c) ?? options.find((o) => o.words?.test(c)) ?? options.find((o) => c.includes(clean(o.label)));
 }
 
 /** Reconhece várias opções numa frase falada, sem obrigar o trader a responder uma de cada vez. */
 export function matchMany(text: string, options: Option[]): Option[] {
-  const t = clean(text);
-  const matches = options.filter((o) => t.includes(clean(o.label)) || !!o.words?.test(t));
+  const c = clean(text);
+  const matches = options.filter((o) => c.includes(clean(o.label)) || !!o.words?.test(c));
   const explicitNone = matches.find((o) => o.value === "none");
   return explicitNone ? [explicitNone] : matches;
 }
@@ -31,7 +36,7 @@ export async function choose<T extends string>(io: Io, question: string, options
     const answer = await io.ask(q, options);
     const found = answer.value ?? match(answer.text, options)?.value;
     if (found !== undefined) return found as T;
-    q = "Não apanhei bem. Diz ou toca na opção que está mais perto.";
+    q = t("Não apanhei bem. Diz ou toca na opção que está mais perto.");
   }
 }
 
@@ -50,6 +55,6 @@ export async function number(io: Io, question: string, min: number, max: number,
     const answer = await io.ask(q, options);
     const n = answer.value !== undefined ? Number(answer.value) : parseNumber(answer.text);
     if (n !== null && n >= min && n <= max) return n;
-    q = `Diz-me um número entre ${min} e ${max}.`;
+    q = t("Diz-me um número entre {min} e {max}.", { min, max });
   }
 }

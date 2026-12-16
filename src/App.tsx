@@ -1,4 +1,5 @@
 import { t } from "./i18n";
+import { tx } from "../shared/t";
 import { useEffect, useState, type ReactNode } from "react";
 import { Brain } from "lucide-react";
 import { CAUTION_REASONS, REASONS_DOWN, REASONS_UP, expectedBank, health, mentor, recentReloads, type BankReason } from "../shared/bank";
@@ -32,7 +33,7 @@ import Talk from "./screens/Talk";
 import { talkContext } from "../shared/talk";
 import "./app.css";
 
-const TABS = { today: "Hoje", night: "Noite 1001", diary: "Diário", progress: "Evolução", talk: "Conversar", import: "Importar", plan: "Meu plano", account: "Conta & dados", pricing: "Planos", admin: "Admin" } as const;
+const TABS = { today: tx("Hoje"), night: tx("Noite 1001"), diary: tx("Diário"), progress: tx("Evolução"), talk: tx("Conversar"), import: tx("Importar"), plan: tx("Meu plano"), account: tx("Conta & dados"), pricing: tx("Planos"), admin: tx("Admin") } as const;
 /** Separador → funcionalidade que o plano tem de incluir. */
 const NEEDS: Partial<Record<keyof typeof TABS, Feature>> = { night: "night", diary: "diary", progress: "progress", talk: "talk", import: "import", plan: "plan" };
 
@@ -115,7 +116,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
       } catch {
         /* sem armazenamento: avisa na mesma */
       }
-      const text = `Chegou o teu horário das ${label(w)}. Faz o check-in antes de operar.`;
+      const text = t("Chegou o teu horário das {time}. Faz o check-in antes de operar.", { time: label(w) });
       setAlert(text);
       if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification("TradeMind", { body: text });
     };
@@ -128,8 +129,8 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   function openSession(balance: number, payout: number, reason?: BankReason): string {
     if (!data.profile || !fresh) return "";
     if (!scheduleAllowsTrading(data.profile.windows, new Date())) return data.profile.windows?.length
-      ? "Fora do horário definido. A sessão só pode abrir dentro das janelas do teu plano."
-      : "Define pelo menos um horário em «Meu plano» antes de abrir uma sessão.";
+      ? t("Fora do horário definido. A sessão só pode abrir dentro das janelas do teu plano.")
+      : t("Define pelo menos um horário em «Meu plano» antes de abrir uma sessão.");
     const rules = normalize({ ...data.profile, startingBalance: balance, payoutPct: payout });
     const errors = profileErrors(rules);
     if (errors.length) return errors[0];
@@ -148,13 +149,13 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   const bankHealth = health(real, data.bank);
   const days = streak(data.days);
 
-  if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">A carregar os teus dados...</section></main>;
+  if (!synced) return <main className="shell"><nav className="topbar"><Brand /></nav><section className="panel">{t("A carregar os teus dados...")}</section></main>;
 
   const saveProfile = (profile: Data["profile"]) => {
     if (data.profile?.windows?.length && data.planCreatedDate && data.planCreatedDate !== dateKey(new Date())) {
       setEditing(false);
       setTab("plan");
-      setAlert("O primeiro dia terminou antes de guardares as alterações. O plano permanece bloqueado.");
+      setAlert(t("O primeiro dia terminou antes de guardares as alterações. O plano permanece bloqueado."));
       return;
     }
     setData((c) => ({ ...c, profile, profileAt: Date.now(), planCreatedDate: profile?.windows?.length ? c.planCreatedDate ?? dateKey() : null, cloud: !!userId }));
@@ -175,14 +176,14 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
   const setupChat = (
     <Chat
       key="setup"
-      title="VAMOS MONTAR O TEU PLANO"
+      title={t("VAMOS MONTAR O TEU PLANO")}
       run={async (io) => {
         const consent = await choose(io, userId
-          ? "Antes de começar: aceitas que eu guarde o teu plano, check-ins e diário neste aparelho e na tua conta (até 90 dias)? Para conversares livremente, as mensagens passam por um serviço de IA externo (Groq). O mesmo vale para os prints do histórico que decidires importar: a imagem é lida pela IA e não fica guardada. Se usares o microfone, é o teu navegador que passa a voz a texto."
-          : "Antes de começar: aceitas que eu guarde o teu plano e diário neste aparelho (até 90 dias)?",
-          [{ label: "Aceito tudo", value: "all", words: /tudo|aceito|sim/ }, ...(userId ? [{ label: "Aceito, sem IA", value: "noai", words: /sem ia/ }] : []), { label: "Não aceito", value: "no", words: /nao/ }]);
+          ? t("Antes de começar: aceitas que eu guarde o teu plano, check-ins e diário neste aparelho e na tua conta (até 90 dias)? Para conversares livremente, as mensagens passam por um serviço de IA externo (Groq). O mesmo vale para os prints do histórico que decidires importar: a imagem é lida pela IA e não fica guardada. Se usares o microfone, é o teu navegador que passa a voz a texto.")
+          : t("Antes de começar: aceitas que eu guarde o teu plano e diário neste aparelho (até 90 dias)?"),
+          [{ label: t("Aceito tudo"), value: "all", words: /tudo|aceito|sim/ }, ...(userId ? [{ label: t("Aceito, sem IA"), value: "noai", words: /sem ia/ }] : []), { label: t("Não aceito"), value: "no", words: /nao/ }]);
         if (consent === "no") {
-          await choose(io, "Sem guardar o plano não te consigo acompanhar. Quando quiseres, toca em aceitar.", [{ label: "Aceito, sem IA", value: "noai", words: /aceito|sim/ }]);
+          await choose(io, t("Sem guardar o plano não te consigo acompanhar. Quando quiseres, toca em aceitar."), [{ label: t("Aceito, sem IA"), value: "noai", words: /aceito|sim/ }]);
         }
         const ai = !!userId && consent === "all";
         setData((c) => ({ ...c, ai }));
@@ -197,8 +198,8 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
       <nav className="topbar">
         <Brand />
         <div className="top-status">
-          {days > 0 && <span>{days} {days === 1 ? "DIA" : "DIAS"} NO PLANO</span>}
-          <button type="button" className="nav-button" onClick={onSignOut}>Sair</button>
+          {days > 0 && <span>{days === 1 ? t("1 DIA NO PLANO") : t("{n} DIAS NO PLANO", { n: days })}</span>}
+          <button type="button" className="nav-button" onClick={onSignOut}>{t("Sair")}</button>
         </div>
       </nav>
       {(data.profile || noPlan) && (
@@ -254,7 +255,7 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
           const incoming = Array.isArray(imported) ? imported : [imported];
           const dates = new Set(incoming.map((day) => day.date));
           const collisions = data.days.some((day) => day.imported && dates.has(day.date));
-          if (collisions && !window.confirm("Já há histórico importado nestas datas. Substituir esses registos?")) return;
+          if (collisions && !window.confirm(t("Já há histórico importado nestas datas. Substituir esses registos?"))) return;
           setData((current) => {
             const days = current.days.filter((day) => !day.imported || !dates.has(day.date));
             const additions = incoming.map((day) => ({ ...day, n: 100 + days.filter((old) => old.imported && old.date === day.date).length }));
@@ -270,17 +271,17 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
         <Locked need="basic" access={access!} onPlans={() => setTab("pricing")} />
       ) : current && (sessionOpen || !startNext || !canStart) ? (
         <>
-          {sessionOpen && outside && <p className="notice risk">{windows?.length ? `Saíste do teu horário de trader (${windows.map(label).join(" e ")}).` : "Não há um horário definido no teu plano."} As entradas estão bloqueadas até estares numa janela válida.</p>}
+          {sessionOpen && outside && <p className="notice risk">{windows?.length ? t("Saíste do teu horário de trader ({horarios}).", { horarios: windows.map(label).join(` ${t("e")} `) }) : t("Não há um horário definido no teu plano.")} {t("As entradas estão bloqueadas até estares numa janela válida.")}</p>}
           <SessionScreen key={dayId(current)} onDiary={() => setTab("diary")} history={data.days.filter((d) => dayId(d) !== dayId(current))} today={today} duplo={has("duplo")} day={current} ai={useAI} letter={data.letter} onChange={updateDay} rate={rateFor(data.days.filter((d) => dayId(d) !== dayId(current)), modeOf(current.session.rules), current.session.rules.payoutPct)} supportName={data.trustedContact?.name} onRequestSupport={data.trustedContact ? () => shareSupportMessage(data.trustedContact!.name) : undefined} dailyCommitment={data.dailyCommitment?.date === current.date ? data.dailyCommitment.rule : undefined} windows={windows ?? []} />
           {!sessionOpen && outside && (windows?.length ? <OutsideHours windows={windows} /> : <MissingSchedule />)}
           {!sessionOpen && canStart && <NextSession done={todays.length} limit={limit} next={windows?.length ? windowNow(windows, new Date()) : null} outside={outside} onStart={() => {
             if (!scheduleAllowsTrading(windows, new Date())) {
-              setAlert(windows?.length ? "Fora do horário definido. O check-in só abre dentro das janelas do teu plano." : "Define pelo menos um horário em «Meu plano» antes de fazer o check-in.");
+              setAlert(windows?.length ? t("Fora do horário definido. O check-in só abre dentro das janelas do teu plano.") : t("Define pelo menos um horário em «Meu plano» antes de fazer o check-in."));
               return;
             }
             setStartNext(true);
           }} />}
-          {!sessionOpen && !canStart && <p className="notice">{dayStopped ? "Hoje já chega. O novo dia começa à meia-noite (00:00)." : `Fizeste as ${limit} ${limit === 1 ? "sessão" : "sessões"} que combinaste para hoje. Amanhã voltamos.`}</p>}
+          {!sessionOpen && !canStart && <p className="notice">{dayStopped ? t("Hoje já chega. O novo dia começa à meia-noite (00:00).") : limit === 1 ? t("Fizeste a sessão que combinaste para hoje. Amanhã voltamos.") : t("Fizeste as {limit} sessões que combinaste para hoje. Amanhã voltamos.", { limit })}</p>}
         </>
       ) : blocked ? (
         windows?.length ? <OutsideHours windows={windows} /> : <MissingSchedule />
@@ -289,12 +290,12 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
       ) : (
         <Chat
           key={`check-${dateKey()}-${todays.length}`}
-          title="CHECK-IN · SÓ UMA CONVERSA"
+          title={t("CHECK-IN · SÓ UMA CONVERSA")}
           run={(io) => checkInFlow(io, useAI, data.check)}
           onDone={({ result, feeling, note, answers }) => {
             if (!scheduleAllowsTrading(data.profile?.windows, new Date())) {
               setStartNext(false);
-              setAlert(windows?.length ? "O horário terminou antes do check-in ser concluído. Não foi aberta uma sessão." : "Define pelo menos um horário em «Meu plano» antes de fazer o check-in.");
+              setAlert(windows?.length ? t("O horário terminou antes do check-in ser concluído. Não foi aberta uma sessão.") : t("Define pelo menos um horário em «Meu plano» antes de fazer o check-in."));
               return;
             }
             setData((c) => {
@@ -308,15 +309,15 @@ export default function App({ userId, email, createdAt, onSignOut }: { userId?: 
 
       {alert && (
         <p className="notice reminder" role="alert">
-          {alert} <button type="button" className="link-button" onClick={() => { setAlert(""); setTab("today"); setEditing(false); }}>Abrir</button> <button type="button" className="link-button" onClick={() => setAlert("")}>Fechar</button>
+          {alert} <button type="button" className="link-button" onClick={() => { setAlert(""); setTab("today"); setEditing(false); }}>{t("Abrir")}</button> <button type="button" className="link-button" onClick={() => setAlert("")}>{t("Fechar")}</button>
         </p>
       )}
 
-      {offline && <p className="small" role="status">Sem sincronização agora: os dados estão guardados só neste aparelho.</p>}
+      {offline && <p className="small" role="status">{t("Sem sincronização agora: os dados estão guardados só neste aparelho.")}</p>}
 
       <footer>
         <div className="footer-brand"><Brain size={16} /> TRADEMIND</div>
-        <span>Não é broker, não dá sinais e não promete lucro.</span>
+        <span>{t("Não é broker, não dá sinais e não promete lucro.")}</span>
       </footer>
     </main>
   );
@@ -326,10 +327,10 @@ function OutsideHours({ windows }: { windows: NonNullable<Data["profile"]>["wind
   const next = opening(windows, new Date());
   return (
     <section className="panel">
-      <div className="section-kicker">FORA DO TEU HORÁRIO</div>
-      <h2>O teu dia de trader ainda não começou</h2>
-      <p className="lead">Combinaste operar só {windows.map(label).join(" e ")}. Fora desses horários não faço check-in nem abro sessões: é assim que o plano te protege.{next ? ` ${next.tomorrow ? "O próximo horário é amanhã" : "O próximo horário é hoje"}, das ${label(next.window)}.` : ""}</p>
-      <p className="small">Enquanto esperas podes rever o Diário, a Evolução, a Noite 1001 ou conversar. Para mudar os horários, vai a «Meu plano».</p>
+      <div className="section-kicker">{t("FORA DO TEU HORÁRIO")}</div>
+      <h2>{t("O teu dia de trader ainda não começou")}</h2>
+      <p className="lead">{t("Combinaste operar só {horarios}. Fora desses horários não faço check-in nem abro sessões: é assim que o plano te protege.", { horarios: windows.map(label).join(` ${t("e")} `) })}{next ? ` ${next.tomorrow ? t("O próximo horário é amanhã, das {time}.", { time: label(next.window) }) : t("O próximo horário é hoje, das {time}.", { time: label(next.window) })}` : ""}</p>
+      <p className="small">{t("Enquanto esperas podes rever o Diário, a Evolução, a Noite 1001 ou conversar. Para mudar os horários, vai a «Meu plano».")}</p>
     </section>
   );
 }
@@ -337,10 +338,10 @@ function OutsideHours({ windows }: { windows: NonNullable<Data["profile"]>["wind
 function MissingSchedule() {
   return (
     <section className="panel">
-      <div className="section-kicker">NEGOCIAÇÃO BLOQUEADA</div>
-      <h2>Define primeiro o teu horário</h2>
-      <p className="lead">Não há janelas de negociação no teu plano. O TradeMind não permite fazer check-in nem abrir sessões até definires pelo menos um horário.</p>
-      <p className="small">Vai a «Meu plano» para concluir a configuração. Quando definires o primeiro horário, começa o teu primeiro dia de plano.</p>
+      <div className="section-kicker">{t("NEGOCIAÇÃO BLOQUEADA")}</div>
+      <h2>{t("Define primeiro o teu horário")}</h2>
+      <p className="lead">{t("Não há janelas de negociação no teu plano. O TradeMind não permite fazer check-in nem abrir sessões até definires pelo menos um horário.")}</p>
+      <p className="small">{t("Vai a «Meu plano» para concluir a configuração. Quando definires o primeiro horário, começa o teu primeiro dia de plano.")}</p>
     </section>
   );
 }
@@ -348,8 +349,8 @@ function MissingSchedule() {
 function NextSession({ done, limit, next, outside, onStart }: { done: number; limit: number; next: ReturnType<typeof windowNow>; outside: boolean; onStart: () => void }) {
   return (
     <section className="panel">
-      <p className="lead">Sessão {done} de {limit} fechada.{next ? ` ${next.active ? "Estás dentro do horário" : "O próximo horário é"} das ${label(next.window)}.` : ""}</p>
-      <button type="button" className="primary-button" disabled={outside} onClick={onStart}>{outside ? "Fora do teu horário" : "Fazer o check-in da próxima sessão"}</button>
+      <p className="lead">{t("Sessão {done} de {limit} fechada.", { done, limit })}{next ? ` ${next.active ? t("Estás dentro do horário das {time}.", { time: label(next.window) }) : t("O próximo horário é das {time}.", { time: label(next.window) })}` : ""}</p>
+      <button type="button" className="primary-button" disabled={outside} onClick={onStart}>{outside ? t("Fora do teu horário") : t("Fazer o check-in da próxima sessão")}</button>
     </section>
   );
 }
@@ -364,45 +365,45 @@ function Result({ mode, result, note, last, bank, reloads, canRedo, onRedo, curr
   const options = Number(value) < (last?.balance ?? 0) ? REASONS_DOWN : REASONS_UP;
   return (
     <section className={`panel verdict ${result.verdict}`}>
-      <div className="section-kicker">RESULTADO DO CHECK-IN</div>
-      <h2>{result.label}</h2>
-      <p className="lead">{result.message}</p>
-      {note && <p className="small">Reparei: {note} (é só uma observação, não muda o veredicto)</p>}
-      {result.reasons.length > 0 && <ul className="rules">{result.reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      <div className="section-kicker">{t("RESULTADO DO CHECK-IN")}</div>
+      <h2>{t(result.label)}</h2>
+      <p className="lead">{t(result.message)}</p>
+      {note && <p className="small">{t("Reparei: {note} (é só uma observação, não muda o veredicto)", { note })}</p>}
+      {result.reasons.length > 0 && <ul className="rules">{result.reasons.map((r) => <li key={r}>{t(r)}</li>)}</ul>}
       {result.needsSupport && (
-        <p className="notice">Mano, não carregues isso sozinho. Fala hoje com alguém de confiança ou com um profissional de saúde. Se sentes que podes fazer mal a ti próprio, vai já a um hospital ou pede a alguém que fique contigo.</p>
+        <p className="notice">{t("Mano, não carregues isso sozinho. Fala hoje com alguém de confiança ou com um profissional de saúde. Se sentes que podes fazer mal a ti próprio, vai já a um hospital ou pede a alguém que fique contigo.")}</p>
       )}
       {result.verdict === "not_today" ? (
-        <p className="notice">Podes voltar a fazer o check-in daqui a {RECHECK_HOURS.notToday} horas. Vai comer, descansar ou falar com alguém.</p>
+        <p className="notice">{t("Podes voltar a fazer o check-in daqui a {n} horas. Vai comer, descansar ou falar com alguém.", { n: RECHECK_HOURS.notToday })}</p>
       ) : (
         <>
           {bank && bank.level !== "ok" && (
             <div className={`notice bank-${bank.level}`} role="status">
               <p>{bank.message}</p>
-              {bank.level === "broke" && canRedo && <button type="button" className="link-button" onClick={onRedo}>Refazer o plano a conversar</button>}
+              {bank.level === "broke" && canRedo && <button type="button" className="link-button" onClick={onRedo}>{t("Refazer o plano a conversar")}</button>}
             </div>
           )}
-          {last && <p className="small">Pela tua última sessão, a tua banca é de <b>{last.balance} {currency}</b>. Escreve tu o valor de agora; se for diferente, eu pergunto porquê.</p>}
-          <p className="small">Escreve tu a banca e o retorno desta sessão. Assim a app nunca calcula entradas e lucros com um valor que já mudou.</p>
+          {last && <p className="small">{t("Pela tua última sessão, a tua banca é de {amount}. Escreve tu o valor de agora; se for diferente, eu pergunto porquê.", { amount: "\u0000" }).split("\u0000").flatMap((part, i) => (i === 0 ? [part] : [<b key="amount">{last.balance} {currency}</b>, part]))}</p>}
+          <p className="small">{t("Escreve tu a banca e o retorno desta sessão. Assim a app nunca calcula entradas e lucros com um valor que já mudou.")}</p>
           <label className="field">
-            <span>Banca de agora ({currency})</span>
+            <span>{t("Banca de agora ({currency})", { currency })}</span>
             <input type="number" inputMode="decimal" min={0} value={value} onChange={(e) => { setValue(e.target.value); setAsking(false); setReason(null); }} />
           </label>
           <label className="field">
-            <span>{MODES[mode].payoutLabel}</span>
+            <span>{t(MODES[mode].payoutLabel)}</span>
             <input type="number" inputMode="decimal" min={0} value={payout} onChange={(e) => setPayout(e.target.value)} />
           </label>
-          {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>Usar os da última sessão: {last.balance} {currency} e {last.payout}%</button>}
+          {last && <button type="button" className="link-button" onClick={() => { setValue(String(last.balance)); setPayout(String(last.payout)); }}>{t("Usar os da última sessão: {balance} {currency} e {payout}%", { balance: last.balance, currency, payout: last.payout })}</button>}
           {(result.verdict === "caution" || (!!reason && CAUTION_REASONS.includes(reason))) && (
-            <p className="notice" role="status">Hoje vais com travão: a entrada fica a metade e a sessão fecha no 1.º loss{planStop > 1 ? `, em vez dos ${planStop} que definiste no plano` : ""}. Só vale para esta sessão.</p>
+            <p className="notice" role="status">{planStop > 1 ? t("Hoje vais com travão: a entrada fica a metade e a sessão fecha no 1.º loss, em vez dos {n} que definiste no plano. Só vale para esta sessão.", { n: planStop }) : t("Hoje vais com travão: a entrada fica a metade e a sessão fecha no 1.º loss. Só vale para esta sessão.")}</p>
           )}
           {preview(Number(value), Number(payout), result.verdict === "caution" || (!!reason && CAUTION_REASONS.includes(reason)))}
           {error && <p className="error" role="alert">{error}</p>}
           {asking && changed && (
             <div className="companion">
-              <p className="bot">Mano, a banca que tenho guardada é {last?.balance} {currency} e tu escreveste {value}. O que aconteceu?</p>
+              <p className="bot">{t("Mano, a banca que tenho guardada é {saved} {currency} e tu escreveste {value}. O que aconteceu?", { saved: last?.balance ?? "", currency, value })}</p>
               <div className="chips">
-                {options.map((o) => <button type="button" key={o.value} aria-pressed={reason === o.value} onClick={() => setReason(o.value)}>{o.label}</button>)}
+                {options.map((o) => <button type="button" key={o.value} aria-pressed={reason === o.value} onClick={() => setReason(o.value)}>{t(o.label)}</button>)}
               </div>
               {reason && <p className="bot">{mentor(reason, reason === "reload_after_loss" ? reloads + 1 : 0)}</p>}
             </div>
@@ -416,7 +417,7 @@ function Result({ mode, result, note, last, bank, reloads, canRedo, onRedo, curr
               setError(onOpen(Number(value), Number(payout), changed ? reason ?? undefined : undefined));
             }}
           >
-            {asking && reason && CAUTION_REASONS.includes(reason) ? "Assumo o controlo e sigo o plano" : "Abrir a sessão"}
+            {asking && reason && CAUTION_REASONS.includes(reason) ? t("Assumo o controlo e sigo o plano") : t("Abrir a sessão")}
           </button>
         </>
       )}

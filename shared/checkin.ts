@@ -1,3 +1,4 @@
+import { t, tx } from "./t.js";
 import type { Area, CheckInAnswers, CheckInResult, Feeling, ProblemKey, Verdict } from "./types.js";
 
 /** Pesos e limiares são hipóteses de produto, não uma escala clínica validada. */
@@ -5,47 +6,47 @@ export const METHODOLOGY_VERSION = "0.2.0";
 export const THRESHOLDS = { caution: 3, notToday: 6 };
 
 export const PROBLEMS: Record<ProblemKey, string> = {
-  money: "Dinheiro ou dívidas",
-  family: "Família ou relacionamento",
-  health: "Saúde (minha ou de alguém próximo)",
-  work: "Trabalho ou estudos",
-  grief: "Uma perda ou notícia difícil",
-  recent_losses: "Perdas recentes no trading",
+  money: tx("Dinheiro ou dívidas"),
+  family: tx("Família ou relacionamento"),
+  health: tx("Saúde (minha ou de alguém próximo)"),
+  work: tx("Trabalho ou estudos"),
+  grief: tx("Uma perda ou notícia difícil"),
+  recent_losses: tx("Perdas recentes no trading"),
 };
 
 export const FEELINGS: Record<Feeling, string> = {
-  calm: "Calmo",
-  anxious: "Ansioso",
-  angry: "Irritado",
-  euphoric: "Eufórico, confiante demais",
-  sad: "Em baixo",
-  tired: "Cansado",
-  hopeless: "Sem saída",
+  calm: tx("Calmo"),
+  anxious: tx("Ansioso"),
+  angry: tx("Irritado"),
+  euphoric: tx("Eufórico, confiante demais"),
+  sad: tx("Em baixo"),
+  tired: tx("Cansado"),
+  hopeless: tx("Sem saída"),
 };
 
 export const PROBES = {
   noSetup: {
-    question: "Passou uma hora e não apareceu nenhuma entrada do teu setup. O que é mais provável fazeres?",
-    options: { close: "Fecho o gráfico e volto outro dia", wait: "Fico mais um bocado à espera", force: "Entro numa que esteja quase lá" },
+    question: tx("Passou uma hora e não apareceu nenhuma entrada do teu setup. O que é mais provável fazeres?"),
+    options: { close: tx("Fecho o gráfico e volto outro dia"), wait: tx("Fico mais um bocado à espera"), force: tx("Entro numa que esteja quase lá") },
   },
   firstLoss: {
-    question: "A primeira entrada deu loss. Qual é o teu primeiro pensamento?",
-    options: { accept: "Faz parte do plano", annoyed: "Fico chateado, mas sigo o plano", recover: "Tenho de recuperar isso" },
+    question: tx("A primeira entrada deu loss. Qual é o teu primeiro pensamento?"),
+    options: { accept: tx("Faz parte do plano"), annoyed: tx("Fico chateado, mas sigo o plano"), recover: tx("Tenho de recuperar isso") },
   },
   capital: {
-    question: "Se o dinheiro de hoje desaparecer, o que acontece?",
-    options: { spare: "Nada muda nas minhas contas", needed: "Vai fazer-me falta", borrowed: "É emprestado ou era para contas" },
+    question: tx("Se o dinheiro de hoje desaparecer, o que acontece?"),
+    options: { spare: tx("Nada muda nas minhas contas"), needed: tx("Vai fazer-me falta"), borrowed: tx("É emprestado ou era para contas") },
   },
   target: {
-    question: "Quanto precisas de ganhar hoje?",
-    options: { none: "Nada, só quero cumprir o plano", wish: "Gostava de chegar a um valor", must: "Preciso mesmo de um valor certo" },
+    question: tx("Quanto precisas de ganhar hoje?"),
+    options: { none: tx("Nada, só quero cumprir o plano"), wish: tx("Gostava de chegar a um valor"), must: tx("Preciso mesmo de um valor certo") },
   },
 } as const;
 
 const LABELS: Record<Verdict, string> = {
-  ready: "Podes operar",
-  caution: "Opera com travão",
-  not_today: "Hoje não, mano",
+  ready: tx("Podes operar"),
+  caution: tx("Opera com travão"),
+  not_today: tx("Hoje não, mano"),
 };
 
 function has<T extends string>(options: Record<T, unknown>, value: unknown): value is T {
@@ -67,7 +68,7 @@ function validate(a: CheckInAnswers): void {
     a.problems.every(
       (p) => !!p && has(PROBLEMS, p.key) && [0, 1, 2].includes(p.presence) && [0, 1, 2].includes(p.ownership) && ["none", "later", "urgent"].includes(p.money),
     );
-  if (!ok) throw new Error("Responde a todas as perguntas antes de continuar.");
+  if (!ok) throw new Error(t("Responde a todas as perguntas antes de continuar."));
 }
 
 export function evaluateCheckIn(a: CheckInAnswers): CheckInResult {
@@ -86,11 +87,11 @@ export function evaluateCheckIn(a: CheckInAnswers): CheckInResult {
     reasons.push(reason);
   };
 
-  if (a.substance) block("body", "Estás sob efeito de álcool ou outra substância.");
-  if (a.sleep === "under4") block("body", "Dormiste menos de 4 horas.");
-  if (a.sleep === "4to6") add("body", 2, "Dormiste pouco.");
-  if (a.feeling === "hopeless") block("emotion", "Disseste que te sentes sem saída. Isso vem antes de qualquer gráfico.");
-  else if (a.feeling !== "calm") add("emotion", 2, `Disseste que estás: ${FEELINGS[a.feeling].toLowerCase()}.`);
+  if (a.substance) block("body", t("Estás sob efeito de álcool ou outra substância."));
+  if (a.sleep === "under4") block("body", t("Dormiste menos de 4 horas."));
+  if (a.sleep === "4to6") add("body", 2, t("Dormiste pouco."));
+  if (a.feeling === "hopeless") block("emotion", t("Disseste que te sentes sem saída. Isso vem antes de qualquer gráfico."));
+  else if (a.feeling !== "calm") add("emotion", 2, t("Disseste que estás: {feeling}.", { feeling: t(FEELINGS[a.feeling]).toLowerCase() }));
 
   let heaviest = 0;
   let heaviestName = "";
@@ -101,38 +102,38 @@ export function evaluateCheckIn(a: CheckInAnswers): CheckInResult {
     if (weight >= 2) touching++;
     if (weight > heaviest) {
       heaviest = weight;
-      heaviestName = PROBLEMS[p.key];
+      heaviestName = t(PROBLEMS[p.key]);
     }
-    if (p.money === "urgent") block("money", `"${PROBLEMS[p.key]}" precisa de dinheiro com urgência. O mercado não pode ser quem resolve isso hoje.`);
+    if (p.money === "urgent") block("money", t("\"{problem}\" precisa de dinheiro com urgência. O mercado não pode ser quem resolve isso hoje.", { problem: t(PROBLEMS[p.key]) }));
   }
-  if (heaviest >= 2) add("life", heaviest, `"${heaviestName}" está a pesar em ti.`);
-  if (touching > 1) add("life", Math.min(touching - 1, 2), "Tens mais do que um problema a pesar ao mesmo tempo.");
+  if (heaviest >= 2) add("life", heaviest, t("\"{problem}\" está a pesar em ti.", { problem: heaviestName }));
+  if (touching > 1) add("life", Math.min(touching - 1, 2), t("Tens mais do que um problema a pesar ao mesmo tempo."));
 
-  if (a.noSetup === "wait") add("impulse", 1, "Tens vontade de ficar à espera até haver entrada.");
-  if (a.noSetup === "force") add("impulse", 3, "Hoje estás disposto a forçar uma entrada.");
-  if (a.firstLoss === "annoyed") add("impulse", 1, "Um loss hoje vai mexer contigo.");
-  if (a.firstLoss === "recover") block("impulse", "Já vais com a ideia de recuperar. É assim que começa o revenge trading.");
-  if (a.capital === "needed") add("money", 2, "O dinheiro de hoje faz-te falta.");
-  if (a.capital === "borrowed") block("money", "O dinheiro é emprestado ou era para contas.");
-  if (a.target === "wish") add("money", 1, "Tens um valor na cabeça.");
-  if (a.target === "must") add("money", 3, "Precisas de um valor certo, e isso é pressão.");
+  if (a.noSetup === "wait") add("impulse", 1, t("Tens vontade de ficar à espera até haver entrada."));
+  if (a.noSetup === "force") add("impulse", 3, t("Hoje estás disposto a forçar uma entrada."));
+  if (a.firstLoss === "annoyed") add("impulse", 1, t("Um loss hoje vai mexer contigo."));
+  if (a.firstLoss === "recover") block("impulse", t("Já vais com a ideia de recuperar. É assim que começa o revenge trading."));
+  if (a.capital === "needed") add("money", 2, t("O dinheiro de hoje faz-te falta."));
+  if (a.capital === "borrowed") block("money", t("O dinheiro é emprestado ou era para contas."));
+  if (a.target === "wish") add("money", 1, t("Tens um valor na cabeça."));
+  if (a.target === "must") add("money", 3, t("Precisas de um valor certo, e isso é pressão."));
 
   if (a.feeling === "calm" && !blockers.length && points >= THRESHOLDS.caution) {
-    reasons.unshift("Disseste que estás calmo, mas as outras respostas mostram pressão. Às vezes ela não se sente.");
+    reasons.unshift(t("Disseste que estás calmo, mas as outras respostas mostram pressão. Às vezes ela não se sente."));
   }
 
   const blocked = blockers.length > 0;
   const verdict: Verdict = blocked || points >= THRESHOLDS.notToday ? "not_today" : points >= THRESHOLDS.caution ? "caution" : "ready";
   const message =
     verdict === "ready"
-      ? (reasons.length ? "Há coisas a que deves estar atento, mas não chegam para te travar." : "As tuas respostas não mostram pressão relevante.") + " Segue o plano, e se não houver setup, não há entrada. Isto não diz nada sobre o mercado."
+      ? (reasons.length ? t("Há coisas a que deves estar atento, mas não chegam para te travar.") : t("As tuas respostas não mostram pressão relevante.")) + " " + t("Segue o plano, e se não houver setup, não há entrada. Isto não diz nada sobre o mercado.")
       : verdict === "caution"
-        ? "Dá para operar, mas com metade do valor e um único loss de limite. Hoje o objetivo é proteger, não crescer."
-        : "Ficar de fora hoje também é operar bem. A tua banca e a tua cabeça continuam inteiras para o próximo dia.";
+        ? t("Dá para operar, mas com metade do valor e um único loss de limite. Hoje o objetivo é proteger, não crescer.")
+        : t("Ficar de fora hoje também é operar bem. A tua banca e a tua cabeça continuam inteiras para o próximo dia.");
 
   return {
     verdict,
-    label: LABELS[verdict],
+    label: t(LABELS[verdict]),
     message,
     reasons: [...blockers, ...reasons],
     blocked,

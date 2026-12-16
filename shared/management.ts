@@ -1,4 +1,5 @@
 import { maxRiskOf } from "./modes.js";
+import { t, tx } from "./t.js";
 import type { EndReason, Method, MoodTag, Outcome, Profile, StopLossMode } from "./types.js";
 
 export const MAX_RISK_PCT = 10;
@@ -29,15 +30,15 @@ const round = (n: number) => Math.round(n * 100) / 100;
 const floor = (n: number) => Math.floor(n * 100 + 1e-6) / 100;
 
 export const METHODS: Record<Method, { label: string; about: string }> = {
-  fixed: { label: "Mão fixa", about: "Entras sempre com o mesmo valor." },
-  percent: { label: "% da banca", about: "Entras com a mesma percentagem da banca atual: sobe quando ganhas e desce quando perdes." },
-  soros: { label: "Soros", about: "Depois de um win, entras com o valor mais o lucro, até 1, 2 ou 3 níveis. Um loss volta à entrada inicial." },
-  soros_delta: { label: "Soros Delta", about: "1.ª mão inicial, 2.ª só com o lucro da 1.ª, 3.ª com a soma dos dois lucros, 4.ª volta à inicial. Um loss volta à inicial." },
-  paroli: { label: "Paroli", about: "Dobras a entrada depois de cada win, até 3 vezes. Um loss volta à entrada inicial." },
-  oscar: { label: "Oscar's Grind", about: "Sobes uma unidade depois de cada win, nunca depois de um loss, e fechas o ciclo quando ganhas uma unidade." },
-  masaniello: { label: "Masaniello", about: "Escolhes quantos wins queres em N entradas e a fórmula calcula o valor de cada entrada para chegares à meta, com perda máxima limitada." },
-  kelly: { label: "Kelly", about: "Entras com a fração da banca que a matemática de Kelly manda para o teu acerto e o teu retorno. Se não há vantagem, manda não operar." },
-  custom: { label: "A minha gestão", about: "Defines tu os múltiplos depois de cada win seguido. Um loss volta sempre à entrada inicial." },
+  fixed: { label: tx("Mão fixa"), about: tx("Entras sempre com o mesmo valor.") },
+  percent: { label: tx("% da banca"), about: tx("Entras com a mesma percentagem da banca atual: sobe quando ganhas e desce quando perdes.") },
+  soros: { label: tx("Soros"), about: tx("Depois de um win, entras com o valor mais o lucro, até 1, 2 ou 3 níveis. Um loss volta à entrada inicial.") },
+  soros_delta: { label: tx("Soros Delta"), about: tx("1.ª mão inicial, 2.ª só com o lucro da 1.ª, 3.ª com a soma dos dois lucros, 4.ª volta à inicial. Um loss volta à inicial.") },
+  paroli: { label: tx("Paroli"), about: tx("Dobras a entrada depois de cada win, até 3 vezes. Um loss volta à entrada inicial.") },
+  oscar: { label: tx("Oscar's Grind"), about: tx("Sobes uma unidade depois de cada win, nunca depois de um loss, e fechas o ciclo quando ganhas uma unidade.") },
+  masaniello: { label: tx("Masaniello"), about: tx("Escolhes quantos wins queres em N entradas e a fórmula calcula o valor de cada entrada para chegares à meta, com perda máxima limitada.") },
+  kelly: { label: tx("Kelly"), about: tx("Entras com a fração da banca que a matemática de Kelly manda para o teu acerto e o teu retorno. Se não há vantagem, manda não operar.") },
+  custom: { label: tx("A minha gestão"), about: tx("Defines tu os múltiplos depois de cada win seguido. Um loss volta sempre à entrada inicial.") },
 };
 
 const q = (p: Pick<Profile, "payoutPct">) => p.payoutPct / 100;
@@ -113,34 +114,34 @@ export function firstStakePct(p: Profile): number {
 
 export function profileErrors(p: Profile): string[] {
   const errors: string[] = [];
-  if (!(p.method in METHODS)) errors.push("Gestão desconhecida.");
+  if (!(p.method in METHODS)) errors.push(t("Gestão desconhecida."));
   if (p.method === "kelly") {
     const k = p.kelly;
-    if (!k || !(k.winRatePct >= 1 && k.winRatePct <= 99) || !(k.fraction > 0 && k.fraction <= 0.5)) errors.push("Kelly: indica a tua taxa de acerto (1 a 99%) e usa meio Kelly ou menos.");
-    else if (kellyFraction(p) <= 0) errors.push("Com esse retorno e esse acerto não há vantagem matemática: o Kelly mandaria não operar. Revê o retorno ou o teu acerto real.");
+    if (!k || !(k.winRatePct >= 1 && k.winRatePct <= 99) || !(k.fraction > 0 && k.fraction <= 0.5)) errors.push(t("Kelly: indica a tua taxa de acerto (1 a 99%) e usa meio Kelly ou menos."));
+    else if (kellyFraction(p) <= 0) errors.push(t("Com esse retorno e esse acerto não há vantagem matemática: o Kelly mandaria não operar. Revê o retorno ou o teu acerto real."));
   }
   if (p.method === "masaniello") {
     const n = p.maxEntries ?? 0;
     const m = p.masaniello;
-    if (!m || !Number.isInteger(n) || n < 2 || n > 30 || !Number.isInteger(m.wins) || m.wins < 1 || m.wins >= n) errors.push("Masaniello: escolhe o total de entradas (2 a 30) e quantos wins queres, menos que o total.");
-    else if (n - m.wins + 1 > 10) errors.push("Masaniello: assim aceitavas mais de 10 losses. Diminui o total ou aumenta os wins.");
-    else if (!(m.maxLossPct >= 1 && m.maxLossPct <= 10)) errors.push("Masaniello: a perda máxima do ciclo vai de 1 a 10% da banca.");
-    else if (masanielloModel(n, m.wins, p.payoutPct, m.maxLossPct).goalPct <= 0) errors.push("Com esse retorno, acertar esses wins não dá lucro. Pede mais wins ou menos entradas.");
+    if (!m || !Number.isInteger(n) || n < 2 || n > 30 || !Number.isInteger(m.wins) || m.wins < 1 || m.wins >= n) errors.push(t("Masaniello: escolhe o total de entradas (2 a 30) e quantos wins queres, menos que o total."));
+    else if (n - m.wins + 1 > 10) errors.push(t("Masaniello: assim aceitavas mais de 10 losses. Diminui o total ou aumenta os wins."));
+    else if (!(m.maxLossPct >= 1 && m.maxLossPct <= 10)) errors.push(t("Masaniello: a perda máxima do ciclo vai de 1 a 10% da banca."));
+    else if (masanielloModel(n, m.wins, p.payoutPct, m.maxLossPct).goalPct <= 0) errors.push(t("Com esse retorno, acertar esses wins não dá lucro. Pede mais wins ou menos entradas."));
   }
-  if (p.method === "custom" && !(Array.isArray(p.customSteps) && p.customSteps.length >= 1 && p.customSteps.length <= 6 && p.customSteps.every((x) => x >= 0.1 && x <= 10))) errors.push("A tua gestão: de 1 a 6 passos, cada um entre 0,1 e 10 vezes a entrada inicial.");
-  if (!(p.startingBalance > 0)) errors.push("Indica o valor inicial.");
-  if (p.mode !== undefined && p.mode !== "binary" && p.mode !== "forex") errors.push("Modo desconhecido.");
-  if (!(p.riskPct > 0 && p.riskPct <= maxRiskOf(p))) errors.push(`${p.mode === "forex" ? "O risco por operação" : "A entrada"} tem de estar entre 0 e ${maxRiskOf(p)}% da banca.`);
-  if (!(p.payoutPct > 0 && p.payoutPct <= 1000)) errors.push("O retorno por win tem de estar entre 1 e 1000%.");
-  if (!(Number.isInteger(p.stopWins) && p.stopWins >= 0 && p.stopWins <= 50)) errors.push("Stop win: de 0 (sem limite) a 50.");
-  if (!(Number.isInteger(p.stopLosses) && p.stopLosses >= 1 && p.stopLosses <= 10)) errors.push("Tens de parar nalgum número de losses, de 1 a 10.");
-  if (p.stopLossMode !== undefined && p.stopLossMode !== "total" && p.stopLossMode !== "consecutive") errors.push("Escolhe se os losses contam no total da sessão ou só seguidos.");
-  if (!(Number.isInteger(p.maxEntries ?? 0) && (p.maxEntries ?? 0) >= 0)) errors.push("Máximo de entradas inválido.");
-  if (!((p.profitTargetPct ?? 0) >= 0)) errors.push("Meta de lucro inválida.");
-  if (!((p.lossLimitPct ?? 0) >= 0 && (p.lossLimitPct ?? 0) <= 50)) errors.push("A perda máxima acumulada da sessão tem de ser até 50% da banca inicial.");
-  if ((p.method === "soros" || p.method === "paroli") && !(Number.isInteger(p.sorosLevels) && p.sorosLevels >= 1 && p.sorosLevels <= 3)) errors.push("Soros e Paroli: de 1 a 3 níveis.");
-  if (p.sessionsPerDay !== undefined && !(Number.isInteger(p.sessionsPerDay) && p.sessionsPerDay >= 1 && p.sessionsPerDay <= 6)) errors.push("Sessões por dia: de 1 a 6.");
-  if (!p.setupRules.some((r) => r.trim())) errors.push("Falta dizeres quando é que uma entrada é válida.");
+  if (p.method === "custom" && !(Array.isArray(p.customSteps) && p.customSteps.length >= 1 && p.customSteps.length <= 6 && p.customSteps.every((x) => x >= 0.1 && x <= 10))) errors.push(t("A tua gestão: de 1 a 6 passos, cada um entre 0,1 e 10 vezes a entrada inicial."));
+  if (!(p.startingBalance > 0)) errors.push(t("Indica o valor inicial."));
+  if (p.mode !== undefined && p.mode !== "binary" && p.mode !== "forex") errors.push(t("Modo desconhecido."));
+  if (!(p.riskPct > 0 && p.riskPct <= maxRiskOf(p))) errors.push(p.mode === "forex" ? t("O risco por operação tem de estar entre 0 e {max}% da banca.", { max: maxRiskOf(p) }) : t("A entrada tem de estar entre 0 e {max}% da banca.", { max: maxRiskOf(p) }));
+  if (!(p.payoutPct > 0 && p.payoutPct <= 1000)) errors.push(t("O retorno por win tem de estar entre 1 e 1000%."));
+  if (!(Number.isInteger(p.stopWins) && p.stopWins >= 0 && p.stopWins <= 50)) errors.push(t("Stop win: de 0 (sem limite) a 50."));
+  if (!(Number.isInteger(p.stopLosses) && p.stopLosses >= 1 && p.stopLosses <= 10)) errors.push(t("Tens de parar nalgum número de losses, de 1 a 10."));
+  if (p.stopLossMode !== undefined && p.stopLossMode !== "total" && p.stopLossMode !== "consecutive") errors.push(t("Escolhe se os losses contam no total da sessão ou só seguidos."));
+  if (!(Number.isInteger(p.maxEntries ?? 0) && (p.maxEntries ?? 0) >= 0)) errors.push(t("Máximo de entradas inválido."));
+  if (!((p.profitTargetPct ?? 0) >= 0)) errors.push(t("Meta de lucro inválida."));
+  if (!((p.lossLimitPct ?? 0) >= 0 && (p.lossLimitPct ?? 0) <= 50)) errors.push(t("A perda máxima acumulada da sessão tem de ser até 50% da banca inicial."));
+  if ((p.method === "soros" || p.method === "paroli") && !(Number.isInteger(p.sorosLevels) && p.sorosLevels >= 1 && p.sorosLevels <= 3)) errors.push(t("Soros e Paroli: de 1 a 3 níveis."));
+  if (p.sessionsPerDay !== undefined && !(Number.isInteger(p.sessionsPerDay) && p.sessionsPerDay >= 1 && p.sessionsPerDay <= 6)) errors.push(t("Sessões por dia: de 1 a 6."));
+  if (!p.setupRules.some((r) => r.trim())) errors.push(t("Falta dizeres quando é que uma entrada é válida."));
   return errors;
 }
 
@@ -265,7 +266,7 @@ export interface Actual {
 }
 
 export function record(s: Session, outcome: Outcome, actual: Actual = {}): Session {
-  if (s.ended) throw new Error("A sessão já está fechada.");
+  if (s.ended) throw new Error(t("A sessão já está fechada."));
   const planned = nextStake(s);
   const stake = actual.stake !== undefined && actual.stake > 0 ? Math.min(round(actual.stake), balanceOf(s)) : planned;
   const typed = actual.pnl !== undefined && Number.isFinite(actual.pnl) && actual.pnl >= 0 ? round(actual.pnl) : null;
