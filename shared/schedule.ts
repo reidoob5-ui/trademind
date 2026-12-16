@@ -1,3 +1,4 @@
+import { t } from "./t.js";
 import type { TimeWindow } from "./types.js";
 
 export const MAX_WINDOWS = 4;
@@ -14,15 +15,15 @@ export function parseWindow(text: string): TimeWindow | null {
 }
 
 export function windowsErrors(ws: TimeWindow[]): string[] {
-  if (ws.length > MAX_WINDOWS) return [`No máximo ${MAX_WINDOWS} horários.`];
-  if (ws.some((w) => !HHMM.test(w.start) || !HHMM.test(w.end))) return ["Hora inválida."];
-  if (ws.some((w) => toMin(w.end) <= toMin(w.start))) return ["Cada horário tem de acabar depois de começar."];
+  if (ws.length > MAX_WINDOWS) return [t("No máximo {max} horários.", { max: MAX_WINDOWS })];
+  if (ws.some((w) => !HHMM.test(w.start) || !HHMM.test(w.end))) return [t("Hora inválida.")];
+  if (ws.some((w) => toMin(w.end) <= toMin(w.start))) return [t("Cada horário tem de acabar depois de começar.")];
   const sorted = [...ws].sort((a, b) => toMin(a.start) - toMin(b.start));
-  if (sorted.some((w, i) => i > 0 && toMin(w.start) < toMin(sorted[i - 1].end))) return ["Os horários não se podem sobrepor."];
+  if (sorted.some((w, i) => i > 0 && toMin(w.start) < toMin(sorted[i - 1].end))) return [t("Os horários não se podem sobrepor.")];
   return [];
 }
 
-export const label = (w: TimeWindow) => `${w.start} às ${w.end}`;
+export const label = (w: TimeWindow) => t("{start} às {end}", { start: w.start, end: w.end });
 const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes();
 
 /** O horário a decorrer agora ou o próximo de hoje. */
@@ -69,7 +70,7 @@ export function toIcs(ws: TimeWindow[], lead: number): string {
   const stamp = `${ymd}T000000`;
   const at = (t: string) => `${ymd}T${t.slice(0, 2)}${t.slice(3)}00`;
   const events = ws.map((w, i) =>
-    ["BEGIN:VEVENT", `UID:trademind-${i}-${w.start.replace(":", "")}@trademind`, `DTSTAMP:${stamp}`, `DTSTART:${at(w.start)}`, `DTEND:${at(w.end)}`, "RRULE:FREQ=DAILY", "SUMMARY:TradeMind: check-in antes de operar", "DESCRIPTION:Abre o TradeMind e faz o check-in antes da sessão.", "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:TradeMind: check-in antes de operar", `TRIGGER:-PT${lead}M`, "END:VALARM", "END:VEVENT"].join("\r\n"),
+    ["BEGIN:VEVENT", `UID:trademind-${i}-${w.start.replace(":", "")}@trademind`, `DTSTAMP:${stamp}`, `DTSTART:${at(w.start)}`, `DTEND:${at(w.end)}`, "RRULE:FREQ=DAILY", `SUMMARY:${t("TradeMind: check-in antes de operar")}`, `DESCRIPTION:${t("Abre o TradeMind e faz o check-in antes da sessão.")}`, "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${t("TradeMind: check-in antes de operar")}`, `TRIGGER:-PT${lead}M`, "END:VALARM", "END:VEVENT"].join("\r\n"),
   );
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//TradeMind//PT", ...events, "END:VCALENDAR"].join("\r\n");
 }

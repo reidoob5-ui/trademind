@@ -1,6 +1,7 @@
 import { sessionAlerts, type AlertCode } from "./alerts.js";
 import { MOODS } from "./mood.js";
 import type { Session } from "./management.js";
+import { t } from "./t.js";
 
 export interface Pattern {
   kind: "risk" | "strength";
@@ -23,7 +24,7 @@ export function findPatterns(days: { session: Session; followedPlan: boolean | n
       if (before) add(after, before, e.outcome === "loss");
       if (e.at) {
         const h = new Date(e.at).getHours();
-        add(hours, h < 12 ? "de manhã" : h < 18 ? "à tarde" : "à noite", e.outcome === "loss");
+        add(hours, h < 12 ? "morning" : h < 18 ? "afternoon" : "night", e.outcome === "loss");
       }
     });
   }
@@ -31,16 +32,16 @@ export function findPatterns(days: { session: Session; followedPlan: boolean | n
   const found: Pattern[] = [];
   for (const [tag, v] of after) {
     if (v.n < 3) continue;
-    const name = MOODS[tag as keyof typeof MOODS].toLowerCase();
-    if (v.losses / v.n >= 0.6) found.push({ kind: "risk", text: `Depois de dizeres «${name}», perdeste ${v.losses} de ${v.n} entradas seguintes.` });
-    if (v.losses / v.n <= 0.4) found.push({ kind: "strength", text: `Depois de dizeres «${name}», ganhaste ${v.n - v.losses} de ${v.n} entradas seguintes.` });
+    const name = t(MOODS[tag as keyof typeof MOODS]).toLowerCase();
+    if (v.losses / v.n >= 0.6) found.push({ kind: "risk", text: t("Depois de dizeres «{name}», perdeste {losses} de {n} entradas seguintes.", { name, losses: v.losses, n: v.n }) });
+    if (v.losses / v.n <= 0.4) found.push({ kind: "strength", text: t("Depois de dizeres «{name}», ganhaste {wins} de {n} entradas seguintes.", { name, wins: v.n - v.losses, n: v.n }) });
   }
   for (const [part, v] of hours) {
-    if (v.n >= 5 && v.losses / v.n >= 0.65) found.push({ kind: "risk", text: `${part[0].toUpperCase()}${part.slice(1)} perdeste ${v.losses} de ${v.n} entradas.` });
-    if (v.n >= 5 && v.losses / v.n <= 0.35) found.push({ kind: "strength", text: `${part[0].toUpperCase()}${part.slice(1)} ganhaste ${v.n - v.losses} de ${v.n} entradas.` });
+    if (v.n >= 5 && v.losses / v.n >= 0.65) found.push({ kind: "risk", text: part === "morning" ? t("De manhã perdeste {losses} de {n} entradas.", { losses: v.losses, n: v.n }) : part === "afternoon" ? t("À tarde perdeste {losses} de {n} entradas.", { losses: v.losses, n: v.n }) : t("À noite perdeste {losses} de {n} entradas.", { losses: v.losses, n: v.n }) });
+    if (v.n >= 5 && v.losses / v.n <= 0.35) found.push({ kind: "strength", text: part === "morning" ? t("De manhã ganhaste {wins} de {n} entradas.", { wins: v.n - v.losses, n: v.n }) : part === "afternoon" ? t("À tarde ganhaste {wins} de {n} entradas.", { wins: v.n - v.losses, n: v.n }) : t("À noite ganhaste {wins} de {n} entradas.", { wins: v.n - v.losses, n: v.n }) });
   }
   const clean = days.filter((d) => d.followedPlan === true).length;
-  if (clean >= 3) found.push({ kind: "strength", text: `Já cumpriste o plano em ${clean} sessões.` });
+  if (clean >= 3) found.push({ kind: "strength", text: t("Já cumpriste o plano em {clean} sessões.", { clean }) });
   return [...found, ...behaviorPatterns(days)];
 }
 
@@ -61,10 +62,10 @@ export function behaviorPatterns(days: Day[]): Pattern[] {
     }
   }
   const found: Pattern[] = [];
-  if (afterTwo >= 3 && afterTwoLosses / afterTwo >= 0.6) found.push({ kind: "risk", text: `Depois de 2 losses seguidos, perdeste a entrada seguinte em ${afterTwoLosses} de ${afterTwo} vezes.` });
+  if (afterTwo >= 3 && afterTwoLosses / afterTwo >= 0.6) found.push({ kind: "risk", text: t("Depois de 2 losses seguidos, perdeste a entrada seguinte em {losses} de {n} vezes.", { losses: afterTwoLosses, n: afterTwo }) });
   const n = processStats(days);
-  if (n.afterLossOverstakes >= 3) found.push({ kind: "risk", text: `Aumentaste o valor logo depois de um loss em ${n.afterLossOverstakes} entradas.` });
-  if (n.entries >= 10 && n.overstakes === 0) found.push({ kind: "strength", text: `${n.entries} entradas seguidas sem passares o valor do plano.` });
+  if (n.afterLossOverstakes >= 3) found.push({ kind: "risk", text: t("Aumentaste o valor logo depois de um loss em {n} entradas.", { n: n.afterLossOverstakes }) });
+  if (n.entries >= 10 && n.overstakes === 0) found.push({ kind: "strength", text: t("{n} entradas seguidas sem passares o valor do plano.", { n: n.entries }) });
   return found;
 }
 
@@ -104,10 +105,10 @@ export interface Focus {
 export function weeklyFocus(days: Day[]): Focus[] {
   const s = processStats(days);
   const list: Focus[] = [];
-  if (s.afterLossOverstakes > 0) list.push({ title: "Não subir depois de um loss", action: "Depois de cada loss, lê o valor no ecrã antes de entrar. Só pode ser igual ao plano." });
-  if (s.lossStreaks > 0) list.push({ title: "Parar numa má sequência", action: "Com 3 losses seguidos, fecha a corretora durante 15 minutos antes de decidir seja o que for." });
-  if (s.fastPace > 0) list.push({ title: "Baixar o ritmo", action: "Faz 2 minutos de pausa depois de cada loss. A entrada seguinte só vale se o setup aparecer inteiro." });
-  if (s.outsideWindow > 0) list.push({ title: "Operar só no teu horário", action: "Fora dos horários que combinaste, não abras a plataforma." });
-  if (days.some((d) => d.followedPlan === false)) list.push({ title: "Cumprir o setup", action: "Antes de cada entrada, lê as tuas regras de setup e só entras se todas estiverem presentes." });
+  if (s.afterLossOverstakes > 0) list.push({ title: t("Não subir depois de um loss"), action: t("Depois de cada loss, lê o valor no ecrã antes de entrar. Só pode ser igual ao plano.") });
+  if (s.lossStreaks > 0) list.push({ title: t("Parar numa má sequência"), action: t("Com 3 losses seguidos, fecha a corretora durante 15 minutos antes de decidir seja o que for.") });
+  if (s.fastPace > 0) list.push({ title: t("Baixar o ritmo"), action: t("Faz 2 minutos de pausa depois de cada loss. A entrada seguinte só vale se o setup aparecer inteiro.") });
+  if (s.outsideWindow > 0) list.push({ title: t("Operar só no teu horário"), action: t("Fora dos horários que combinaste, não abras a plataforma.") });
+  if (days.some((d) => d.followedPlan === false)) list.push({ title: t("Cumprir o setup"), action: t("Antes de cada entrada, lê as tuas regras de setup e só entras se todas estiverem presentes.") });
   return list.slice(0, 2);
 }

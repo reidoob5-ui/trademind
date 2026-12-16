@@ -3,6 +3,7 @@ import { Mic, MicOff, Send, Check } from "lucide-react";
 import type { Io, Option } from "../flows/io";
 import { matchMany } from "../flows/io";
 import { canListen, listen } from "../voice";
+import { t } from "../i18n";
 import { MessageAudio, VoiceStage, VoiceStart, useVoiceMode, usePlayer } from "../player";
 
 interface Bubble {
@@ -29,12 +30,12 @@ export function Composer({ onSend, placeholder }: { onSend: (text: string) => vo
   return (
     <form className="composer" onSubmit={(e) => { e.preventDefault(); send(text); }}>
       {canListen && (
-        <button type="button" className={hearing ? "mic on" : "mic"} onClick={mic} aria-label={hearing ? "Parar gravação" : "Responder por voz"} aria-pressed={hearing}>
+        <button type="button" className={hearing ? "mic on" : "mic"} onClick={mic} aria-label={hearing ? t("Parar gravação") : t("Responder por voz")} aria-pressed={hearing}>
           {hearing ? <MicOff size={19} strokeWidth={1.9} /> : <Mic size={19} strokeWidth={1.9} />}
         </button>
       )}
-      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={hearing ? "Estou a ouvir..." : placeholder} aria-label="A tua resposta" />
-      <button type="submit" className="send" aria-label="Enviar" disabled={!text.trim()}>
+      <input value={text} onChange={(e) => setText(e.target.value)} placeholder={hearing ? t("Estou a ouvir...") : placeholder} aria-label={t("A tua resposta")} />
+      <button type="submit" className="send" aria-label={t("Enviar")} disabled={!text.trim()}>
         <Send size={18} strokeWidth={2} />
       </button>
     </form>
@@ -55,12 +56,13 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
   const botTexts = bubbles.filter((b) => b.from === "bot").map((b) => b.text);
   const player = usePlayer(botTexts);
   const [talking, setTalking] = useState(false);
-  const hint = options.length && options.length <= 5 ? `${multiple ? "Podes dizer várias, por exemplo" : "Podes dizer"}: ${options.map((o) => o.label).join(", ")}.` : "";
+  const optionList = options.map((o) => o.label).join(", ");
+  const hint = options.length && options.length <= 5 ? (multiple ? t("Podes dizer várias, por exemplo: {options}.", { options: optionList }) : t("Podes dizer: {options}.", { options: optionList })) : "";
   const voice = useVoiceMode({
     active: talking,
-    texts: botTexts.map((t, i) => (i === botTexts.length - 1 && hint ? `${t} ${hint}` : t)),
+    texts: botTexts.map((text, i) => (i === botTexts.length - 1 && hint ? `${text} ${hint}` : text)),
     ready: !waiting,
-    onHeard: (t) => heardRef.current(t),
+    onHeard: (heard) => heardRef.current(heard),
     onExit: () => setTalking(false),
   });
   const heardRef = useRef<(t: string) => void>(() => {});
@@ -138,13 +140,13 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
     resolve?.(values.includes("none") ? [] : values);
   }
 
-  heardRef.current = (t: string) => {
+  heardRef.current = (heard: string) => {
     if (multiple) {
-      const found = matchMany(t, options).map((o) => o.value);
+      const found = matchMany(heard, options).map((o) => o.value);
       if (found.length) return confirmMany(found);
-      return setBubbles((b) => [...b, { from: "me", text: t }, { from: "bot", text: "Não percebi qual das opções. Diz outra vez." }]);
+      return setBubbles((b) => [...b, { from: "me", text: heard }, { from: "bot", text: t("Não percebi qual das opções. Diz outra vez.") }]);
     }
-    reply(t);
+    reply(heard);
   };
 
   return (
@@ -164,26 +166,26 @@ export default function Chat<T>({ title, run, onDone }: { title: string; run: (i
             </div>
           );
         })}
-        {waiting && <p className="bot typing">A preparar a próxima pergunta...</p>}
+        {waiting && <p className="bot typing">{t("A preparar a próxima pergunta...")}</p>}
       </div>
       {options.length > 0 && !talking && (
-        <div className={multiple ? "chips choice-list multiple" : "chips choice-list"} role={multiple ? "group" : undefined} aria-label={multiple ? "Seleciona todas as opções que se aplicam" : "Opções de resposta"}>
+        <div className={multiple ? "chips choice-list multiple" : "chips choice-list"} role={multiple ? "group" : undefined} aria-label={multiple ? t("Seleciona todas as opções que se aplicam") : t("Opções de resposta")}>
           {options.map((o) => (
             <button type="button" key={o.value} aria-pressed={multiple ? selected.includes(o.value) : undefined} className={multiple && selected.includes(o.value) ? "selected" : ""} onClick={() => multiple ? toggle(o.value) : reply(o.label, o.value)}>
               {multiple && selected.includes(o.value) && <Check size={15} />}
               <span>{o.label}</span>
             </button>
           ))}
-          {multiple && <button type="button" className="choice-confirm" onClick={() => confirmMany()} disabled={!selected.length}>Confirmar seleção</button>}
+          {multiple && <button type="button" className="choice-confirm" onClick={() => confirmMany()} disabled={!selected.length}>{t("Confirmar seleção")}</button>}
         </div>
       )}
-      {talking ? <VoiceStage status={voice.status} listening={voice.listening} onExit={() => setTalking(false)} /> : <Composer onSend={(t) => {
+      {talking ? <VoiceStage status={voice.status} listening={voice.listening} onExit={() => setTalking(false)} /> : <Composer onSend={(typed) => {
         if (multiple) {
-          const found = matchMany(t, options).map((o) => o.value);
+          const found = matchMany(typed, options).map((o) => o.value);
           if (found.length) setSelected((current) => Array.from(new Set([...current.filter((v) => v !== "none"), ...found])));
-          else setBubbles((b) => [...b, { from: "me", text: t }, { from: "bot", text: "Não consegui identificar uma opção nessa resposta. Podes repetir ou marcar diretamente as opções." }]);
-        } else reply(t);
-      }} placeholder={multiple ? "Diz as opções..." : "Responde ou fala..."} />}
+          else setBubbles((b) => [...b, { from: "me", text: typed }, { from: "bot", text: t("Não consegui identificar uma opção nessa resposta. Podes repetir ou marcar diretamente as opções.") }]);
+        } else reply(typed);
+      }} placeholder={multiple ? t("Diz as opções...") : t("Responde ou fala...")} />}
     </section>
   );
 }

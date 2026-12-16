@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { t } from "../i18n";
 import { buildImportedSession, sanitizeTrades, type Trade } from "../../shared/history";
 import { parseTradeCsv, type CsvTrade } from "../../shared/trade-csv";
 import { balanceOf } from "../../shared/management";
@@ -29,9 +30,9 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
   if (!canUse)
     return (
       <section className="panel">
-        <div className="section-kicker">IMPORTAR HISTÓRICO</div>
-        <h2>Foto do histórico</h2>
-        <p className="lead">Tira um print do histórico da tua corretora e eu leio as operações. Precisas de conta e de ter aceitado a IA no plano, porque a imagem passa por um serviço de IA.</p>
+        <div className="section-kicker">{t("IMPORTAR HISTÓRICO")}</div>
+        <h2>{t("Foto do histórico")}</h2>
+        <p className="lead">{t("Tira um print do histórico da tua corretora e eu leio as operações. Precisas de conta e de ter aceitado a IA no plano, porque a imagem passa por um serviço de IA.")}</p>
       </section>
     );
 
@@ -43,10 +44,10 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
     try {
       const r = await readHistory(await shrink(file));
       const list = sanitizeTrades(r.trades);
-      if (r.unreadable || !list.length) setError("Não consegui ler operações nesta imagem. Tenta um print mais nítido, só com a lista de operações.");
+      if (r.unreadable || !list.length) setError(t("Não consegui ler operações nesta imagem. Tenta um print mais nítido, só com a lista de operações."));
       else setTrades(list);
     } catch {
-      setError("Não consegui ler a imagem agora. Tenta de novo daqui a pouco.");
+      setError(t("Não consegui ler a imagem agora. Tenta de novo daqui a pouco."));
     } finally {
       setBusy(false);
     }
@@ -59,11 +60,11 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
     try {
       setCsvTrades(parseTradeCsv(await file.text()));
     } catch (reason) {
-      setCsvError(reason instanceof Error ? reason.message : "Não consegui ler este CSV.");
+      setCsvError(reason instanceof Error ? reason.message : t("Não consegui ler este CSV."));
     }
   }
 
-  const edit = (i: number, patch: Partial<Trade>) => setTrades((t) => t && t.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const edit = (i: number, patch: Partial<Trade>) => setTrades((cur) => cur && cur.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const start = Number(balance.replace(",", "."));
   const csvStart = Number(csvBalance.replace(",", "."));
   const csvValid = !!csvTrades?.length && csvTrades.every((trade) =>
@@ -90,7 +91,7 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
         cooldownUntil: 0,
         followedPlan: null,
         startedAt: started.getTime(),
-        note: "Operações importadas de CSV e confirmadas pelo trader.",
+        note: t("Operações importadas de CSV e confirmadas pelo trader."),
         imported: true,
       };
     });
@@ -99,67 +100,67 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
 
   return (
     <section className="panel">
-      <div className="section-kicker">IMPORTAR HISTÓRICO</div>
-      <h2>O teu diário, operação por operação</h2>
-      <p className="lead">Importa um CSV exportado pela corretora sem partilhar credenciais. Confere as linhas antes de guardar. Também podes usar uma foto do histórico com IA.</p>
+      <div className="section-kicker">{t("IMPORTAR HISTÓRICO")}</div>
+      <h2>{t("O teu diário, operação por operação")}</h2>
+      <p className="lead">{t("Importa um CSV exportado pela corretora sem partilhar credenciais. Confere as linhas antes de guardar. Também podes usar uma foto do histórico com IA.")}</p>
       <div className="deeper">
-        <h3>Importar CSV (sem IA)</h3>
-        <p className="small">O ficheiro precisa de colunas Data e Resultado/PnL. Entrada e Hora são opcionais. Não é feita ligação à corretora.</p>
+        <h3>{t("Importar CSV (sem IA)")}</h3>
+        <p className="small">{t("O ficheiro precisa de colunas Data e Resultado/PnL. Entrada e Hora são opcionais. Não é feita ligação à corretora.")}</p>
         <label className="field">
-          <span>Escolher ficheiro CSV</span>
-          <input type="file" accept=".csv,text/csv" onChange={(event) => pickCsv(event.target.files?.[0])} aria-label="Escolher ficheiro CSV" />
+          <span>{t("Escolher ficheiro CSV")}</span>
+          <input type="file" accept=".csv,text/csv" onChange={(event) => pickCsv(event.target.files?.[0])} aria-label={t("Escolher ficheiro CSV")} />
         </label>
         {csvError && <p className="error" role="alert">{csvError}</p>}
         {csvTrades && (
           <>
-            <p className="notice">Confirma os resultados. As linhas são agrupadas por data e a banca é recalculada pela ordem do ficheiro; informa a banca antes da primeira data.</p>
+            <p className="notice">{t("Confirma os resultados. As linhas são agrupadas por data e a banca é recalculada pela ordem do ficheiro; informa a banca antes da primeira data.")}</p>
             <div className="table-scroll">
               <table>
-                <thead><tr><th>#</th><th>Data</th><th>Hora</th><th>Entrada</th><th>Resultado ({profile.currency})</th><th /></tr></thead>
+                <thead><tr><th>#</th><th>{t("Data")}</th><th>{t("Hora")}</th><th>{t("Entrada")}</th><th>{t("Resultado ({currency})", { currency: profile.currency })}</th><th /></tr></thead>
                 <tbody>
                   {csvTrades.map((trade, index) => (
                     <tr key={`${trade.date}-${index}`}>
                       <td>{index + 1}</td><td>{trade.date}</td>
-                      <td><input value={trade.time ?? ""} placeholder="—" aria-label={`Hora CSV ${index + 1}`} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, time: event.target.value || undefined } : row) ?? null)} /></td>
-                      <td><input type="number" value={trade.stake ?? ""} aria-label={`Entrada CSV ${index + 1}`} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, stake: event.target.value === "" ? undefined : Number(event.target.value) } : row) ?? null)} /></td>
-                      <td><input type="number" value={trade.pnl} aria-label={`Resultado CSV ${index + 1}`} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, pnl: Number(event.target.value) } : row) ?? null)} /></td>
-                      <td><button type="button" className="link-button" onClick={() => setCsvTrades(csvTrades.filter((_, i) => i !== index))}>Tirar</button></td>
+                      <td><input value={trade.time ?? ""} placeholder="—" aria-label={t("Hora CSV {n}", { n: index + 1 })} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, time: event.target.value || undefined } : row) ?? null)} /></td>
+                      <td><input type="number" value={trade.stake ?? ""} aria-label={t("Entrada CSV {n}", { n: index + 1 })} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, stake: event.target.value === "" ? undefined : Number(event.target.value) } : row) ?? null)} /></td>
+                      <td><input type="number" value={trade.pnl} aria-label={t("Resultado CSV {n}", { n: index + 1 })} onChange={(event) => setCsvTrades((current) => current?.map((row, i) => i === index ? { ...row, pnl: Number(event.target.value) } : row) ?? null)} /></td>
+                      <td><button type="button" className="link-button" onClick={() => setCsvTrades(csvTrades.filter((_, i) => i !== index))}>{t("Tirar")}</button></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <label className="field"><span>Banca antes da primeira data ({profile.currency})</span><input type="number" inputMode="decimal" min={0} value={csvBalance} onChange={(event) => setCsvBalance(event.target.value)} /></label>
-            {!csvValid && <p className="error" role="alert">Corrige ou remove os valores inválidos antes de guardar.</p>}
-            <button type="button" className="primary-button" disabled={!csvValid || !(csvStart > 0)} onClick={saveCsv}>Guardar operações no diário</button>
+            <label className="field"><span>{t("Banca antes da primeira data ({currency})", { currency: profile.currency })}</span><input type="number" inputMode="decimal" min={0} value={csvBalance} onChange={(event) => setCsvBalance(event.target.value)} /></label>
+            {!csvValid && <p className="error" role="alert">{t("Corrige ou remove os valores inválidos antes de guardar.")}</p>}
+            <button type="button" className="primary-button" disabled={!csvValid || !(csvStart > 0)} onClick={saveCsv}>{t("Guardar operações no diário")}</button>
           </>
         )}
       </div>
       <div className="deeper">
-        <h3>Importar foto do histórico</h3>
-        {!canUse && <p className="small">A leitura por IA exige conta e consentimento de IA. A importação CSV acima funciona sem IA.</p>}
-        <p className="small">Corta nomes, e-mails e números de conta antes de escolher o print. A imagem não fica guardada.</p>
-        <input type="file" accept="image/*" disabled={!canUse || busy} onChange={(e) => pick(e.target.files?.[0])} aria-label="Escolher o print do histórico" />
-      {busy && <p className="small" role="status">A ler o print...</p>}
+        <h3>{t("Importar foto do histórico")}</h3>
+        {!canUse && <p className="small">{t("A leitura por IA exige conta e consentimento de IA. A importação CSV acima funciona sem IA.")}</p>}
+        <p className="small">{t("Corta nomes, e-mails e números de conta antes de escolher o print. A imagem não fica guardada.")}</p>
+        <input type="file" accept="image/*" disabled={!canUse || busy} onChange={(e) => pick(e.target.files?.[0])} aria-label={t("Escolher o print do histórico")} />
+      {busy && <p className="small" role="status">{t("A ler o print...")}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {trades && (
         <>
-          <p className="notice">A leitura pode falhar. Confere cada linha e corrige o que estiver errado antes de guardar.</p>
+          <p className="notice">{t("A leitura pode falhar. Confere cada linha e corrige o que estiver errado antes de guardar.")}</p>
           <table>
-            <thead><tr><th>#</th><th>Hora</th><th>Entrada</th><th>Resultado ({profile.currency})</th><th /></tr></thead>
+            <thead><tr><th>#</th><th>{t("Hora")}</th><th>{t("Entrada")}</th><th>{t("Resultado ({currency})", { currency: profile.currency })}</th><th /></tr></thead>
             <tbody>
-              {trades.map((t, i) => (
+              {trades.map((trade, i) => (
                 <tr key={i}>
                   <td>{i + 1}</td>
-                  <td><input value={t.time ?? ""} placeholder="HH:MM" aria-label={`Hora ${i + 1}`} onChange={(e) => edit(i, { time: e.target.value || undefined })} /></td>
-                  <td><input type="number" value={t.stake ?? ""} aria-label={`Entrada ${i + 1}`} onChange={(e) => edit(i, { stake: e.target.value === "" ? undefined : Number(e.target.value) })} /></td>
-                  <td><input type="number" value={t.pnl} aria-label={`Resultado ${i + 1}`} onChange={(e) => edit(i, { pnl: Number(e.target.value) })} /></td>
-                  <td><button type="button" className="link-button" onClick={() => setTrades(trades.filter((_, j) => j !== i))}>Tirar</button></td>
+                  <td><input value={trade.time ?? ""} placeholder="HH:MM" aria-label={t("Hora {n}", { n: i + 1 })} onChange={(e) => edit(i, { time: e.target.value || undefined })} /></td>
+                  <td><input type="number" value={trade.stake ?? ""} aria-label={t("Entrada {n}", { n: i + 1 })} onChange={(e) => edit(i, { stake: e.target.value === "" ? undefined : Number(e.target.value) })} /></td>
+                  <td><input type="number" value={trade.pnl} aria-label={t("Resultado {n}", { n: i + 1 })} onChange={(e) => edit(i, { pnl: Number(e.target.value) })} /></td>
+                  <td><button type="button" className="link-button" onClick={() => setTrades(trades.filter((_, j) => j !== i))}>{t("Tirar")}</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <label className="field"><span>Banca antes destas operações ({profile.currency})</span><input type="number" inputMode="decimal" min={0} value={balance} onChange={(e) => setBalance(e.target.value)} /></label>
+          <label className="field"><span>{t("Banca antes destas operações ({currency})", { currency: profile.currency })}</span><input type="number" inputMode="decimal" min={0} value={balance} onChange={(e) => setBalance(e.target.value)} /></label>
           <button
             type="button"
             className="primary-button"
@@ -167,10 +168,10 @@ export default function Importer({ profile, canUse, onSave }: { profile: Profile
             onClick={() => {
               const clean = sanitizeTrades(trades);
               const now = new Date();
-              onSave([{ date: dateKey(now), feeling: "calm", session: buildImportedSession(profile, clean, start, now), askMood: false, cooldownUntil: 0, followedPlan: null, startedAt: Date.now(), note: "Importado de um print do histórico.", imported: true }]);
+              onSave([{ date: dateKey(now), feeling: "calm", session: buildImportedSession(profile, clean, start, now), askMood: false, cooldownUntil: 0, followedPlan: null, startedAt: Date.now(), note: t("Importado de um print do histórico."), imported: true }]);
             }}
           >
-            Guardar no diário
+            {t("Guardar no diário")}
           </button>
         </>
       )}

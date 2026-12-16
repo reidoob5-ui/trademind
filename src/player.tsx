@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, Square, Volume2, X } from "lucide-react";
+import { t } from "./i18n";
 import { canListen, canSpeak, listen, speak, stopSpeaking } from "./voice";
 
 type Mode = "idle" | "one";
@@ -28,7 +29,7 @@ export function usePlayer(texts: string[]) {
 export function MessageAudio({ active, onClick }: { active: boolean; onClick: () => void }) {
   if (!canSpeak) return null;
   return (
-    <button type="button" className={active ? "message-audio active" : "message-audio"} onClick={onClick} aria-pressed={active} aria-label={active ? "Parar esta mensagem" : "Ouvir esta mensagem"} title={active ? "Parar" : "Ouvir"}>
+    <button type="button" className={active ? "message-audio active" : "message-audio"} onClick={onClick} aria-pressed={active} aria-label={active ? t("Parar esta mensagem") : t("Ouvir esta mensagem")} title={active ? t("Parar") : t("Ouvir")}>
       {active ? <Square size={14} /> : <Volume2 size={16} strokeWidth={1.8} />}
     </button>
   );
@@ -94,7 +95,7 @@ export function useVoiceMode({ active, texts, ready, onHeard, onExit }: { active
     return () => clearTimeout(timer);
   }, [active, ready, speaking, listening]);
 
-  return { speaking, listening, status: speaking ? "A falar..." : listening ? "A ouvir..." : ready ? "A preparar o microfone..." : "A pensar..." };
+  return { speaking, listening, status: speaking ? t("A falar...") : listening ? t("A ouvir...") : ready ? t("A preparar o microfone...") : t("A pensar...") };
 }
 
 export function VoiceStage({ status, listening, onExit }: { status: string; listening: boolean; onExit: () => void }) {
@@ -102,12 +103,12 @@ export function VoiceStage({ status, listening, onExit }: { status: string; list
     <div className="voice-stage">
       <div className={listening ? "voice-orb listening" : "voice-orb"} aria-hidden="true"><Mic size={30} strokeWidth={1.7} /></div>
       <p className="voice-status" aria-live="polite">{status}</p>
-      <button type="button" className="voice-exit" onClick={onExit} aria-label="Terminar a conversa por voz"><X size={18} /><span>Terminar</span></button>
+      <button type="button" className="voice-exit" onClick={onExit} aria-label={t("Terminar a conversa por voz")}><X size={18} /><span>{t("Terminar")}</span></button>
     </div>
   );
 }
 
 export function VoiceStart({ onStart }: { onStart: () => void }) {
   if (!canTalk) return null;
-  return <button type="button" className="voice-start" onClick={onStart}><Mic size={16} /><span>Falar</span></button>;
+  return <button type="button" className="voice-start" onClick={onStart}><Mic size={16} /><span>{t("Falar")}</span></button>;
 }

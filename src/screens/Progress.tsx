@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { FEELINGS } from "../../shared/checkin";
 import { findPatterns, processStats, weeklyFocus } from "../../shared/patterns";
 import { Composer } from "./Chat";
@@ -33,89 +34,89 @@ export default function Progress({ checks, days, letter, onLetter, bank }: { che
 
   return (
     <section className="panel">
-      <div className="section-kicker">RELATÓRIO DOS ÚLTIMOS 7 DIAS</div>
-      <h2>A tua semana</h2>
+      <div className="section-kicker">{t("RELATÓRIO DOS ÚLTIMOS 7 DIAS")}</div>
+      <h2>{t("A tua semana")}</h2>
       <div className="stats">
-        <div><span>Check-ins</span><b>{week.checks}</b></div>
-        <div><span>Vezes que ficaste de fora</span><b>{week.refused}</b></div>
-        <div><span>Sessões no plano</span><b>{week.followed} / {week.sessions}</b></div>
-        <div><span>Dias com stop loss</span><b>{week.stoppedByLoss}</b></div>
+        <div><span>{t("Check-ins")}</span><b>{week.checks}</b></div>
+        <div><span>{t("Vezes que ficaste de fora")}</span><b>{week.refused}</b></div>
+        <div><span>{t("Sessões no plano")}</span><b>{week.followed} / {week.sessions}</b></div>
+        <div><span>{t("Dias com stop loss")}</span><b>{week.stoppedByLoss}</b></div>
       </div>
       <p className="notice">
         {week.checks === 0
-          ? "Ainda não há dados esta semana. Faz o primeiro check-in."
+          ? t("Ainda não há dados esta semana. Faz o primeiro check-in.")
           : week.broke > 0
-            ? `Saíste do plano ${week.broke} ${week.broke === 1 ? "vez" : "vezes"}. Sem culpa: escolhe uma regra para proteger na próxima semana.`
+            ? (week.broke === 1 ? t("Saíste do plano 1 vez. Sem culpa: escolhe uma regra para proteger na próxima semana.") : t("Saíste do plano {n} vezes. Sem culpa: escolhe uma regra para proteger na próxima semana.", { n: week.broke }))
             : week.top
-              ? `O que mais te pressionou: ${AREAS[week.top].toLowerCase()}. Cuida disso fora do gráfico.`
-              : "Semana tranquila nas tuas respostas. Mantém a rotina."}
+              ? t("O que mais te pressionou: {area}. Cuida disso fora do gráfico.", { area: t(AREAS[week.top]).toLowerCase() })
+              : t("Semana tranquila nas tuas respostas. Mantém a rotina.")}
       </p>
 
-      <h3>A tua banca</h3>
-      {evo.points.length < 2 ? <p className="helper">A curva aparece depois da tua primeira sessão.</p> : (
+      <h3>{t("A tua banca")}</h3>
+      {evo.points.length < 2 ? <p className="helper">{t("A curva aparece depois da tua primeira sessão.")}</p> : (
         <>
-          <svg viewBox="0 0 300 80" className="curve" role="img" aria-label="Banca ao longo das sessões"><polyline fill="none" stroke="#63dfbb" strokeWidth="2" points={evo.points.map(xy).join(" ")} /></svg>
+          <svg viewBox="0 0 300 80" className="curve" role="img" aria-label={t("Banca ao longo das sessões")}><polyline fill="none" stroke="#63dfbb" strokeWidth="2" points={evo.points.map(xy).join(" ")} /></svg>
           <div className="stats">
-            <div><span>Resultado só de trading</span><b className={evo.trading < 0 ? "neg" : evo.trading > 0 ? "pos" : ""}>{evo.trading > 0 ? "+" : ""}{evo.trading}</b></div>
-            <div><span>Maior queda</span><b>{evo.maxDropPct}%</b></div>
-            <div><span>Dinheiro posto</span><b>{evo.added}</b></div>
-            <div><span>Dinheiro tirado</span><b>{evo.removed}</b></div>
+            <div><span>{t("Resultado só de trading")}</span><b className={evo.trading < 0 ? "neg" : evo.trading > 0 ? "pos" : ""}>{evo.trading > 0 ? "+" : ""}{evo.trading}</b></div>
+            <div><span>{t("Maior queda")}</span><b>{evo.maxDropPct}%</b></div>
+            <div><span>{t("Dinheiro posto")}</span><b>{evo.added}</b></div>
+            <div><span>{t("Dinheiro tirado")}</span><b>{evo.removed}</b></div>
           </div>
         </>
       )}
 
-      <h3>Revisão da semana</h3>
-      {week.sessions === 0 && weekDays.length === 0 ? <p className="helper">Sem sessões esta semana. Quando houver, digo-te em que te concentrar.</p> : (
+      <h3>{t("Revisão da semana")}</h3>
+      {week.sessions === 0 && weekDays.length === 0 ? <p className="helper">{t("Sem sessões esta semana. Quando houver, digo-te em que te concentrar.")}</p> : (
         <>
-          <p className="small">Medimos o processo, não o lucro: {process.entries - process.overstakes} de {process.entries} entradas com o valor do plano.</p>
+          <p className="small">{t("Medimos o processo, não o lucro: {ok} de {total} entradas com o valor do plano.", { ok: process.entries - process.overstakes, total: process.entries })}</p>
           {focus.length === 0
-            ? <p className="notice">Semana limpa no que consigo medir. Mantém o que estás a fazer.</p>
+            ? <p className="notice">{t("Semana limpa no que consigo medir. Mantém o que estás a fazer.")}</p>
             : focus.map((f) => <p key={f.title} className="notice"><b>{f.title}.</b> {f.action}</p>)}
         </>
       )}
 
-      <h3>Radar de autossabotagem</h3>
-      {patterns.length === 0 ? <p className="helper">Ainda estou a conhecer-te. Regista como te sentes em cada entrada; com 3 casos iguais já começo a mostrar padrões.</p> : (
+      <h3>{t("Radar de autossabotagem")}</h3>
+      {patterns.length === 0 ? <p className="helper">{t("Ainda estou a conhecer-te. Regista como te sentes em cada entrada; com 3 casos iguais já começo a mostrar padrões.")}</p> : (
         patterns.map((p) => <p key={p.text} className={p.kind === "risk" ? "notice risk" : "notice"}>{p.kind === "risk" ? "⚠️ " : "💪 "}{p.text}</p>)
       )}
-      {patterns.length > 0 && <p className="small">São sinais a observar, não provas.</p>}
+      {patterns.length > 0 && <p className="small">{t("São sinais a observar, não provas.")}</p>}
 
       <div className="no-print">
-        <h3>Carta para o teu eu de um dia difícil</h3>
-        <p className="small">Escreve ou fala agora, de cabeça fria. Mostro-te quando bateres o stop ou carregares no SOS.</p>
-        {letter && <div className="letter"><p>{letter}</p><button type="button" className="link-button" onClick={() => onLetter("")}>Apagar carta</button></div>}
-        <Composer onSend={(t) => onLetter(letter ? `${letter} ${t}` : t)} placeholder="Mano, quando estiveres mal lembra-te..." />
+        <h3>{t("Carta para o teu eu de um dia difícil")}</h3>
+        <p className="small">{t("Escreve ou fala agora, de cabeça fria. Mostro-te quando bateres o stop ou carregares no SOS.")}</p>
+        {letter && <div className="letter"><p>{letter}</p><button type="button" className="link-button" onClick={() => onLetter("")}>{t("Apagar carta")}</button></div>}
+        <Composer onSend={(text) => onLetter(letter ? `${letter} ${text}` : text)} placeholder={t("Mano, quando estiveres mal lembra-te...")} />
       </div>
 
-      <h3>Evolução por área</h3>
-      <p className="small">Últimos {recent.length} check-ins. Barra mais alta significa mais pressão.</p>
+      <h3>{t("Evolução por área")}</h3>
+      <p className="small">{t("Últimos {n} check-ins. Barra mais alta significa mais pressão.", { n: recent.length })}</p>
       {(Object.keys(AREAS) as Area[]).map((a) => (
         <div key={a}>
-          <p className="small">{AREAS[a]}</p>
-          <div className="bars" role="img" aria-label={`${AREAS[a]}: ${recent.map((c) => c.areas[a]).join(", ")}`}>
+          <p className="small">{t(AREAS[a])}</p>
+          <div className="bars" role="img" aria-label={`${t(AREAS[a])}: ${recent.map((c) => c.areas[a]).join(", ")}`}>
             {recent.map((c) => <i key={c.at} className={c.areas[a] >= 3 ? "high" : ""} style={{ height: `${(Math.min(c.areas[a], 6) / 6) * 100}%` }} />)}
           </div>
         </div>
       ))}
 
-      <h3>Alertas mais frequentes</h3>
-      {alerts.length === 0 ? <p className="helper">Nenhum alerta até agora.</p> : (
-        <ul className="rules">{alerts.map(([a, n]) => <li key={a}>{AREAS[a]}: {n} {n === 1 ? "vez" : "vezes"}</li>)}</ul>
+      <h3>{t("Alertas mais frequentes")}</h3>
+      {alerts.length === 0 ? <p className="helper">{t("Nenhum alerta até agora.")}</p> : (
+        <ul className="rules">{alerts.map(([a, n]) => <li key={a}>{n === 1 ? t("{area}: 1 vez", { area: t(AREAS[a]) }) : t("{area}: {n} vezes", { area: t(AREAS[a]), n })}</li>)}</ul>
       )}
 
-      <h3>Histórico de avaliações</h3>
-      {checks.length === 0 ? <p className="helper">Sem avaliações ainda.</p> : (
+      <h3>{t("Histórico de avaliações")}</h3>
+      {checks.length === 0 ? <p className="helper">{t("Sem avaliações ainda.")}</p> : (
         <table>
-          <thead><tr><th>Data</th><th>Como estavas</th><th>Resultado</th></tr></thead>
+          <thead><tr><th>{t("Data")}</th><th>{t("Como estavas")}</th><th>{t("Resultado")}</th></tr></thead>
           <tbody>
-            {[...checks].reverse().map((c) => <tr key={c.at}><td>{shortDate(c.date)}</td><td>{FEELINGS[c.feeling]}</td><td>{VERDICTS[c.verdict]}</td></tr>)}
+            {[...checks].reverse().map((c) => <tr key={c.at}><td>{shortDate(c.date)}</td><td>{t(FEELINGS[c.feeling])}</td><td>{t(VERDICTS[c.verdict])}</td></tr>)}
           </tbody>
         </table>
       )}
 
       <div className="no-print">
-        <button type="button" className="primary-button" onClick={exportCsv}>Exportar CSV</button>
-        <button type="button" className="link-button" onClick={() => window.print()}>Guardar relatório em PDF</button>
+        <button type="button" className="primary-button" onClick={exportCsv}>{t("Exportar CSV")}</button>
+        <button type="button" className="link-button" onClick={() => window.print()}>{t("Guardar relatório em PDF")}</button>
       </div>
     </section>
   );
