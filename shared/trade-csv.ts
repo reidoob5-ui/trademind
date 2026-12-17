@@ -1,3 +1,4 @@
+import { t } from "./t.js";
 export interface CsvTrade {
   date: string;
   time?: string;
@@ -44,7 +45,7 @@ function rowsOf(text: string, delimiter: string): string[][] {
       cell = "";
     } else cell += char;
   }
-  if (quoted) throw new Error("O CSV tem aspas sem par. Exporta o ficheiro novamente e tenta outra vez.");
+  if (quoted) throw new Error(t("O CSV tem aspas sem par. Exporta o ficheiro novamente e tenta outra vez."));
   row.push(cell);
   if (row.some((value) => value.trim())) rows.push(row);
   return rows;
@@ -109,29 +110,29 @@ function dateAndTime(rawDate: string, rawTime: string): { date: string; time?: s
 /** Lê um CSV sem enviar dados a terceiros; o trader confirma as linhas antes de as guardar. */
 export function parseTradeCsv(input: string): CsvTrade[] {
   const text = input.replace(/^\uFEFF/, "");
-  if (!text.trim()) throw new Error("O ficheiro CSV está vazio.");
-  if (text.length > MAX_FILE_CHARS) throw new Error("O ficheiro é demasiado grande. O limite é 2 MB.");
+  if (!text.trim()) throw new Error(t("O ficheiro CSV está vazio."));
+  if (text.length > MAX_FILE_CHARS) throw new Error(t("O ficheiro é demasiado grande. O limite é 2 MB."));
 
   const delimiter = delimiterOf(text.split(/\r?\n/, 1)[0]);
   const rows = rowsOf(text, delimiter);
-  if (rows.length < 2) throw new Error("O CSV precisa de um cabeçalho e pelo menos uma operação.");
-  if (rows.length - 1 > MAX_ROWS) throw new Error(`O CSV ultrapassa o limite de ${MAX_ROWS} operações.`);
+  if (rows.length < 2) throw new Error(t("O CSV precisa de um cabeçalho e pelo menos uma operação."));
+  if (rows.length - 1 > MAX_ROWS) throw new Error(t("O CSV ultrapassa o limite de {max} operações.", { max: MAX_ROWS }));
 
   const headers = rows[0].map(normalizeHeader);
   const dateIndex = column(headers, "date");
   const pnlIndex = column(headers, "pnl");
   const timeIndex = column(headers, "time");
   const stakeIndex = column(headers, "stake");
-  if (dateIndex < 0 || pnlIndex < 0) throw new Error("O CSV precisa de colunas Data e Resultado/PnL.");
+  if (dateIndex < 0 || pnlIndex < 0) throw new Error(t("O CSV precisa de colunas Data e Resultado/PnL."));
 
   return rows.slice(1).map((row, index) => {
     const line = index + 2;
     const parsedDate = dateAndTime(row[dateIndex] ?? "", timeIndex >= 0 ? row[timeIndex] ?? "" : "");
     const pnl = numberOf(row[pnlIndex] ?? "");
     const stake = stakeIndex >= 0 && row[stakeIndex]?.trim() ? numberOf(row[stakeIndex]) : null;
-    if (!parsedDate) throw new Error(`A data ou hora da linha ${line} não é válida.`);
-    if (pnl === null) throw new Error(`O resultado numérico da linha ${line} não é válido.`);
-    if (stakeIndex >= 0 && row[stakeIndex]?.trim() && (stake === null || stake < 0)) throw new Error(`O valor de entrada da linha ${line} não é válido.`);
+    if (!parsedDate) throw new Error(t("A data ou hora da linha {line} não é válida.", { line }));
+    if (pnl === null) throw new Error(t("O resultado numérico da linha {line} não é válido.", { line }));
+    if (stakeIndex >= 0 && row[stakeIndex]?.trim() && (stake === null || stake < 0)) throw new Error(t("O valor de entrada da linha {line} não é válido.", { line }));
     return { ...parsedDate, pnl, ...(stake !== null ? { stake } : {}) };
   });
 }

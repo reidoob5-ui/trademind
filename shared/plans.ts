@@ -1,3 +1,5 @@
+import { tx } from "./t.js";
+
 export type PlanId = "basic" | "professional" | "premium";
 export type FeatureStatus = "available" | "planned";
 
@@ -27,41 +29,41 @@ export interface Plan {
 export const PLANS: Plan[] = [
   {
     id: "basic",
-    name: "Básico",
+    name: tx("Básico"),
     priceUsd: 10,
-    tagline: "Cria o hábito de avaliar-te antes de operar.",
+    tagline: tx("Cria o hábito de avaliar-te antes de operar."),
     features: [
-      { text: "Check-in pré-sessão de 2 minutos", status: "available" },
-      { text: "Veredicto de prontidão com os motivos explicados", status: "available" },
-      { text: "Alertas de segurança que prevalecem sobre a pontuação", status: "available" },
-      { text: "Histórico dos últimos 7 dias", status: "available" }
+      { text: tx("Check-in pré-sessão de 2 minutos"), status: "available" },
+      { text: tx("Veredicto de prontidão com os motivos explicados"), status: "available" },
+      { text: tx("Alertas de segurança que prevalecem sobre a pontuação"), status: "available" },
+      { text: tx("Histórico dos últimos 7 dias"), status: "available" }
     ]
   },
   {
     id: "professional",
-    name: "Profissional",
+    name: tx("Profissional"),
     priceUsd: 22,
-    tagline: "Percebe os teus padrões ao longo do tempo.",
-    inherits: "Tudo do Básico, mais:",
+    tagline: tx("Percebe os teus padrões ao longo do tempo."),
+    inherits: tx("Tudo do Básico, mais:"),
     highlighted: true,
     features: [
-      { text: "Histórico completo de avaliações", status: "available" },
-      { text: "Evolução por área com gráficos", status: "available" },
-      { text: "Diário de sessões e cumprimento do plano", status: "available" },
-      { text: "Identificação dos teus alertas mais frequentes", status: "available" }
+      { text: tx("Histórico completo de avaliações"), status: "available" },
+      { text: tx("Evolução por área com gráficos"), status: "available" },
+      { text: tx("Diário de sessões e cumprimento do plano"), status: "available" },
+      { text: tx("Identificação dos teus alertas mais frequentes"), status: "available" }
     ]
   },
   {
     id: "premium",
-    name: "Premium",
+    name: tx("Premium"),
     priceUsd: 32,
-    tagline: "Acompanhamento completo da tua disciplina.",
-    inherits: "Tudo do Profissional, mais:",
+    tagline: tx("Acompanhamento completo da tua disciplina."),
+    inherits: tx("Tudo do Profissional, mais:"),
     features: [
-      { text: "Relatório semanal de disciplina", status: "available" },
-      { text: "Limites de risco pessoais com lembrete pré-sessão", status: "available" },
-      { text: "Exportação dos teus dados (CSV e PDF)", status: "available" },
-      { text: "Suporte prioritário", status: "planned" }
+      { text: tx("Relatório semanal de disciplina"), status: "available" },
+      { text: tx("Limites de risco pessoais com lembrete pré-sessão"), status: "available" },
+      { text: tx("Exportação dos teus dados (CSV e PDF)"), status: "available" },
+      { text: tx("Suporte prioritário"), status: "planned" }
     ]
   }
 ];

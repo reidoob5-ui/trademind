@@ -1,4 +1,5 @@
 import Brand from "../Brand";
+import { t } from "../i18n";
 import { LEGAL_VERSION, legalDoc, type Contact, type LegalId } from "../../shared/legal";
 
 export type LegalPage = "terms" | "privacy";
@@ -15,9 +16,9 @@ export const legalFromHash = (hash: string = window.location.hash): LegalPage | 
 /** Abre noutro separador, para quem está a meio de uma sessão ou de um pagamento não perder o ecrã. */
 export function LegalLinks() {
   return (
-    <nav className="legal-links" aria-label="Informação legal">
-      <a href={HASH.privacy} target="_blank" rel="noopener noreferrer">Política de Privacidade</a>
-      <a href={HASH.terms} target="_blank" rel="noopener noreferrer">Termos de Uso</a>
+    <nav className="legal-links" aria-label={t("Informação legal")}>
+      <a href={HASH.privacy} target="_blank" rel="noopener noreferrer">{t("Política de Privacidade")}</a>
+      <a href={HASH.terms} target="_blank" rel="noopener noreferrer">{t("Termos de Uso")}</a>
     </nav>
   );
 }
@@ -30,17 +31,17 @@ export default function Legal({ page, onBack }: { page: LegalPage; onBack: () =>
     <main className="shell legal-page">
       <nav className="topbar">
         <Brand />
-        <button type="button" className="nav-button" onClick={onBack}>Voltar</button>
+        <button type="button" className="nav-button" onClick={onBack}>{t("Voltar")}</button>
       </nav>
-      <div className="tabs" role="tablist" aria-label="Documentos legais">
-        <button type="button" role="tab" aria-selected={page === "privacy"} aria-current={page === "privacy"} onClick={() => go("privacy")}>Privacidade</button>
-        <button type="button" role="tab" aria-selected={page === "terms"} aria-current={page === "terms"} onClick={() => go("terms")}>Termos de Uso</button>
+      <div className="tabs" role="tablist" aria-label={t("Documentos legais")}>
+        <button type="button" role="tab" aria-selected={page === "privacy"} aria-current={page === "privacy"} onClick={() => go("privacy")}>{t("Privacidade")}</button>
+        <button type="button" role="tab" aria-selected={page === "terms"} aria-current={page === "terms"} onClick={() => go("terms")}>{t("Termos de Uso")}</button>
       </div>
       <section className="panel legal">
-        <div className="section-kicker">{page === "privacy" ? "PRIVACIDADE" : "TERMOS"} · {LEGAL_VERSION}</div>
+        <div className="section-kicker">{page === "privacy" ? t("PRIVACIDADE") : t("TERMOS")} · {LEGAL_VERSION}</div>
         <h1>{doc.title}</h1>
         <p className="small">{doc.intro}</p>
-        {missing && !import.meta.env.PROD && <p className="notice" role="status">Só vês isto em desenvolvimento: define VITE_CONTACT_EMAIL (e VITE_LEGAL_NAME) para o contacto aparecer.</p>}
+        {missing && !import.meta.env.PROD && <p className="notice" role="status">{t("Só vês isto em desenvolvimento: define VITE_CONTACT_EMAIL (e VITE_LEGAL_NAME) para o contacto aparecer.")}</p>}
         {doc.sections.map((s) => (
           <div key={s.title}>
             <h3>{s.title}</h3>
@@ -49,7 +50,7 @@ export default function Legal({ page, onBack }: { page: LegalPage; onBack: () =>
             {s.after?.map((p) => <p key={p}>{p}</p>)}
           </div>
         ))}
-        <p className="fineprint">Este texto descreve o que a app faz hoje. Não é aconselhamento jurídico.</p>
+        <p className="fineprint">{t("Este texto descreve o que a app faz hoje. Não é aconselhamento jurídico.")}</p>
       </section>
     </main>
   );
